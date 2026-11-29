@@ -1,12 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { QueryClientProvider } from "@tanstack/react-query"
-import { expect, fn, userEvent, within } from "storybook/test"
+import { expect, fn, userEvent, waitFor, within } from "storybook/test"
 
+import { clampDateToSupportedRange } from "../../../../domain/date"
 import { i18next } from "../../../../i18n"
 import { createQueryClient } from "../../../../lib/queryClient"
 import { ThemeProvider } from "../../../../providers/theme/ThemeProvider"
+import { payments } from "../../../../test/data/payments"
 import { createCategoryHandlers } from "../../../../test/msw/handlers/categories"
 import { createPaymentHandlers } from "../../../../test/msw/handlers/payments"
+import { mapPaymentToRow } from "../../../../test/utils/mapPaymentToRow"
 import { CreatePaymentModal } from "./CreatePaymentModal"
 
 const meta = {
@@ -44,6 +47,17 @@ export const Default: Story = {
   },
 }
 
+const candidateDate = clampDateToSupportedRange(new Date())
+// 同じ支払いが3回あると候補になるため、長いメモ5種類を3件ずつ用意する。
+const longCandidateRows = Array.from({ length: 15 }, (_, index) =>
+  mapPaymentToRow({
+    ...payments[0],
+    id: index + 1,
+    date: candidateDate,
+    note: `長い候補メモ${Math.floor(index / 3) + 1}ABCDEFGHIJKLMNOPQRSTUVW`,
+  }),
+)
+
 function mobileFormLayout(width: number, height: number, language: "ja" | "en"): Story {
   return {
     beforeEach: async () => {
@@ -60,6 +74,12 @@ function mobileFormLayout(width: number, height: number, language: "ja" | "en"):
       }
     },
     parameters: {
+      msw: {
+        handlers: [
+          ...createPaymentHandlers(width === 320 ? { initialRows: longCandidateRows } : {}),
+          ...createCategoryHandlers(),
+        ],
+      },
       viewport: {
         options: {
           paymentForm: {
@@ -83,6 +103,11 @@ function mobileFormLayout(width: number, height: number, language: "ja" | "en"):
       // 開くアニメーションの透明度と座標が検証に影響しないようにする。
       await Promise.all(dialog.getAnimations().map(async (animation) => animation.finished))
       const form = within(dialog)
+      if (width === 320) {
+        await waitFor(async () =>
+          expect(form.getAllByRole("button", { name: /長い候補メモ/ })).toHaveLength(5),
+        )
+      }
       const category = form.getByRole("combobox", { name: t("payments.category.label") })
       const amount = form.getByLabelText(t("amount.label"), { exact: false, selector: "input" })
       const note = form.getByRole("textbox", { name: t("payments.note.label") })
