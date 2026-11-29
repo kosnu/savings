@@ -83,7 +83,7 @@ describe("CreatePaymentForm", () => {
     expect(amountInput).toHaveValue("1080")
   })
 
-  test("よくある支払いを選ぶとメモ・金額・カテゴリだけを置換し、送信しない", async () => {
+  test("金額エラー後に候補を選ぶとメモ・金額・カテゴリだけを置換し、明示的な送信で作成する", async () => {
     let createRequestCount = 0
     server.resetHandlers(
       ...createBookHandlers(),
@@ -103,8 +103,11 @@ describe("CreatePaymentForm", () => {
     const amountInput = screen.getByRole("textbox", { name: /amount/i })
     const noteInput = screen.getByRole("textbox", { name: /note/i })
 
-    await user.type(amountInput, "99")
+    await user.type(amountInput, "-1")
     await user.type(noteInput, "Before")
+    await user.click(screen.getByRole("button", { name: "Create" }))
+    expect(await screen.findByText("Amount must be a non-negative integer")).toBeVisible()
+    expect(amountInput).toHaveValue("-1")
     await user.click(
       await screen.findByRole("button", {
         name: /use frequent payment: note lunch/i,
@@ -120,6 +123,8 @@ describe("CreatePaymentForm", () => {
     await user.clear(noteInput)
     await user.type(noteInput, "Edited")
     expect(noteInput).toHaveValue("Edited")
+    await user.click(screen.getByRole("button", { name: "Create" }))
+    await waitFor(() => expect(createRequestCount).toBe(1))
   })
 
   test("amount 未入力で送信するとバリデーションエラーを表示する", async () => {

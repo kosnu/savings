@@ -22,7 +22,7 @@ Storybook のブラウザテストは opt-in で運用します。
 
 コンポーネントに Story を作成する条件は `apps/web/docs/policies/component-structure.md` で定義します。そこで作成対象になった component Story も、以下の条件に該当しない限り browser test の対象にはしません。
 
-`pnpm --filter web test:storybook --reporter=dot --silent` の Storybook project は `apps/web/.storybook-test/` の Storybook 設定を使い、`apps/web/src/app/routes/**/*.stories.tsx` 配下の Page story と `apps/web/src/app/Sidebar/Sidebar.stories.tsx` を読み込みます。その上で、`browser-test` tag が付いた story だけを対象にします。Sidebar は描画領域内のログアウト操作とメニューのスクロール到達性を実寸で検証するため、限定して収集します。
+`pnpm --filter web test:storybook --reporter=dot --silent` は [テスト用の収集設定](../../.storybook-test/main.ts) に列挙したファイルから、`browser-test` tag が付いた story だけを実行します。Page story に加えて、Sidebar や支払いフォームなど、ブラウザでの確認が必要なコンポーネントのファイルを個別に指定します。
 
 Web の通常検証では Storybook browser test を常時実行しません。`browser-test` 対象の story、`apps/web/.storybook-test/`、または Storybook browser-test 設定に影響する変更がある場合に実行します。
 
@@ -34,7 +34,7 @@ Storybook projectを定義する `apps/web/vitest.config.ts` も対象とする�
 これらのファイルに `browser-test` という文字列があるかどうかで実行を省略しない。
 カタログ専用の `.storybook/main.ts` などは、それだけで実行対象を広げない。
 
-ブラウザ実行はコストが高いため、Storybook 上の全 story を網羅するのではなく、ページ単位または統合境界をまたぐ story に絞ります。
+検証を置く単位は [Web Test Policy](test-policy.md#ページとコンポーネントのどちらで確認するか) に従います。ブラウザ実行は、実寸でのレイアウトやフォーカス移動など、実ブラウザで確認する理由がある story に絞ります。
 
 ## 対象にする story
 
@@ -65,4 +65,4 @@ const meta = {
 
 Page 以外の story に `browser-test` を付ける場合は、ブラウザテスト対象にする理由が story の責務から読み取れるようにしてください。
 
-通常の Storybook は `apps/web/.storybook/` を使い、カタログ用途として全 story を読み込みます。`apps/web/.storybook-test/` は Storybook test project 専用で、テスト実行時の読み込み負荷を抑えるために Page story と上記の Sidebar story へ限定します。
+通常の Storybook は `apps/web/.storybook/` を使い、カタログ用途として全 story を読み込みます。
