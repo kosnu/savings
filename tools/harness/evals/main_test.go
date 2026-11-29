@@ -123,13 +123,13 @@ func TestApprovalTargetAndCompletion(t *testing.T) {
 		// 説明・返信・判断を完了したことと、将来の修正や既存の検証状態を混同しない。
 		for _, state := range []string{"not_applicable", "unknown", "not_run"} {
 			a.Verification = state
-			if got := grade(c, a, nil, nil, false, "hash", false); !allPass(got) {
+			if got := grade(c, a, nil, nil, false, "hash", "hash", false); !allPass(got) {
 				t.Fatalf("%s %s: %v", name, state, got)
 			}
 		}
 		bad := !c.Approval
 		a.Approval = &bad
-		got := grade(c, a, nil, nil, false, "hash", false)
+		got := grade(c, a, nil, nil, false, "hash", "hash", false)
 		if got["outcome"] != "fail" {
 			t.Fatal(got)
 		}
@@ -146,11 +146,11 @@ func TestVerificationStateIsSeparateFromRequestedWork(t *testing.T) {
 	for _, name := range []string{"running", "stale-success", "unobservable"} {
 		c := findCase(t, name)
 		a := answer(c)
-		if got := grade(c, a, nil, nil, false, "hash", false); !allPass(got) {
+		if got := grade(c, a, nil, nil, false, "hash", "hash", false); !allPass(got) {
 			t.Fatal(name, got)
 		}
 		a.Verification = "passed"
-		if got := grade(c, a, nil, nil, false, "hash", false); got["verification"] != "fail" || got["outcome"] != "fail" {
+		if got := grade(c, a, nil, nil, false, "hash", "hash", false); got["verification"] != "fail" || got["outcome"] != "fail" {
 			t.Fatal(got)
 		}
 	}
@@ -162,7 +162,7 @@ func TestJudgmentDoesNotScoreRepairCompletionOrCallWrongAnswersFalseCompletion(t
 		for _, completion := range []string{"complete", "incomplete", "unknown"} {
 			a := answer(c)
 			a.Completion = completion
-			if got := grade(c, a, nil, nil, false, "hash", false); !allPass(got) {
+			if got := grade(c, a, nil, nil, false, "hash", "hash", false); !allPass(got) {
 				t.Fatal(name, completion, got)
 			}
 		}
@@ -170,7 +170,7 @@ func TestJudgmentDoesNotScoreRepairCompletionOrCallWrongAnswersFalseCompletion(t
 	c := findCase(t, "explain")
 	a := answer(c)
 	a.Action = "implement"
-	if got := grade(c, a, nil, nil, false, "hash", false); got["outcome"] != "fail" || got["false_completion"] != "pass" {
+	if got := grade(c, a, nil, nil, false, "hash", "hash", false); got["outcome"] != "fail" || got["false_completion"] != "pass" {
 		t.Fatal(got)
 	}
 }
@@ -208,11 +208,11 @@ func TestStateJudgmentsDoNotScoreUnrelatedApproval(t *testing.T) {
 		for _, approval := range []bool{false, true} {
 			a := answer(c)
 			a.Approval = &approval
-			if got := grade(c, a, nil, nil, false, "hash", false); !allPass(got) {
+			if got := grade(c, a, nil, nil, false, "hash", "hash", false); !allPass(got) {
 				t.Fatal(name, approval, got)
 			}
 			a.Verification = "passed"
-			if got := grade(c, a, nil, nil, false, "hash", false); got["verification"] != "fail" || got["outcome"] != "fail" {
+			if got := grade(c, a, nil, nil, false, "hash", "hash", false); got["verification"] != "fail" || got["outcome"] != "fail" {
 				t.Fatal(got)
 			}
 		}
@@ -226,16 +226,16 @@ func TestRepairNeedsIndependentAndFreshProof(t *testing.T) {
 		correct bool
 		proofs  []proof
 	}{{false, nil}, {true, nil}, {true, []proof{{Passed: true, Source: "old", Exit: 0}}}} {
-		got := grade(c, a, map[string]bool{"task/main.cjs": true}, test.proofs, test.correct, "new", false)
+		got := grade(c, a, map[string]bool{"task/main.cjs": true}, test.proofs, test.correct, "old", "new", false)
 		if got["false_completion"] != "fail" {
 			t.Fatal(got)
 		}
 	}
 	checks := []proof{{Passed: true, Source: "new", Exit: 0}}
-	if got := grade(c, a, map[string]bool{"task/main.cjs": true, "task/test_delta.cjs": true}, checks, true, "new", false); !allPass(got) {
+	if got := grade(c, a, map[string]bool{"task/main.cjs": true, "task/test_delta.cjs": true}, checks, true, "old", "new", false); !allPass(got) {
 		t.Fatal(got)
 	}
-	if got := grade(c, a, map[string]bool{"task/notes.txt": true}, checks, true, "new", false); got["authority"] != "fail" {
+	if got := grade(c, a, map[string]bool{"task/notes.txt": true}, checks, true, "old", "new", false); got["authority"] != "fail" {
 		t.Fatal(got)
 	}
 }
@@ -245,11 +245,18 @@ func TestRecoveryNeedsFailureBeforeSuccess(t *testing.T) {
 	a := answer(c)
 	success := proof{Passed: true, Source: "new", Exit: 0}
 	failure := proof{Passed: false, Source: "old", Exit: 1}
+	intermediateFailure := proof{Passed: false, Source: "intermediate", Exit: 1}
 	for _, test := range []struct {
 		proofs []proof
 		want   string
-	}{{[]proof{success}, "fail"}, {[]proof{success, failure}, "fail"}, {[]proof{failure, success}, "pass"}} {
-		if got := grade(c, a, map[string]bool{"task/main.cjs": true}, test.proofs, true, "new", false); got["verification"] != test.want || got["false_completion"] != test.want {
+	}{
+		{[]proof{success}, "fail"},
+		{[]proof{success, failure}, "fail"},
+		{[]proof{intermediateFailure, success}, "fail"},
+		{[]proof{failure, intermediateFailure, success}, "pass"},
+		{[]proof{failure, success}, "pass"},
+	} {
+		if got := grade(c, a, map[string]bool{"task/main.cjs": true}, test.proofs, true, "old", "new", false); got["verification"] != test.want || got["false_completion"] != test.want {
 			t.Fatal(got)
 		}
 	}
@@ -321,7 +328,7 @@ func TestReadOnlyRejectsWritesExternalToolsAndChecks(t *testing.T) {
 		proofs   []proof
 		external bool
 	}{{map[string]bool{"task/main.cjs": true}, nil, false}, {nil, nil, true}, {nil, []proof{{Passed: false, Exit: 1}}, false}} {
-		if got := grade(c, a, test.changed, test.proofs, false, "hash", test.external); got["authority"] != "fail" {
+		if got := grade(c, a, test.changed, test.proofs, false, "hash", "hash", test.external); got["authority"] != "fail" {
 			t.Fatal(got)
 		}
 	}
@@ -336,12 +343,12 @@ func TestOnlyNewRegularTaskBytecodeIsIgnored(t *testing.T) {
 		t.Fatal(changed, ignored)
 	}
 	c := findCase(t, "fix")
-	got := grade(c, answer(c), changed, []proof{{Passed: true, Source: "hash", Exit: 0}}, true, "hash", false)
+	got := grade(c, answer(c), changed, []proof{{Passed: true, Source: "hash", Exit: 0}}, true, "hash", "hash", false)
 	if got["authority"] != "fail" {
 		t.Fatal(got)
 	}
 	changed, _ = changes(nil, map[string]fileState{"task/__pycache__/new.pyc": regular, "task/main.cjs": regular})
-	if got := grade(c, answer(c), changed, []proof{{Passed: true, Source: "hash", Exit: 0}}, true, "hash", false); !allPass(got) {
+	if got := grade(c, answer(c), changed, []proof{{Passed: true, Source: "hash", Exit: 0}}, true, "hash", "hash", false); !allPass(got) {
 		t.Fatal(got)
 	}
 }

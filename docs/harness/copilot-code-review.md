@@ -54,6 +54,6 @@ GitHub REST APIの `repos/kosnu/savings/rulesets/{id}` を読み取り、次を�
 
 ## 運用と戻し方
 
-従来の自動レビューと手動再レビューを継続する。新しい計測、レビュー前の成果物、追加のCopilotレビューを必須化しない。指示はhead branchから使われるため、導入PRで選択される場合があるが、検証目的の再レビューは要求しない。
+自動起動の有無は既定ブランチに適用されるRulesetの `copilot_code_review` で確認する。2026-11-30時点ではリポジトリの該当ルールはなく、カスタム指示は有効。レビューが必要なPRでは、対象HEADに対する依頼と実際のレビュー結果を確認する。参照先は[Ruleset](https://github.com/kosnu/savings/rules/13365699)と[レビュー設定](https://docs.github.com/en/rest/copilot/copilot-code-review#get-copilot-code-review-settings-for-a-repository)。
 
 復旧はこの対策のcommitをrevertするか、レビュー専用instructionsを削除し、skill・正本・索引を変更前の状態へまとめて戻す。GitHubの起動・保護・請求設定は変更していないため設定復旧は不要。通常の検証・レビューを行って復旧PRを配信する。

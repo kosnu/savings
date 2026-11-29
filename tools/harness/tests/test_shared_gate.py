@@ -182,6 +182,23 @@ class SharedGateTests(unittest.TestCase):
         self.run_command("git", "add", "example.js")
         self.assert_blocked_and_restored(b"eqeqeq")
 
+    def test_feature_boundary_lint(self):
+        (self.root / "apps/web/node_modules").symlink_to(REPOSITORY / "apps/web/node_modules", target_is_directory=True)
+        features = "apps/web/src/features"
+        entry = f"{features}/exampleConsumer/total.ts"
+        self.write(f"{features}/exampleOwner/amount.ts", "export const amount = 1\n")
+        self.write(f"{features}/exampleOwner/index.ts", 'export { amount } from "./amount"\n')
+        for module, allowed in (("index", True), ("amount", False)):
+            with self.subTest(module=module):
+                self.write(entry, f'import {{ amount }} from "../exampleOwner/{module}"\n\nexport const total = amount\n')
+                result = self.run_command(
+                    "vp", "lint", Path(entry).relative_to("apps/web"),
+                    cwd=self.root / "apps/web", success=allowed,
+                )
+                if not allowed:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(b"public-imports", result.stdout + result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

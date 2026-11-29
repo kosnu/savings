@@ -63,6 +63,8 @@ Read further when a required fact or decision remains unsupported; avoid searche
 
 ## Verification
 
+When the request includes reproducing a failure, run the named check on the original implementation as a separate command before making the fix. Use its exit status and output to identify the failing behavior. After editing, rerun the same check and report both observations. If editing began before reproduction, use an isolated copy of the original input and implementation when available. Keep reproduction marked unverified while the original failure is unobserved.
+
 Run the affected app's verification commands from the repository root
 when the change includes application code,
 or any changes to build/type configuration or DB migrations

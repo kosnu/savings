@@ -110,6 +110,7 @@
           ".codex/**",
           ".github/workflows/harness_*",
           "vite.config.ts",
+          "tools/lint/feature-boundaries.mjs",
           ".vite-hooks/**",
           "package.json",
           "pnpm-workspace.yaml",
@@ -984,7 +985,11 @@
       "id": "web.feature-directory",
       "file": "apps/web/docs/policies/feature-directory.md",
       "applies_to": {
-        "paths": ["apps/web/src/features/**/*.ts*", "apps/web/docs/policies/feature-directory.md"],
+        "paths": [
+          "apps/web/src/features/**/*.ts*",
+          "tools/lint/feature-boundaries.mjs",
+          "apps/web/docs/policies/feature-directory.md"
+        ],
         "domains": ["web"],
         "activities": ["add_feature_directory", "move_feature_code", "change_feature_boundary"],
         "topics": ["feature-directory", "project-structure", "frontend-architecture"]

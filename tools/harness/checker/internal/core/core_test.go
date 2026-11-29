@@ -59,6 +59,26 @@ func TestRulesClosureAndFailure(t *testing.T) {
 	}
 }
 
+func TestOptionalRuleReferences(t *testing.T) {
+	root := t.TempDir()
+	put(t, root, "a.md", "a")
+	put(t, root, "b.md", "b")
+	for _, edge := range []string{"related", "overrides"} {
+		t.Run(edge, func(t *testing.T) {
+			graph := `{"version":2,"rules":[{"id":"a","file":"a.md","applies_to":{"paths":["a.md"]},"` + edge + `":["b"]},{"id":"b","file":"b.md"}]}`
+			put(t, root, "docs/harness/rule-map.json", graph)
+			rules, err := ResolveRules(root, []string{"a.md"})
+			if err != nil || len(rules) != 1 || rules[0].ID != "a" {
+				t.Fatalf("optional reference changed selection: %v %v", rules, err)
+			}
+			put(t, root, "docs/harness/rule-map.json", strings.Replace(graph, `["b"]`, `["unknown"]`, 1))
+			if _, err := ResolveRules(root, nil); err == nil {
+				t.Fatal("unknown reference accepted", edge)
+			}
+		})
+	}
+}
+
 func TestRepositoryReviewRouting(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "..", "..")
 	feedback := "policy.review-feedback-classification"
@@ -68,6 +88,7 @@ func TestRepositoryReviewRouting(t *testing.T) {
 		required []string
 		excluded []string
 	}{
+		{"tools/lint/feature-boundaries.mjs", []string{"ai-driven.change-coverage", "web.feature-directory"}, nil},
 		{"apps/web/src/features/budgets/removeMonthlyBudget/removeMonthlyBudget.ts", []string{"domain.monthly-budget", "policy.transaction-boundaries"}, nil},
 		{"apps/web/src/features/payments/listPayment/RecentPayments/RecentPayments.tsx", []string{"web.query-cache", "web.suspense-boundaries"}, nil},
 		{"docs/harness/domain/amount.md", []string{"domain.amount"}, []string{"domain.date", "policy.temporal-data"}},
