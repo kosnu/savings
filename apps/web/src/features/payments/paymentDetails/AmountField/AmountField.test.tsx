@@ -56,7 +56,7 @@ describe("AmountField", () => {
     })
   })
 
-  test("不正な文字列の金額は保存せずにエラーを表示する", async () => {
+  test("金額が不正ならエラーを表示し、修正して保存できる", async () => {
     const { user } = render(<Default />)
 
     await user.click(screen.getByRole("button", { name: /edit amount/i }))
@@ -65,8 +65,13 @@ describe("AmountField", () => {
     await user.type(amountInput, "invalid")
     await user.click(screen.getByRole("button", { name: /save amount/i }))
 
-    expect(await screen.findByText("Amount must be a number")).toBeInTheDocument()
-    expect(screen.getByRole("textbox", { name: /amount/i })).toBeInTheDocument()
+    const error = await screen.findByText("Amount must be a number")
+    expect(amountInput).toHaveValue("invalid")
+    await user.clear(amountInput)
+    await user.type(amountInput, "4200")
+    await user.click(screen.getByRole("button", { name: /save amount/i }))
+    await waitFor(() => expect(amountInput).not.toBeInTheDocument())
+    expect(error).not.toBeInTheDocument()
   })
 
   test("保存失敗時は編集状態を維持してエラーを表示する", async () => {

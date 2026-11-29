@@ -51,13 +51,13 @@ describe("PaymentDetails NoteField", () => {
     })
   })
 
-  test("30文字を超えるノートは保存せずにエラーを表示する", async () => {
+  test("長すぎるメモは入力を保持し、修正すると保存できる", async () => {
     let updateRequested = false
 
     server.resetHandlers(
       http.patch(PAYMENTS_REST_URL, () => {
         updateRequested = true
-        return HttpResponse.json({ message: "Updated" })
+        return HttpResponse.json({ id: Default.args.paymentId })
       }),
     )
 
@@ -76,6 +76,13 @@ describe("PaymentDetails NoteField", () => {
     ).toBeInTheDocument()
     expect(screen.getByRole("textbox", { name: /note/i })).toBeInTheDocument()
     expect(updateRequested).toBe(false)
+    expect(noteInput).toHaveValue("a".repeat(PAYMENT_NOTE_MAX_LENGTH + 1))
+
+    await user.clear(noteInput)
+    await user.type(noteInput, "Updated note")
+    await user.click(screen.getByRole("button", { name: /save note/i }))
+    await waitFor(() => expect(noteInput).not.toBeInTheDocument())
+    expect(updateRequested).toBe(true)
   })
 
   test("編集中の Escape は編集だけ解除する", async () => {

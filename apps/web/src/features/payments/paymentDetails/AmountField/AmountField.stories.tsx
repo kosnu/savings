@@ -77,3 +77,30 @@ export const SaveError: Story = {
     ).toBeVisible()
   },
 }
+
+export const NarrowValidationError: Story = {
+  args: Default.args,
+  tags: ["browser-test"],
+  parameters: {
+    viewport: {
+      options: { narrow: { name: "Narrow", styles: { width: "320px", height: "568px" } } },
+    },
+  },
+  globals: { viewport: { value: "narrow" } },
+  play: async ({ canvasElement }) => {
+    expect(window.innerWidth).toBe(320)
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: /edit amount/i }))
+    const amount = canvas.getByLabelText("Amount", { exact: false, selector: "input" })
+    const saveAmount = canvas.getByRole("button", { name: /save amount/i })
+    const cancelAmount = canvas.getByRole("button", { name: "Cancel" })
+    await userEvent.clear(amount)
+    await userEvent.type(amount, "-1")
+    await userEvent.click(saveAmount)
+    const error = await canvas.findByText("Amount must be a non-negative integer")
+    expect(error).toBeVisible()
+    expect(error.getBoundingClientRect().bottom).toBeLessThan(
+      Math.min(cancelAmount.getBoundingClientRect().top, saveAmount.getBoundingClientRect().top),
+    )
+  },
+}
