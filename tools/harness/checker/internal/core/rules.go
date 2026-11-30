@@ -19,8 +19,12 @@ type Rule struct {
 	Depends []string `json:"depends_on"`
 }
 type RuleMap struct {
-	Version int    `json:"version"`
-	Rules   []Rule `json:"rules"`
+	Version int `json:"version"`
+	Rules   []struct {
+		Rule
+		Related   []string `json:"related"`
+		Overrides []string `json:"overrides"`
+	} `json:"rules"`
 	Routing struct {
 		Governed []string `json:"governed_paths"`
 		Surfaces []struct {
@@ -140,9 +144,18 @@ func ResolveRules(root string, paths []string) ([]Rule, error) {
 		if _, ok := byID[r.ID]; ok {
 			return nil, fmt.Errorf("duplicate rule %s", r.ID)
 		}
-		byID[r.ID] = r
+		byID[r.ID] = r.Rule
 		if _, e = matches(r.Applies.Paths, ""); e != nil {
 			return nil, e
+		}
+	}
+	for _, r := range rm.Rules {
+		for _, ids := range [][]string{r.Related, r.Overrides} {
+			for _, id := range ids {
+				if _, ok := byID[id]; !ok {
+					return nil, fmt.Errorf("rule %s references unknown rule %s", r.ID, id)
+				}
+			}
 		}
 	}
 	if _, e = matches(rm.Routing.Governed, ""); e != nil {
