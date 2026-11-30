@@ -1,8 +1,12 @@
+/// <reference types="vitest/importMeta" />
+/// <reference types="vitest/browser" />
+
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import type { ComponentProps } from "react"
 import { expect, fn, within } from "storybook/test"
 
 import { toDateOnlyString } from "../../../../domain/date"
+import { i18next } from "../../../../i18n"
 import { createPaymentHandlers } from "../../../../test/msw/handlers/payments"
 import type { PaymentRow } from "../../../../types/payment"
 import { FrequentPaymentSuggestions } from "./FrequentPaymentSuggestions"
@@ -91,19 +95,15 @@ export const NarrowCandidates: Story = {
   globals: { viewport: { value: "narrow" } },
   play: async ({ canvasElement }) => {
     expect(window.innerWidth).toBe(320)
-    const group = await within(canvasElement).findByRole("group", { name: /frequent payments/i })
+    const group = await within(canvasElement).findByRole("group", {
+      name: i18next.t("payments.create.frequent.label"),
+    })
     const candidates = within(group).getAllByRole("button")
     expect(candidates).toHaveLength(5)
-    expect(group.scrollWidth).toBe(group.clientWidth)
-    for (const candidate of candidates) {
-      expect(candidate.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
-      expect(candidate.scrollWidth).toBe(candidate.clientWidth)
+    // カタログでは同じ表示を目視でき、Vitest 実行時だけ基準画像と比較する。
+    if (import.meta.vitest) {
+      await import.meta.vitest.expect(group).toMatchScreenshot()
     }
-    const [first, second, third] = candidates.map((candidate) => candidate.getBoundingClientRect())
-    expect(second.top).toBeCloseTo(first.top, 0)
-    expect(second.left).toBeGreaterThan(first.right)
-    expect(third.top).toBeGreaterThanOrEqual(Math.max(first.bottom, second.bottom))
-    expect(third.left).toBeCloseTo(first.left, 0)
   },
 }
 

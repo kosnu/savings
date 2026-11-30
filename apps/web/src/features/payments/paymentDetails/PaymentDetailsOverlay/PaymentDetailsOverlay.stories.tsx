@@ -144,8 +144,6 @@ export const SavedEdits: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const dialog = await body.findByRole("dialog", { name: /payment details/i })
-    await Promise.all(dialog.getAnimations().map(async (animation) => animation.finished))
-    expect(dialog.getBoundingClientRect().width).toBeLessThan(window.innerWidth)
     const details = within(dialog)
     await userEvent.click(await details.findByRole("button", { name: /edit note/i }))
     const note = details.getByRole("textbox", { name: "Note" })

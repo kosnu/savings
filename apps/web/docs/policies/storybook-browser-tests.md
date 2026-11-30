@@ -49,6 +49,14 @@ Storybook projectを定義する `apps/web/vitest.config.ts` も対象とする�
 - 同名の `.test.tsx` で挙動を十分確認している component story
 - props の見た目違いを並べるだけの story
 
+## 見た目を画像で確認する場面
+
+継続して守りたい配置や文字の収まりは、その状態を再現する最小の Story で画像比較します。たとえば「よくある支払い」は、320px 幅で長いメモを持つ候補が2列に収まる状態を、候補一覧だけ撮影します。候補を選ぶと入力値が変わることや、編集を取り消すと元の値に戻ることは操作テストで検証し、座標や寸法の比較を混ぜません。今回だけ余白や色を見比べれば足りる変更は、Story を開いて目視確認します。
+
+- 対象の `browser-test` Story で画面幅とデータを固定し、`play` で表示が揃うのを待ちます。`import.meta.vitest` が使えるブラウザテストで、守りたい要素に `toMatchScreenshot()` を実行します。通常の Storybook では同じ状態を目視できます。
+- 通常の比較はリポジトリルートで `pnpm run web:test:storybook` を実行します。基準画像は Story 隣の `__screenshots__/` にブラウザ・OS ごとに保存します。Linux の基準には [Frontend CI の storybook-test](../../../../.github/workflows/frontend_ci.yaml) と同じコンテナを使います。
+- 差が出たら、テストの出力から基準画像と今回の画像を開いて見比べます。同じ寸法なら画素の差分画像も生成されます。CI では対象の Actions run の `storybook-visual-differences` artifact から取得できます。意図した変更は対象の Story と環境に絞り、たとえば `pnpm --filter web test:storybook FrequentPaymentSuggestions -t "Narrow Candidates" -u` で基準を更新します。変更した PNG は PR でレビューします。
+
 ## 追加ルール
 
 Storybook test project の収集範囲は、Story の責務を Page へ移す理由にしません。子コンポーネントが所有する状態は、そのコンポーネント自身の Story に定義し、browser test で実行するためだけに Page Story へ重複して定義してはいけません。現行の収集範囲に含まれない component Story はカタログ用途として扱い、browser test の対象にする必要がある場合は、収集範囲の変更を別途判断します。

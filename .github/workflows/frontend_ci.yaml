@@ -186,6 +186,10 @@ jobs:
   storybook-test:
     needs: context
     runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -215,12 +219,23 @@ jobs:
         run: pnpm ci
 
       - name: Install Playwright
-        run: pnpm --filter web exec playwright install --with-deps chromium
+        run: pnpm --filter web exec playwright install chromium
 
       - name: Storybook browser tests
         run: pnpm --filter web test:storybook --reporter=dot --silent
         env:
           VITE_SUPABASE_PUBLISHABLE_KEY: test-dummy-key
+
+      - name: Upload visual differences
+        if: failure() && hashFiles('apps/web/.vitest/attachments/**/*-chromium-linux.png') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: storybook-visual-differences
+          path: |
+            apps/web/src/**/__screenshots__/**/*-chromium-linux.png
+            apps/web/.vitest/attachments/**/*-chromium-linux.png
+          include-hidden-files: true
+          if-no-files-found: ignore
 
   report-dispatched-result:
     if: always() && github.event_name == 'workflow_dispatch'
