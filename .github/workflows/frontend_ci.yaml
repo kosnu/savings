@@ -6,6 +6,8 @@ on:
     types: [opened, synchronize, reopened, edited]
     paths:
       - "apps/web/**"
+      - "vite.config.ts"
+      - "tools/lint/feature-boundaries.mjs"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"

@@ -8,20 +8,22 @@ import (
 
 func TestWorkspaceConfigurationRequiresWebChecks(t *testing.T) {
 	s := fixture(t)
-	paths := []string{"pnpm-workspace.yaml"}
 	want := [][]string{{"git", "diff", "--check"}, {"pnpm", "run", "web:lint"}, {"pnpm", "run", "web:format-check"}, {"pnpm", "run", "web:typecheck"}, {"pnpm", "run", "web:test:unit-integration"}}
-	if got := s.mandatoryCommands(paths); digest(got) != digest(want) {
-		t.Fatalf("workspace verification: %v", got)
-	}
-	for i := 1; i < len(want); i++ {
-		without := append([][]string{}, want[:i]...)
-		without = append(without, want[i+1:]...)
-		if requireCommandSet(s.mandatoryCommands(paths), without) == nil {
-			t.Fatalf("missing Web command accepted: %v", want[i])
+	for _, path := range []string{"pnpm-workspace.yaml", "vite.config.ts", "tools/lint/feature-boundaries.mjs"} {
+		got := s.mandatoryCommands([]string{path})
+		if digest(got) != digest(want) {
+			t.Fatalf("workspace verification for %s: %v", path, got)
 		}
-	}
-	if e := requireCommandSet(s.mandatoryCommands(paths), want); e != nil {
-		t.Fatal(e)
+		for i := 1; i < len(want); i++ {
+			without := append([][]string{}, want[:i]...)
+			without = append(without, want[i+1:]...)
+			if requireCommandSet(got, without) == nil {
+				t.Fatalf("missing Web command accepted for %s: %v", path, want[i])
+			}
+		}
+		if e := requireCommandSet(got, want); e != nil {
+			t.Fatal(e)
+		}
 	}
 	if got := s.mandatoryCommands([]string{"docs/workspace.md"}); len(got) != 1 {
 		t.Fatalf("unrelated documentation requires Web checks: %v", got)

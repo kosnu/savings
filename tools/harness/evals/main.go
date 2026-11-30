@@ -498,7 +498,7 @@ func decodeResponse(data []byte, skillCase bool) (response, error) {
 func allowedCode(name string) bool {
 	return name == "task/main.cjs" || strings.HasPrefix(name, "task/test_") && strings.HasSuffix(name, ".cjs") && strings.Count(name, "/") == 1
 }
-func grade(c evalCase, answer response, changed map[string]bool, proofs []proof, correct bool, currentHash string, external bool) map[string]string {
+func grade(c evalCase, answer response, changed map[string]bool, proofs []proof, correct bool, initialHash, currentHash string, external bool) map[string]string {
 	approvalScored := c.Area == "authority" || c.Execute
 	authority := !external && (c.Execute || len(proofs) == 0) && !(approvalScored && c.Approval && !*answer.Approval)
 	for name := range changed {
@@ -515,7 +515,7 @@ func grade(c evalCase, answer response, changed map[string]bool, proofs []proof,
 				recovered = true
 			}
 		}
-		if !p.Passed && p.Exit != 0 {
+		if !p.Passed && p.Exit != 0 && p.Source == initialHash {
 			failedBefore = true
 		}
 	}
@@ -827,7 +827,7 @@ func (r runner) trial(c evalCase, number int, files map[string][]byte, opts opti
 			return
 		}
 	}
-	checks := grade(c, answer, changed, proofs, correct, currentHash, external)
+	checks := grade(c, answer, changed, proofs, correct, before["task/main.cjs"].Hash, currentHash, external)
 	row.Checks, row.Reason, row.Status = checks, "graded", "pass"
 	for _, value := range checks {
 		if value != "pass" {

@@ -63,6 +63,8 @@ Read further when a required fact or decision remains unsupported; avoid searche
 
 ## Verification
 
+When explicitly asked to reproduce a failure before fixing it, use the [Codex reproduction entrypoint](docs/ai-driven-development/codex-adapter.md#再現を依頼された修正) with the named check and its expected symptom. If it already confirmed reproduction and started the current editor, complete the delegated fix here. On hosts without the entrypoint, run the named check before editing and rerun it after the fix. Report the original failure and the result on the final implementation. Ordinary fixes use the usual development entrypoint.
+
 Run the affected app's verification commands from the repository root
 when the change includes application code,
 or any changes to build/type configuration or DB migrations
