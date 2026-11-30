@@ -204,6 +204,7 @@ jobs:
           PR_HEAD_SHA: ${{ needs.context.outputs.head }}
         run: |
           set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"
           git fetch --no-tags origin "$PR_BASE_SHA"
           git -c user.name=github-actions -c user.email=github-actions@github.com merge --no-commit --no-ff "$PR_BASE_SHA"

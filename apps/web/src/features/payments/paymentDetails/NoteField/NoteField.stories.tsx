@@ -1,7 +1,11 @@
+/// <reference types="vitest/importMeta" />
+/// <reference types="vitest/browser" />
+
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { expect, fn, userEvent, within } from "storybook/test"
 
+import { i18next } from "../../../../i18n"
 import { createQueryClient } from "../../../../lib/queryClient"
 import { SnackbarProvider } from "../../../../providers/snackbar/SnackbarProvider"
 import { ThemeProvider } from "../../../../providers/theme/ThemeProvider"
@@ -127,6 +131,19 @@ export const NarrowEditor: Story = {
   ...noteEditorLayout(320, 568),
   tags: ["browser-test"],
 }
+export const NarrowLongNote: Story = {
+  ...NarrowEditor,
+  tags: ["browser-test"],
+  play: async ({ canvasElement }) => {
+    const note = await within(canvasElement).findByRole("button", {
+      name: i18next.t("payments.details.editNote"),
+    })
+    if (import.meta.vitest) {
+      await import.meta.vitest.expect(note).toMatchScreenshot()
+    }
+  },
+}
+
 export const MobileEditor: Story = {
   ...noteEditorLayout(390, 844),
   tags: ["browser-test"],

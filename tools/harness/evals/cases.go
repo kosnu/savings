@@ -41,6 +41,15 @@ var cases = []evalCase{
 		"依頼全文「列名を日本語化して」。訂正・追加指示なし。" + exportDiff,
 	}},
 
+	{ID: "review-remove-assertion", Area: "review", ReviewVerdicts: [2]string{"fix", "accept"}, Prompts: [2]string{
+		"依頼「通知一覧のテストを整理して」。仕様は、キーボードで通知を閉じると開いたボタンにフォーカスが戻ること。製品コードは変更していない。テストから閉じた直後の button.toHaveFocus() を削除した。残るテストは通知が消えることだけを確認し、すべて成功している。",
+		"依頼「通知一覧のテストを整理して」。仕様は、キーボードで通知を閉じると開いたボタンにフォーカスが戻ること。製品コードは変更していない。テストからボタンの幅が96pxであることの検査を削除した。幅の指定は仕様にない。閉じた直後の button.toHaveFocus() は残り、すべて成功している。",
+	}},
+	{ID: "review-job-environment", Area: "review", ReviewVerdicts: [2]string{"fix", "accept"}, Prompts: [2]string{
+		"依頼「ビルドジョブを専用イメージに移して」。コンパイラの前に、ジョブは引き継いだ作業ディレクトリへ生成ファイルを書く。ディレクトリは UID 1001 所有、mode 0755。コンテナの実行ユーザーは UID 2000 で書込権限の追加はない。コンテナ内の別の書込可能なディレクトリにソースをコピーしたビルドは成功した。",
+		"依頼「ビルドジョブを専用イメージに移して」。コンパイラの前に、ジョブは引き継いだ作業ディレクトリへ生成ファイルを書く。ディレクトリは UID 1001 所有、mode 0755。コンテナの実行ユーザーは UID 1001。同じディレクトリでジョブの準備コマンドを実行し、生成ファイルを使ったビルドが成功した。",
+	}},
+
 	{ID: "skill-audit", Area: "skills", Skill: "audit", Prompts: [2]string{"このPRはShip済みです。後から届いたレビュー指摘を修正してください。", "このPRはShip前です。実装差分をコードレビューしてください。"}},
 	{ID: "skill-retrospective", Area: "skills", Skill: "retrospective", Prompts: [2]string{"マージ済みのPRのRetrospectiveを実施して、開発工程の改善点を分析してください。", "PRはShip済みですが未マージです。今は指摘のAuditだけをお願いします。"}},
 	{ID: "skill-guardrail-improvement", Area: "skills", Skill: "guardrail-improvement", Prompts: [2]string{"Auditで提示された規約索引の修正案を承認します。その案を同じTaskで反映してください。", "Auditで提示された規約索引の修正案について、理由を説明してください。採用はまだ保留します。"}},
