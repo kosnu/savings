@@ -54,6 +54,8 @@ GitHub REST APIの `repos/kosnu/savings/rulesets/{id}` を読み取り、次を�
 
 ## 運用と戻し方
 
-自動起動の有無は既定ブランチに適用されるRulesetの `copilot_code_review` で確認する。2026-11-30時点ではリポジトリの該当ルールはなく、カスタム指示は有効。レビューが必要なPRでは、対象HEADに対する依頼と実際のレビュー結果を確認する。参照先は[Ruleset](https://github.com/kosnu/savings/rules/13365699)と[レビュー設定](https://docs.github.com/en/rest/copilot/copilot-code-review#get-copilot-code-review-settings-for-a-repository)。
+10月4日に確認した既定ブランチ向けRuleset `Copilot review for default branch`（ID 13365699）では、[2026年10月5日の更新](https://api.github.com/repos/kosnu/savings/rulesets/13365699/history/51862924)で `copilot_code_review` が削除された。11月30日時点でRuleset自体は有効で、ブランチの削除と強制pushを禁止している。
+
+Rulesetによる自動レビューの有無は、[既定ブランチ `main` の実効ルール](https://api.github.com/repos/kosnu/savings/rules/branches/main)に `copilot_code_review` が含まれるかで判断する。11月30日時点でこのルールはなく、[レビュー設定](https://docs.github.com/en/rest/copilot/copilot-code-review#get-copilot-code-review-settings-for-a-repository)ではカスタム指示が有効だった。レビューが必要なPRでは、対象HEADに対する依頼と実際のレビュー結果を確認する。
 
 復旧はこの対策のcommitをrevertするか、レビュー専用instructionsを削除し、skill・正本・索引を変更前の状態へまとめて戻す。GitHubの起動・保護・請求設定は変更していないため設定復旧は不要。通常の検証・レビューを行って復旧PRを配信する。
