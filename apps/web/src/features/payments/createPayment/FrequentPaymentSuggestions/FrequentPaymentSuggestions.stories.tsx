@@ -7,16 +7,16 @@ import { createPaymentHandlers } from "../../../../test/msw/handlers/payments"
 import type { PaymentRow } from "../../../../types/payment"
 import { FrequentPaymentSuggestions } from "./FrequentPaymentSuggestions"
 
-const today = toDateOnlyString(new Date())
+const candidateDate = new Date(2025, 5, 2, 12)
 
 function createPaymentRow(id: number, note: string, amount: number): PaymentRow {
   return {
     id,
     note,
     amount,
-    date: today,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+    date: toDateOnlyString(candidateDate),
+    created_at: candidateDate.toISOString(),
+    updated_at: candidateDate.toISOString(),
     book_id: 1,
     category_id: 10,
   }
@@ -48,6 +48,7 @@ const meta = {
   component: FrequentPaymentSuggestions,
   parameters: {
     layout: "centered",
+    mockingDate: candidateDate,
     msw: {
       handlers: createPaymentHandlers({ get: { response: candidateRows } }),
     },
@@ -80,9 +81,11 @@ export const ManyCandidates: Story = {
 
 export const NarrowCandidates: Story = {
   ...ManyCandidates,
-  tags: ["browser-test"],
+  tags: ["visual-test"],
   parameters: {
     ...ManyCandidates.parameters,
+    visualTarget: async (canvasElement: HTMLElement) =>
+      within(canvasElement).findByRole("group", { name: /frequent payments/i }),
     layout: "padded",
     viewport: {
       options: { narrow: { name: "Narrow", styles: { width: "320px", height: "568px" } } },
@@ -90,20 +93,12 @@ export const NarrowCandidates: Story = {
   },
   globals: { viewport: { value: "narrow" } },
   play: async ({ canvasElement }) => {
-    expect(window.innerWidth).toBe(320)
     const group = await within(canvasElement).findByRole("group", { name: /frequent payments/i })
-    const candidates = within(group).getAllByRole("button")
-    expect(candidates).toHaveLength(5)
-    expect(group.scrollWidth).toBe(group.clientWidth)
-    for (const candidate of candidates) {
+    expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth)
+    for (const candidate of within(group).getAllByRole("button")) {
       expect(candidate.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
-      expect(candidate.scrollWidth).toBe(candidate.clientWidth)
+      expect(candidate.scrollWidth).toBeLessThanOrEqual(candidate.clientWidth)
     }
-    const [first, second, third] = candidates.map((candidate) => candidate.getBoundingClientRect())
-    expect(second.top).toBeCloseTo(first.top, 0)
-    expect(second.left).toBeGreaterThan(first.right)
-    expect(third.top).toBeGreaterThanOrEqual(Math.max(first.bottom, second.bottom))
-    expect(third.left).toBeCloseTo(first.left, 0)
   },
 }
 

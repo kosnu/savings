@@ -6,6 +6,7 @@ import { defineConfig } from "vite-plus"
 import { playwright } from "vite-plus/test/browser-playwright"
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
+const visualBrowser = process.env.VITE_STORYBOOK_VISUAL_BROWSER
 
 export default defineConfig({
   optimizeDeps: {
@@ -52,7 +53,7 @@ export default defineConfig({
           storybookTest({
             configDir: path.join(dirname, ".storybook-test"),
             tags: {
-              include: ["browser-test"],
+              include: [visualBrowser ? "visual-test" : "browser-test"],
               skip: ["skip"],
             },
             storybookScript: "pnpm storybook --ci -c .storybook-test",
@@ -64,8 +65,22 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            provider: playwright(),
+            provider: playwright(
+              visualBrowser
+                ? {
+                    connectOptions: { wsEndpoint: visualBrowser, exposeNetwork: "<loopback>" },
+                    contextOptions: { locale: "en-US", colorScheme: "light", deviceScaleFactor: 1 },
+                  }
+                : {},
+            ),
             instances: [{ browser: "chromium" }],
+            expect: {
+              toMatchScreenshot: {
+                // 描画は常に同じ Linux ブラウザで行うため、実行元の OS 名を含めない。
+                resolveScreenshotPath: ({ root, testFileDirectory, testFileName, arg, ext }) =>
+                  path.join(root, testFileDirectory, "__screenshots__", testFileName, arg + ext),
+              },
+            },
           },
           setupFiles: [".storybook-test/vitest.setup.ts"],
         },

@@ -67,7 +67,7 @@ pnpm storybook --no-open
 
 ユニット / コンポーネントテストは Vitest で実行します。
 
-E2E テストや Playwright が設定されている場合は、CI 設定や `package.json` のスクリプトを参照してください。
+Storybook の画像差分は Docker を起動し、リポジトリルートで `pnpm run web:test:visual` を実行して確認します。対象の選び方と基準画像の更新手順は [Storybook Browser Tests](docs/policies/storybook-browser-tests.md#画像差分をレビューする場合) を参照してください。
 
 ## Lint / 型チェック
 

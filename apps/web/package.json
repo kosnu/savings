@@ -16,6 +16,7 @@
     "test:integration": "vp test run --project integration",
     "test:unit-integration": "vp test run --project unit --project integration",
     "test:storybook": "vp test run --project storybook",
+    "test:visual": "bash .storybook-test/visual-test.sh",
     "test-watch": "vp test watch",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"

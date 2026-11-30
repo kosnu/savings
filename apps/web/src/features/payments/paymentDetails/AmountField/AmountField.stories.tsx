@@ -88,19 +88,35 @@ export const NarrowValidationError: Story = {
   },
   globals: { viewport: { value: "narrow" } },
   play: async ({ canvasElement }) => {
-    expect(window.innerWidth).toBe(320)
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole("button", { name: /edit amount/i }))
     const amount = canvas.getByLabelText("Amount", { exact: false, selector: "input" })
     const saveAmount = canvas.getByRole("button", { name: /save amount/i })
-    const cancelAmount = canvas.getByRole("button", { name: "Cancel" })
     await userEvent.clear(amount)
     await userEvent.type(amount, "-1")
     await userEvent.click(saveAmount)
-    const error = await canvas.findByText("Amount must be a non-negative integer")
+    await canvas.findByText("Amount must be a non-negative integer")
+  },
+  afterEach: ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const error = canvas.getByText("Amount must be a non-negative integer")
+    const cancel = canvas.getByRole("button", { name: "Cancel" })
+    const save = canvas.getByRole("button", { name: /save amount/i })
+    const message = error.getBoundingClientRect()
     expect(error).toBeVisible()
-    expect(error.getBoundingClientRect().bottom).toBeLessThan(
-      Math.min(cancelAmount.getBoundingClientRect().top, saveAmount.getBoundingClientRect().top),
-    )
+    expect(message.left).toBeGreaterThanOrEqual(0)
+    expect(message.right).toBeLessThanOrEqual(window.innerWidth)
+    for (const action of [cancel, save]) {
+      const bounds = action.getBoundingClientRect()
+      expect(bounds.left).toBeGreaterThanOrEqual(0)
+      expect(bounds.right).toBeLessThanOrEqual(window.innerWidth)
+      // 操作とエラーが重ならなければ、上下・左右どちらの配置でもよい。
+      const overlaps =
+        bounds.left < message.right &&
+        bounds.right > message.left &&
+        bounds.top < message.bottom &&
+        bounds.bottom > message.top
+      expect(overlaps).toBe(false)
+    }
   },
 }

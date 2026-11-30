@@ -66,3 +66,13 @@ const meta = {
 Page 以外の story に `browser-test` を付ける場合は、ブラウザテスト対象にする理由が story の責務から読み取れるようにしてください。
 
 通常の Storybook は `apps/web/.storybook/` を使い、カタログ用途として全 story を読み込みます。
+
+## 画像差分をレビューする場合
+
+狭い画面で長い候補名を読み取れるか、翻訳によって操作ラベルが欠けないかなど、変更後も人が比較したい表示に VRT を使います。操作や状態変化は、入力値・保存結果・フォーカス・エラーメッセージで検証します。そのテストに座標や寸法の比較を混ぜません。一度のデザイン調整は該当する Story を表示して確認し、継続した比較が必要な部分だけに基準画像を持ちます。
+
+[テスト用の収集設定](../../.storybook-test/main.ts)の `visualStories` にファイルを含め、対象の Story に `visual-test` タグを付けます。`parameters.visualTarget(canvasElement)` で比較する要素を返します。Portal 内の要素は同じ document の body から探せます。データ・言語・画面幅を揃え、API 応答やアニメーションが落ち着いた状態を撮影します。日付などの可変表示や、判断に不要な周辺の UI は撮影範囲から外します。
+
+1. リポジトリの依存関係をインストールし、Docker を起動して、ルートで `pnpm run web:test:visual` を実行します。Storybook と Vitest はローカルで動き、Chromium は CI と同じ Linux/amd64 の Playwright イメージで描画します。
+2. 差分が出たら、Story の隣の `__screenshots__/` にある基準画像と、`apps/web/.vitest/attachments/` の実画像・差分画像を確認します。画像サイズが異なる場合は基準画像と実画像を直接比べます。PR では Frontend CI の artifact `storybook-visual-diff` から画像を取得できます。
+3. 意図した変更なら `pnpm run web:test:visual --update -t "Narrow Japanese Form"` のように対象のテスト名を指定して更新します。基準 PNG の変更を PR でレビューし、更新フラグを外して比較が成功することを確認します。意図しない差分は UI を修正します。

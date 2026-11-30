@@ -144,8 +144,6 @@ export const SavedEdits: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const dialog = await body.findByRole("dialog", { name: /payment details/i })
-    await Promise.all(dialog.getAnimations().map(async (animation) => animation.finished))
-    expect(dialog.getBoundingClientRect().width).toBeLessThan(window.innerWidth)
     const details = within(dialog)
     await userEvent.click(await details.findByRole("button", { name: /edit note/i }))
     const note = details.getByRole("textbox", { name: "Note" })
@@ -160,5 +158,19 @@ export const SavedEdits: Story = {
     await userEvent.type(amount, "4200")
     await userEvent.click(details.getByRole("button", { name: /save amount/i }))
     await expect(details.findByText("¥4,200")).resolves.toBeVisible()
+  },
+}
+
+export const DesktopDialog: Story = {
+  ...Default,
+  tags: ["browser-test"],
+  parameters: { ...Default.parameters, ...SavedEdits.parameters },
+  globals: SavedEdits.globals,
+  play: async ({ canvasElement }) => {
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+      name: /payment details/i,
+    })
+    await Promise.all(dialog.getAnimations().map(async (animation) => animation.finished))
+    expect(dialog.getBoundingClientRect().width).toBeLessThan(window.innerWidth)
   },
 }

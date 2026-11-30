@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { expect, fn, userEvent, waitFor, within } from "storybook/test"
 
-import { clampDateToSupportedRange } from "../../../../domain/date"
 import { i18next } from "../../../../i18n"
 import { createQueryClient } from "../../../../lib/queryClient"
 import { ThemeProvider } from "../../../../providers/theme/ThemeProvider"
@@ -47,7 +46,7 @@ export const Default: Story = {
   },
 }
 
-const candidateDate = clampDateToSupportedRange(new Date())
+const candidateDate = new Date(2025, 5, 2, 12)
 // 同じ支払いが3回あると候補になるため、長いメモ5種類を3件ずつ用意する。
 const longCandidateRows = Array.from({ length: 15 }, (_, index) =>
   mapPaymentToRow({
@@ -74,6 +73,19 @@ function mobileFormLayout(width: number, height: number, language: "ja" | "en"):
       }
     },
     parameters: {
+      mockingDate: candidateDate,
+      visualTarget: async (canvasElement: HTMLElement) => {
+        const t = i18next.getFixedT(language)
+        const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+          name: t("payments.create.title"),
+        })
+        const checkbox = within(dialog).getByRole("checkbox", {
+          name: t("payments.create.continue"),
+        })
+        const actions = checkbox.closest<HTMLElement>(":has(button[type=submit])")
+        if (!actions) throw new Error("作成フォームの操作欄が見つかりません")
+        return actions
+      },
       msw: {
         handlers: [
           ...createPaymentHandlers(width === 320 ? { initialRows: longCandidateRows } : {}),
@@ -91,8 +103,6 @@ function mobileFormLayout(width: number, height: number, language: "ja" | "en"):
     },
     globals: { viewport: { value: "paymentForm" } },
     play: async ({ canvasElement }) => {
-      expect(window.innerWidth).toBe(width)
-      expect(window.innerHeight).toBe(height)
       const t = i18next.getFixedT(language)
       const canvas = within(canvasElement)
       const body = within(canvasElement.ownerDocument.body)
@@ -100,7 +110,7 @@ function mobileFormLayout(width: number, height: number, language: "ja" | "en"):
         await canvas.findByRole("button", { name: t("payments.create.trigger") }),
       )
       const dialog = await body.findByRole("dialog", { name: t("payments.create.title") })
-      // 開くアニメーションの透明度と座標が検証に影響しないようにする。
+      // シートの登場アニメーションが終わった表示を使う。
       await Promise.all(dialog.getAnimations().map(async (animation) => animation.finished))
       const form = within(dialog)
       if (width === 320) {
@@ -108,69 +118,59 @@ function mobileFormLayout(width: number, height: number, language: "ja" | "en"):
           expect(form.getAllByRole("button", { name: /長い候補メモ/ })).toHaveLength(5),
         )
       }
-      const category = form.getByRole("combobox", { name: t("payments.category.label") })
-      const amount = form.getByLabelText(t("amount.label"), { exact: false, selector: "input" })
-      const note = form.getByRole("textbox", { name: t("payments.note.label") })
-      const date = form.getByLabelText(t("date.label"), { exact: false })
-      const submit = form.getByRole("button", { name: t("common.create") })
-      const cancel = form.getByRole("button", { name: t("common.cancel") })
-      const continueCreating = form
+    },
+    afterEach: ({ canvasElement }) => {
+      const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog")
+      const t = i18next.getFixedT(language)
+      const form = within(dialog)
+      const continueLabel = form
         .getByRole("checkbox", { name: t("payments.create.continue") })
         .closest("label")
-      if (!continueCreating) throw new Error("続けて作成する操作のラベルがありません")
-      const bounds = dialog.getBoundingClientRect()
-      expect(bounds.width).toBe(width)
-      for (const control of [category, amount, note, date, continueCreating, cancel, submit]) {
-        const rect = control.getBoundingClientRect()
-        expect(rect.left).toBeGreaterThanOrEqual(bounds.left)
-        expect(rect.right).toBeLessThanOrEqual(bounds.right)
+      if (!continueLabel) throw new Error("続けて作成する操作のラベルがありません")
+      const actions = [
+        continueLabel,
+        form.getByRole("button", { name: t("common.cancel") }),
+        form.getByRole("button", { name: t("common.create") }),
+      ]
+      const controls = [
+        form.getByLabelText(t("date.label"), { exact: false }),
+        form.getByLabelText(t("amount.label"), { exact: false, selector: "input" }),
+        form.getByRole("combobox", { name: t("payments.category.label") }),
+        form.getByRole("textbox", { name: t("payments.note.label") }),
+        ...actions,
+      ]
+      expect(dialog.getBoundingClientRect().width).toBe(window.innerWidth)
+      for (const control of controls) {
+        const { left, right } = control.getBoundingClientRect()
+        expect(left).toBeGreaterThanOrEqual(0)
+        expect(right).toBeLessThanOrEqual(window.innerWidth)
       }
-      const actions = [continueCreating, cancel, submit].map((control) =>
-        control.getBoundingClientRect(),
-      )
-      const dialogStyle = getComputedStyle(dialog)
-      const contentLeft = bounds.left + dialog.clientLeft + parseFloat(dialogStyle.paddingLeft)
-      const contentRight =
-        bounds.left + dialog.clientLeft + dialog.clientWidth - parseFloat(dialogStyle.paddingRight)
-      const labelText = within(continueCreating).getByText(t("payments.create.continue")).lastChild
-      if (!(labelText instanceof Text)) {
-        throw new Error("続けて作成する操作のラベル文字列がありません")
-      }
-      expect(continueCreating).toBeVisible()
-      const labelRange = document.createRange()
-      labelRange.selectNodeContents(labelText)
-      const labelLines = Array.from(labelRange.getClientRects())
-      expect(labelLines.length).toBeGreaterThan(0)
-      for (const line of labelLines) {
-        expect(line.width).toBeGreaterThan(0)
-        expect(line.height).toBeGreaterThan(0)
-        expect(line.left).toBeGreaterThanOrEqual(actions[0].left)
-        expect(line.right).toBeLessThanOrEqual(actions[0].right)
-        expect(line.top).toBeGreaterThanOrEqual(actions[0].top)
-        expect(line.bottom).toBeLessThanOrEqual(actions[0].bottom)
-      }
-      const centerY = actions[2].top + actions[2].height / 2
-      for (const rect of actions) {
-        expect(rect.left).toBeGreaterThanOrEqual(contentLeft)
-        expect(rect.right).toBeLessThanOrEqual(contentRight)
-        expect(rect.top + rect.height / 2).toBeCloseTo(centerY, 0)
+      const actionBounds = actions.map((action) => action.getBoundingClientRect())
+      for (const [index, rect] of actionBounds.entries()) {
         expect(rect.height).toBeGreaterThanOrEqual(40)
+        for (const other of actionBounds.slice(index + 1)) {
+          const gap = Math.max(
+            other.left - rect.right,
+            rect.left - other.right,
+            other.top - rect.bottom,
+            rect.top - other.bottom,
+          )
+          expect(gap).toBeGreaterThanOrEqual(12)
+        }
       }
-      expect(actions[1].left - actions[0].right).toBeGreaterThanOrEqual(12)
-      expect(actions[2].left - actions[1].right).toBeGreaterThanOrEqual(12)
-      expect(dialog.scrollWidth).toBe(dialog.clientWidth)
-      expect(document.documentElement.scrollWidth).toBe(width)
+      expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth)
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
     },
   }
 }
 
 export const NarrowForm: Story = {
   ...mobileFormLayout(320, 568, "en"),
-  tags: ["browser-test"],
+  tags: ["visual-test"],
 }
 export const NarrowJapaneseForm: Story = {
   ...mobileFormLayout(320, 568, "ja"),
-  tags: ["browser-test"],
+  tags: ["visual-test"],
 }
 export const MobileForm: Story = {
   ...mobileFormLayout(390, 844, "en"),
