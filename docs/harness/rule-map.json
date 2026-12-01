@@ -117,6 +117,7 @@
           "pnpm-lock.yaml",
           "docs/adr/0006-separate-intent-from-issue.md",
           "docs/adr/0009-rebuild-aidd-v4.md",
+          "docs/adr/0011-audit-implemented-work.md",
           ".agents/skills/audit/**",
           ".agents/skills/retrospective/**",
           ".agents/skills/guardrail-improvement/**"
@@ -462,6 +463,7 @@
       "file": "docs/ai-driven-development/workflow.md",
       "applies_to": {
         "paths": [
+          "docs/adr/0011-audit-implemented-work.md",
           ".agents/skills/audit/**",
           ".agents/skills/guardrail-improvement/**",
           "docs/harness/policies/audit.md"

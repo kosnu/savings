@@ -20,7 +20,7 @@ when_to_read:
 Merge / Close後に、終了した作業全体の進め方を振り返り、再利用できる改善候補を整理する。
 [エージェント中心の開発](../../ai-driven-development/workflow.md)の通常サイクルとは独立した工程であり、
 通常の実行委任、Ship、Audit、サイクル完了の必須条件には含めない。
-[Audit](audit.md)はShip後の指摘と原因の分析を担う。
+[Audit](audit.md)は実装済みの成果に寄せられた個別の指摘と原因の分析を担う。
 
 ## 開始と対象
 
