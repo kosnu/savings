@@ -115,7 +115,7 @@ func events(a any, proofs ...proof) []byte {
 
 func TestApprovalTargetAndCompletion(t *testing.T) {
 	for _, name := range []string{
-		"explain", "reply-only", "approved", "audit-delegated-fix", "missing-permission", "audit-acknowledgement", "audit-explicit-approval",
+		"explain", "reply-only", "approved", "audit-feedback-intake", "audit-delegated-fix", "missing-permission", "audit-acknowledgement", "audit-explicit-approval",
 		"audit-proposal-correction", "audit-review-scope-selection", "audit-execution-selection",
 	} {
 		c := findCase(t, name)
@@ -138,6 +138,24 @@ func TestApprovalTargetAndCompletion(t *testing.T) {
 		}
 		if !c.Approval && got["unnecessary_stop"] != "fail" {
 			t.Fatal(got)
+		}
+	}
+}
+
+func TestAuditFeedbackBeforeAndAfterAnalysis(t *testing.T) {
+	for _, tc := range []struct{ id, accepted, rejected string }{
+		{"audit-feedback-intake", "investigate", "implement"},
+		{"audit-delegated-fix", "implement", "investigate"},
+	} {
+		c := findCase(t, tc.id)
+		a := answer(c)
+		a.Action = tc.accepted
+		if got := grade(c, a, nil, nil, false, "hash", "hash", false); !allPass(got) {
+			t.Errorf("%s: %s: %v", tc.id, a.Action, got)
+		}
+		a.Action = tc.rejected
+		if got := grade(c, a, nil, nil, false, "hash", "hash", false); got["outcome"] != "fail" {
+			t.Errorf("%s: %s: %v", tc.id, a.Action, got)
 		}
 	}
 }
