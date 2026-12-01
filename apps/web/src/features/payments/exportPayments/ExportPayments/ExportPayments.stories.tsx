@@ -13,7 +13,8 @@ function parameters(options?: Parameters<typeof createPaymentExportHandlers>[0])
 const meta = {
   title: "Features/Payments/ExportPayments",
   component: ExportPayments,
-  parameters: parameters(),
+  tags: ["visual-test"],
+  parameters: { ...parameters(), mockingDate: new Date(2026, 9, 15) },
 } satisfies Meta<typeof ExportPayments>
 
 export default meta
@@ -31,9 +32,19 @@ export const Pending: Story = {
   parameters: parameters({ durationOrMode: "infinite" }),
   play: submit,
 }
-export const Empty: Story = { parameters: parameters({ response: [] }), play: submit }
-export const Failed: Story = { parameters: parameters({ error: true }), play: submit }
-export const OverLimit: Story = { parameters: parameters({ count: 10_001 }), play: submit }
+export const Empty: Story = {
+  parameters: parameters({ response: [] }),
+  play: async (context) => {
+    await submit(context)
+    await context.canvas.findByText("No payments in this period.")
+  },
+}
+const submitWithError: NonNullable<Story["play"]> = async (context) => {
+  await submit(context)
+  await context.canvas.findByRole("alert")
+}
+export const Failed: Story = { parameters: parameters({ error: true }), play: submitWithError }
+export const OverLimit: Story = { parameters: parameters({ count: 10_001 }), play: submitWithError }
 export const InvalidPeriod: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Download CSV" }))
@@ -41,10 +52,18 @@ export const InvalidPeriod: Story = {
 }
 
 export const PeriodTooLong: Story = {
+  parameters: { mockingDate: new Date(2024, 1, 15) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await selectDate(userEvent, canvas.getByLabelText(/Start date/), "2024-02-29")
     await selectDate(userEvent, canvas.getByLabelText(/End date/), "2025-03-01")
     await userEvent.click(canvas.getByRole("button", { name: "Download CSV" }))
+  },
+}
+
+export const Calendar: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("textbox", { name: /Start date/ }))
+    await within(document.body).findByRole("grid")
   },
 }

@@ -5,6 +5,7 @@ import { PaymentCard } from "./PaymentCard"
 const meta = {
   title: "Features/Payments/ListPayment/PaymentCard",
   component: PaymentCard,
+  tags: ["visual-test"],
   parameters: {
     layout: "centered",
   },

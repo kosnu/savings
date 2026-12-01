@@ -10,6 +10,7 @@ import { LatestMonthlyBudget } from "./LatestMonthlyBudget"
 const meta = {
   title: "Features/Budgets/LatestMonthlyBudget",
   component: LatestMonthlyBudget,
+  tags: ["visual-test"],
   parameters: {
     msw: {
       handlers: [
@@ -35,9 +36,16 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Default: Story = {}
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByText("¥75,000")
+  },
+}
 
 export const Empty: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByRole("button", { name: "Create budget" })
+  },
   parameters: {
     msw: {
       handlers: [
@@ -56,6 +64,9 @@ export const OutOfRange: Story = {
 }
 
 export const Loading: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByLabelText("loading latest monthly budget")
+  },
   parameters: {
     msw: {
       handlers: [
@@ -68,6 +79,9 @@ export const Loading: Story = {
 }
 
 export const FetchError: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByRole("alert", {}, { timeout: 5000 })
+  },
   parameters: {
     msw: {
       handlers: [

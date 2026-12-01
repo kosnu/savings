@@ -5,6 +5,7 @@ import { DataManagementSettings } from "./DataManagementSettings"
 const meta = {
   title: "Features/Payments/DataManagementSettings",
   component: DataManagementSettings,
+  tags: ["visual-test"],
 } satisfies Meta<typeof DataManagementSettings>
 
 export default meta

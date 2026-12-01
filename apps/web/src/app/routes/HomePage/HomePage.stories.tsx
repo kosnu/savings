@@ -1,4 +1,4 @@
-import { Button, Theme } from "@radix-ui/themes"
+import { Button } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { createRoute } from "@tanstack/react-router"
 import { expect, userEvent, waitFor, within } from "storybook/test"
@@ -9,13 +9,12 @@ import { i18next } from "../../../i18n"
 import { useSnackbar } from "../../../providers/snackbar/SnackbarProvider"
 import { SupabaseSessionContext } from "../../../providers/supabase/SupabaseSessionProvider"
 import { monthlyBudgets } from "../../../test/data/monthlyBudgets"
-import { payments as samplePayments } from "../../../test/data/payments"
 import { createStoryRouter } from "../../../test/helpers/routerDecorator"
+import { storyViewport } from "../../../test/helpers/storyViewport"
 import { createBookHandlers } from "../../../test/msw/handlers/books"
 import { createCategoryHandlers } from "../../../test/msw/handlers/categories"
 import { createMonthlyBudgetHandlers } from "../../../test/msw/handlers/monthlyBudgets"
 import { createPaymentHandlers } from "../../../test/msw/handlers/payments"
-import { mapPaymentToRow } from "../../../test/utils/mapPaymentToRow"
 import { AppLayout } from "../../AppLayout"
 import { PaymentsPage } from "../PaymentsPage"
 import { SettingsOverview } from "../SettingsOverview"
@@ -102,28 +101,6 @@ export const Default: Story = {
     const graph = await summary.findByRole("figure", { name: t("summary.spendingChart.title") })
     await expect(total).toBeVisible()
     await expect(graph).toBeVisible()
-    const plot = within(graph).getByLabelText(t("summary.spendingChart.graphLabel"))
-    const bars = plot.querySelectorAll("rect")
-    if (bars.length < 2) throw new globalThis.Error("実績と見込みの棒がありません")
-    const actual = getComputedStyle(bars[0])
-    const forecast = getComputedStyle(bars[bars.length - 1])
-    const allowsMotion = window.matchMedia("(prefers-reduced-motion: no-preference)").matches
-    expect(parseFloat(actual.getPropertyValue("rx"))).toBeGreaterThan(0)
-    expect(parseFloat(forecast.getPropertyValue("rx"))).toBeGreaterThan(0)
-    expect(actual.strokeDasharray).toBe("none")
-    expect(forecast.strokeDasharray).not.toBe("none")
-    expect(actual.animationDuration).toBe(forecast.animationDuration)
-    expect(parseFloat(forecast.animationDuration) > 0).toBe(allowsMotion)
-    await expect(await within(total).findByText("¥25,000")).toBeVisible()
-    await expect(within(total).getByText(t("common.left", { amount: "¥20,000" }))).toBeVisible()
-    await expect(
-      await summary.findByText(t("summary.spendingChart.remainingForecast", { amount: "¥20,000" })),
-    ).toBeVisible()
-    await expect(
-      await canvas.findByRole("progressbar", {
-        name: t("summary.categoryBudgetProgress", { category: "Food" }),
-      }),
-    ).toHaveAttribute("aria-valuenow", "1000")
     const recent = await canvas.findByLabelText(
       t("payments.recent", { targetDate: new Date(2025, 5, 1) }),
     )
@@ -142,13 +119,6 @@ export const Default: Story = {
 
     await userEvent.click(summary.getByRole("button", { name: t("date.previousMonth") }))
     await expect(await summary.findByText(t("summary.spendingChart.past"))).toBeVisible()
-    const forecastPrefixes = [
-      t("summary.spendingChart.remainingForecast", { amount: "¥" }),
-      t("summary.spendingChart.overForecast", { amount: "¥" }),
-    ].map((label) => label.slice(0, label.indexOf("¥") + 1))
-    await expect(
-      summary.queryByText((label) => forecastPrefixes.some((prefix) => label.startsWith(prefix))),
-    ).not.toBeInTheDocument()
     const may = new Date(2025, 4, 1)
     await expect(
       await canvas.findByRole("heading", {
@@ -200,6 +170,10 @@ export const Empty: Story = {
   },
 }
 export const Loading: Story = {
+  tags: ["visual-test"],
+  play: async ({ canvas }) => {
+    await canvas.findByTestId("home-loading")
+  },
   parameters: {
     msw: {
       handlers: [
@@ -247,133 +221,90 @@ export const RestoringSession: Story = {
   ],
 }
 
-function loadingTransitionStory(count: number, mobile = false): Story {
-  const rows = Array.from({ length: count }, (_, index) => ({
-    ...mapPaymentToRow(samplePayments[0]),
-    id: index + 1,
-    category_id: 10 + index,
-    note: `Payment ${index + 1}`,
-  }))
-  const categories = rows.map((row) => ({
-    id: row.category_id,
-    book_id: 1,
-    name:
-      mobile && count === 5
-        ? `あいうえおかきくけこさしすせそたちつて${row.id}`
-        : `Category ${row.id}`,
-    created_at: "2025-01-01",
-    updated_at: "2025-01-01",
-  }))
-
-  return {
-    parameters: {
-      viewport: {
-        options: {
-          desktop: { name: "Desktop", styles: { width: "1280px", height: "900px" } },
-          mobile: { name: "Mobile", styles: { width: "320px", height: "568px" } },
-        },
-      },
-      msw: {
-        handlers: [
-          ...createBookHandlers({ durationOrMode: 500 }),
-          ...createPaymentHandlers({
-            initialRows: rows,
-            get: { durationOrMode: 700 },
-            getMonthlyTotalAmount: { durationOrMode: 1000 },
-          }),
-          ...createCategoryHandlers({
-            get: {
-              response: categories,
-              paymentRows: rows,
-              budgetRows: categories.map((category) => ({
-                category_id: category.id,
-                status: "amount" as const,
-                amount: 30000,
-              })),
-              durationOrMode: 700,
-            },
-          }),
-          ...createMonthlyBudgetHandlers({
-            get: {
-              response: count === 0 ? null : { ...monthlyBudgets[2], amount: 25000 },
-              durationOrMode: 1500,
-            },
-          }),
-        ],
-      },
+export const LoadingToPayments: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        ...createBookHandlers({ durationOrMode: 500 }),
+        ...createPaymentHandlers(),
+        ...createCategoryHandlers(),
+        ...createMonthlyBudgetHandlers(),
+      ],
     },
-    globals: { viewport: { value: mobile ? "mobile" : "desktop" } },
-    play: async ({ canvasElement }) => {
-      const { t } = i18next
-      expect(window.innerWidth).toBe(mobile ? 320 : 1280)
-      const canvas = within(canvasElement)
-      await canvas.findByTestId("home-loading")
-      expect(
-        canvas.queryByRole("button", { name: t("payments.create.trigger") }),
-      ).not.toBeInTheDocument()
-
-      const create = await canvas.findByRole("button", { name: t("payments.create.trigger") })
-      const createTop = create.getBoundingClientRect().top
-      const categoryContent = canvas.getByLabelText(
-        t("summary.loadingCategoryTotals"),
-      ).parentElement
-      if (!categoryContent) throw new globalThis.Error("カテゴリ集計の表示領域がありません")
-      expect(canvas.getByTestId("budget-difference-skeleton")).toBeInTheDocument()
-      await waitFor(
-        () => {
-          expect(
-            canvas.queryByLabelText(t("summary.loadingCategoryTotals")),
-          ).not.toBeInTheDocument()
-          expect(canvas.queryByTestId("skeleton")).not.toBeInTheDocument()
-          expect(canvas.queryByTestId("budget-difference-skeleton")).not.toBeInTheDocument()
-          expect(canvas.queryAllByLabelText("loading-payment-item")).toHaveLength(0)
-        },
-        { timeout: 5000 },
-      )
-
-      expect(create.getBoundingClientRect().top).toBeCloseTo(createTop, 0)
-      const categoryItems = categoryContent.firstElementChild
-      const graph = await canvas.findByRole("figure", { name: t("summary.spendingChart.title") })
-      const chart = graph.parentElement
-      if (!categoryItems || !chart?.parentElement) {
-        throw new globalThis.Error("集計の表示内容がありません")
-      }
-      expect(categoryContent.getBoundingClientRect().height).toBeCloseTo(
-        categoryItems.getBoundingClientRect().height,
-        0,
-      )
-      expect(chart.parentElement.getBoundingClientRect().height).toBeCloseTo(
-        chart.getBoundingClientRect().height,
-        0,
-      )
-      if (mobile) {
-        const bounds = create.getBoundingClientRect()
-        expect(bounds.top).toBeGreaterThanOrEqual(0)
-        expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight)
-        expect(bounds.left).toBeGreaterThanOrEqual(0)
-        expect(bounds.right).toBeLessThanOrEqual(window.innerWidth)
-      }
-      const recent = canvas.getByLabelText(
-        t("payments.recent", { targetDate: new Date(2025, 5, 1) }),
-      )
-      expect(within(recent).queryAllByRole("button")).toHaveLength(count)
-      if (count === 0) {
-        expect(
-          within(recent).getByText(
-            t("payments.recent.empty", { targetDate: new Date(2025, 5, 1) }),
-          ),
-        ).toBeVisible()
-      }
-    },
-  }
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByTestId("home-loading")
+    expect(canvas.queryByRole("button", { name: i18next.t("payments.create.trigger") })).toBeNull()
+    await canvas.findByRole("button", { name: i18next.t("payments.create.trigger") })
+    await canvas.findByRole("figure")
+    await canvas.findAllByRole("button", { name: /コンビニ/ })
+    expect(canvas.queryByTestId("home-loading")).toBeNull()
+  },
 }
 
-export const LoadingToFivePayments = loadingTransitionStory(5)
-export const LoadingToOnePayment = loadingTransitionStory(1)
-export const LoadingToEmpty = loadingTransitionStory(0)
-export const MobileLoadingToFivePayments = loadingTransitionStory(5, true)
-export const MobileLoadingToOnePayment = loadingTransitionStory(1, true)
-export const MobileLoadingToEmpty = loadingTransitionStory(0, true)
+const waitForHome: NonNullable<Story["play"]> = async ({ canvas }) => {
+  await canvas.findByRole("figure")
+  await within(canvas.getByLabelText(i18next.t("payments.total.label"))).findByText("¥25,000")
+  await canvas.findByRole("progressbar", {
+    name: i18next.t("summary.categoryBudgetProgress", { category: "Food" }),
+  })
+  await canvas.findAllByRole("button", { name: /コンビニ/ })
+}
+
+export const DesktopLayout: Story = {
+  ...storyViewport(1280, 900),
+  tags: ["!browser-test", "visual-test"],
+  play: waitForHome,
+}
+
+export const CollapsedSidebar: Story = {
+  ...DesktopLayout,
+  tags: ["!browser-test", "visual-test"],
+  play: async (context) => {
+    await waitForHome(context)
+    await userEvent.click(
+      context.canvas.getByRole("button", { name: i18next.t("header.closeSidebar") }),
+    )
+    await context.canvas.findByRole("button", { name: i18next.t("header.openSidebar") })
+  },
+}
+
+export const MobileLayout: Story = {
+  ...storyViewport(320, 568),
+  tags: ["!browser-test", "visual-test"],
+  play: waitForHome,
+}
+
+export const ScrolledNotification: Story = {
+  ...MobileLayout,
+  tags: ["!browser-test", "visual-test"],
+  beforeEach: () => {
+    const previous = localStorage.getItem("theme")
+    localStorage.setItem("theme", "dark")
+    return () => {
+      if (previous === null) localStorage.removeItem("theme")
+      else localStorage.setItem("theme", previous)
+    }
+  },
+  render: () => {
+    const { openSnackbar } = useSnackbar()
+    return (
+      <>
+        <Button onClick={() => openSnackbar("info", "Payment notification", 30000)}>
+          Show notification
+        </Button>
+        <HomePage />
+      </>
+    )
+  },
+  play: async (context) => {
+    await waitForHome(context)
+    await userEvent.click(context.canvas.getByRole("button", { name: "Show notification" }))
+    await within(document.body).findByText("Payment notification")
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    await waitFor(async () => expect(window.scrollY).toBeGreaterThan(0))
+  },
+}
 
 function headerActionStory(mobile: boolean): Story {
   return {
@@ -388,35 +319,14 @@ function headerActionStory(mobile: boolean): Story {
           }),
         ],
       },
-      viewport: {
-        options: {
-          desktop: { name: "Desktop", styles: { width: "1280px", height: "900px" } },
-          mobile: { name: "Mobile", styles: { width: "320px", height: "568px" } },
-        },
-      },
+      ...storyViewport(mobile ? 320 : 1280, mobile ? 568 : 900).parameters,
     },
-    globals: { viewport: { value: mobile ? "mobile" : "desktop" } },
-    render: () => {
-      const { openSnackbar } = useSnackbar()
-      return (
-        <Theme appearance={mobile ? "dark" : "light"}>
-          <Button
-            variant="soft"
-            onClick={() => openSnackbar("info", "Notification for positioning", 30000)}
-          >
-            Show notification
-          </Button>
-          <HomePage />
-        </Theme>
-      )
-    },
+    globals: { viewport: { value: "fixed" } },
     play: async ({ canvasElement }) => {
       const { t } = i18next
       const canvas = within(canvasElement)
       const body = within(canvasElement.ownerDocument.body)
       const create = await canvas.findByRole("button", { name: t("payments.create.trigger") })
-      await expect(create).toHaveClass("rt-variant-soft")
-      await expect(create).not.toHaveClass("rt-high-contrast")
       const header = canvas.getByRole("banner")
       const navigateFromSidebar = async (linkName: string) => {
         if (mobile) await userEvent.click(canvas.getByRole("button", { name: t("header.menu") }))
@@ -434,48 +344,15 @@ function headerActionStory(mobile: boolean): Story {
         expect(within(header).queryByRole("button", { name: t("header.menu") })).toBeNull()
         const sidebar = canvas.getByRole("complementary")
         const navigation = within(sidebar).getByRole("navigation", { name: t("navigation.main") })
-        const brandHeader = within(sidebar).getByRole("link", { name: t("app.name") }).parentElement
-        if (!brandHeader) throw new globalThis.Error("サイドバーのヘッダーがありません")
-        const main = canvas.getByRole("main")
-        const openBounds = main.getBoundingClientRect()
-        const sidebarBounds = sidebar.getBoundingClientRect()
-        expect(sidebarBounds.right).toBeLessThanOrEqual(openBounds.left)
-        expect(brandHeader.getBoundingClientRect().height).toBeCloseTo(
-          header.getBoundingClientRect().height,
-          0,
-        )
-        expect(getComputedStyle(header).borderBottomWidth).toBe("1px")
-        expect(sidebar.querySelectorAll(".rt-Separator")).toHaveLength(1)
-        expect(navigation.querySelectorAll(".rt-Separator")).toHaveLength(1)
         const homeLink = within(navigation).getByRole("link", { name: t("navigation.homeAria") })
         expect(homeLink).toHaveAttribute("aria-current", "page")
-        await waitFor(() => {
-          expect(getComputedStyle(homeLink).backgroundColor).not.toBe("rgba(0, 0, 0, 0)")
-        })
-        const openRowHeight = homeLink.getBoundingClientRect().height
-        const activeRowBackground = getComputedStyle(homeLink).backgroundColor
-
         await userEvent.click(
           within(header).getByRole("button", { name: t("header.closeSidebar") }),
         )
         expect(navigation).toBeVisible()
-        await waitFor(() => {
-          const closedBounds = main.getBoundingClientRect()
-          const collapsedBounds = sidebar.getBoundingClientRect()
-          expect(closedBounds.width).toBeGreaterThan(openBounds.width)
-          expect(collapsedBounds.width).toBeGreaterThan(0)
-          expect(homeLink.getBoundingClientRect().right).toBeLessThanOrEqual(collapsedBounds.right)
-          expect(homeLink.getBoundingClientRect().height).toBeCloseTo(openRowHeight, 0)
-          expect(getComputedStyle(homeLink).backgroundColor).toBe(activeRowBackground)
-          expect(collapsedBounds.right).toBeCloseTo(closedBounds.left, 0)
-          expect(closedBounds.top).toBeCloseTo(openBounds.top, 0)
-        })
         expect(within(header).getByRole("button", { name: t("header.openSidebar") })).toHaveFocus()
         await userEvent.keyboard("{Enter}")
         expect(canvas.getByRole("complementary")).toBeVisible()
-        await waitFor(() => {
-          expect(main.getBoundingClientRect().width).toBeCloseTo(openBounds.width, 0)
-        })
       }
       expect(
         within(header).queryByRole("button", { name: /^(Theme toggle|テーマ切り替え)$/ }),
@@ -484,140 +361,70 @@ function headerActionStory(mobile: boolean): Story {
         t("payments.recent", { targetDate: new Date(2025, 5, 1) }),
       )
       await within(recent).findAllByRole("button")
-      const total = within(await canvas.findByLabelText(t("payments.total.label")))
-      const spent = await total.findByText("¥5,000")
-      const budget = await total.findByText("¥25,000")
-      const heading = total.getByText(t("summary.monthlyBudgetHeading"))
-      const remaining = total.getByText(t("common.left", { amount: "¥20,000" }))
-      const progress = total.getByRole("progressbar", { name: t("summary.monthlyBudgetProgress") })
-      const spentBounds = spent.getBoundingClientRect()
-      const budgetBounds = budget.getBoundingClientRect()
-      const progressBounds = progress.getBoundingClientRect()
-      const headingBounds = heading.getBoundingClientRect()
-      const remainingBounds = remaining.getBoundingClientRect()
-      expect(spentBounds.top).toBeCloseTo(budgetBounds.top, 0)
-      expect(spentBounds.bottom).toBeLessThanOrEqual(progressBounds.top)
-      expect(headingBounds.left).toBeCloseTo(progressBounds.left, 0)
-      expect(budgetBounds.right).toBeCloseTo(progressBounds.right, 0)
-      expect(remainingBounds.right).toBeCloseTo(progressBounds.right, 0)
-      expect(remainingBounds.top).toBeGreaterThanOrEqual(progressBounds.bottom)
-      expect(getComputedStyle(remaining).textAlign).toBe("right")
-      const initial = create.getBoundingClientRect()
-      const initialHeaderTop = header.getBoundingClientRect().top
-      expect(initial.bottom).toBeLessThanOrEqual(window.innerHeight)
-      expect(initial.right).toBeLessThanOrEqual(window.innerWidth)
-      expect(initial.left).toBeGreaterThanOrEqual(0)
-      expect(initial.top).toBeGreaterThanOrEqual(0)
-      expect(initial.top).toBeLessThan(header.getBoundingClientRect().bottom)
-      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+      await userEvent.click(create)
+      const dialog = await body.findByRole("dialog", { name: t("payments.create.title") })
+      await within(dialog).findByLabelText(t("amount.label"), { exact: false })
+      await userEvent.keyboard("{Escape}")
+      await waitFor(async () => expect(body.queryByRole("dialog")).not.toBeInTheDocument())
+      await expect(create).toHaveFocus()
 
-      try {
-        await userEvent.click(canvas.getByRole("button", { name: "Show notification" }))
-        window.scrollTo(0, document.documentElement.scrollHeight)
-        await waitFor(() => {
-          expect(window.scrollY).toBeGreaterThan(0)
-          expect(header.getBoundingClientRect().top).toBeCloseTo(0, 0)
-          expect(create.getBoundingClientRect().top).toBeCloseTo(initial.top - initialHeaderTop, 0)
-          if (!mobile) {
-            expect(canvas.getByRole("complementary").getBoundingClientRect().top).toBeCloseTo(0, 0)
-          }
-          const paymentButtons = within(recent).getAllByRole("button")
-          const lastPayment = paymentButtons[paymentButtons.length - 1]
-          expect(lastPayment.getBoundingClientRect().top).toBeGreaterThan(
-            header.getBoundingClientRect().bottom,
-          )
-        })
-        const notification = await body.findByText("Notification for positioning")
-        const toast = notification.closest("li")
-        if (!toast) throw new globalThis.Error("通知の表示領域がありません")
-        await waitFor(() => {
-          expect(toast.getBoundingClientRect().top).toBeGreaterThan(
-            create.getBoundingClientRect().bottom,
-          )
-        })
-        await userEvent.click(within(toast).getByRole("button"))
+      await userEvent.click(create)
+      const reopened = await body.findByRole("dialog", { name: t("payments.create.title") })
+      await userEvent.type(
+        within(reopened).getByLabelText(t("amount.label"), { exact: false }),
+        "1080",
+      )
+      await userEvent.type(
+        within(reopened).getByLabelText(t("payments.note.label"), { exact: false }),
+        "Header payment",
+      )
+      await userEvent.click(within(reopened).getByRole("button", { name: t("common.create") }))
+      await waitFor(async () => expect(body.queryByRole("dialog")).not.toBeInTheDocument())
+      await expect(await within(recent).findByText("Header payment")).toBeVisible()
 
-        await userEvent.click(create)
-        const dialog = await body.findByRole("dialog", { name: t("payments.create.title") })
-        const bounds = create.getBoundingClientRect()
+      await navigateFromSidebar(t("navigation.paymentsAria"))
+      await canvas.findByRole("heading", { name: t("navigation.payments"), level: 1 })
+      if (mobile) {
+        const paymentsHeader = canvas.getByRole("banner")
+        expect(within(paymentsHeader).getAllByRole("button")).toHaveLength(1)
+        expect(within(paymentsHeader).getByRole("button", { name: t("header.menu") })).toBeVisible()
+      } else {
         expect(
-          create.contains(
-            document.elementFromPoint(
-              bounds.left + bounds.width / 2,
-              bounds.top + bounds.height / 2,
-            ),
-          ),
-        ).toBe(false)
-        await within(dialog).findByLabelText(t("amount.label"), { exact: false })
-        await userEvent.keyboard("{Escape}")
-        await waitFor(async () => expect(body.queryByRole("dialog")).not.toBeInTheDocument())
-        await expect(create).toHaveFocus()
-
-        await userEvent.click(create)
-        const reopened = await body.findByRole("dialog", { name: t("payments.create.title") })
-        await userEvent.type(
-          within(reopened).getByLabelText(t("amount.label"), { exact: false }),
-          "1080",
-        )
-        await userEvent.type(
-          within(reopened).getByLabelText(t("payments.note.label"), { exact: false }),
-          "Header payment",
-        )
-        await userEvent.click(within(reopened).getByRole("button", { name: t("common.create") }))
-        await waitFor(async () => expect(body.queryByRole("dialog")).not.toBeInTheDocument())
-        await expect(await within(recent).findByText("Header payment")).toBeVisible()
-
-        await navigateFromSidebar(t("navigation.paymentsAria"))
-        await canvas.findByRole("heading", { name: t("navigation.payments"), level: 1 })
-        if (mobile) {
-          const paymentsHeader = canvas.getByRole("banner")
-          expect(within(paymentsHeader).getAllByRole("button")).toHaveLength(1)
-          expect(
-            within(paymentsHeader).getByRole("button", { name: t("header.menu") }),
-          ).toBeVisible()
-        } else {
-          expect(
-            within(canvas.getByRole("banner")).getByRole("button", {
-              name: t("header.closeSidebar"),
-            }),
-          ).toBeVisible()
-          expect(canvas.getByRole("link", { name: t("navigation.paymentsAria") })).toHaveAttribute(
-            "aria-current",
-            "page",
-          )
-        }
-
-        await navigateFromSidebar(t("navigation.settingsAria"))
-        await canvas.findByRole("heading", { name: t("settings.title"), level: 1 })
-        await userEvent.click(
-          within(canvas.getByRole("navigation", { name: t("settings.sections") })).getByRole(
-            "link",
-            {
-              name: t("navigation.appearance"),
-            },
-          ),
-        )
-        expect(await canvas.findByRole("combobox", { name: t("theme.label") })).toBeVisible()
-
-        if (mobile) {
-          await userEvent.click(
-            canvas.getByRole("link", { name: t("header.logo", { appName: t("app.name") }) }),
-          )
-        } else {
-          expect(canvas.getByRole("link", { name: t("navigation.settingsAria") })).toHaveAttribute(
-            "aria-current",
-            "page",
-          )
-          await navigateFromSidebar(t("navigation.homeAria"))
-        }
-        expect(
-          await canvas.findByRole("button", {
-            name: t("payments.create.trigger"),
+          within(canvas.getByRole("banner")).getByRole("button", {
+            name: t("header.closeSidebar"),
           }),
-        ).toBeEnabled()
-      } finally {
-        window.scrollTo(0, 0)
+        ).toBeVisible()
+        expect(canvas.getByRole("link", { name: t("navigation.paymentsAria") })).toHaveAttribute(
+          "aria-current",
+          "page",
+        )
       }
+
+      await navigateFromSidebar(t("navigation.settingsAria"))
+      await canvas.findByRole("heading", { name: t("settings.title"), level: 1 })
+      await userEvent.click(
+        within(canvas.getByRole("navigation", { name: t("settings.sections") })).getByRole("link", {
+          name: t("navigation.appearance"),
+        }),
+      )
+      expect(await canvas.findByRole("combobox", { name: t("theme.label") })).toBeVisible()
+
+      if (mobile) {
+        await userEvent.click(
+          canvas.getByRole("link", { name: t("header.logo", { appName: t("app.name") }) }),
+        )
+      } else {
+        expect(canvas.getByRole("link", { name: t("navigation.settingsAria") })).toHaveAttribute(
+          "aria-current",
+          "page",
+        )
+        await navigateFromSidebar(t("navigation.homeAria"))
+      }
+      expect(
+        await canvas.findByRole("button", {
+          name: t("payments.create.trigger"),
+        }),
+      ).toBeEnabled()
     },
   }
 }

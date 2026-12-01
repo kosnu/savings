@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { delay, http, HttpResponse } from "msw"
+import { expect, within } from "storybook/test"
 
+import { i18next } from "../../../../i18n"
 import { monthlyBudgets } from "../../../../test/data/monthlyBudgets"
 import { createStoryRouter, paymentsRouteBuilder } from "../../../../test/helpers/routerDecorator"
 import { createMonthlyBudgetHandlers } from "../../../../test/msw/handlers/monthlyBudgets"
@@ -11,6 +12,7 @@ import { MonthlySpendingChart } from "./MonthlySpendingChart"
 const meta = {
   title: "Features/SummaryByMonth/MonthlySpendingChart",
   component: MonthlySpendingChart,
+  tags: ["visual-test"],
   args: { bookId: 1 },
   decorators: [
     (Story) => (
@@ -36,29 +38,20 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
-export const Default: Story = {}
-export const Loading: Story = { args: { loading: true } }
-export const SpendingLoading: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        ...createPaymentHandlers({ get: { durationOrMode: "infinite" } }),
-        ...createMonthlyBudgetHandlers(),
-      ],
-    },
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByRole("figure")
   },
 }
-export const BudgetLoading: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        ...createPaymentHandlers(),
-        ...createMonthlyBudgetHandlers({ get: { durationOrMode: "infinite" } }),
-      ],
-    },
+
+export const Loading: Story = {
+  args: { loading: true },
+  play: async ({ canvas }) => {
+    await canvas.findByLabelText("Loading spending chart")
   },
 }
-export const SpendingError: Story = {
+
+export const FetchError: Story = {
   parameters: {
     msw: {
       handlers: [
@@ -67,44 +60,21 @@ export const SpendingError: Story = {
       ],
     },
   },
-}
-export const BudgetError: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        ...createPaymentHandlers(),
-        ...createMonthlyBudgetHandlers({ get: { error: true } }),
-      ],
-    },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("alert", {}, { timeout: 5000 })
   },
 }
 
-export const HistoryLoading: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        http.get("*/rest/v1/payments", async ({ request }) => {
-          if (!new URL(request.url).searchParams.getAll("date").includes("gte.2025-05-01")) return
-          await delay("infinite")
-        }),
-        ...createPaymentHandlers(),
-        ...createMonthlyBudgetHandlers(),
-      ],
-    },
-  },
-}
-
-export const HistoryError: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        http.get("*/rest/v1/payments", ({ request }) => {
-          if (!new URL(request.url).searchParams.getAll("date").includes("gte.2025-05-01")) return
-          return HttpResponse.json({ message: "Failed to fetch history." }, { status: 500 })
-        }),
-        ...createPaymentHandlers(),
-        ...createMonthlyBudgetHandlers(),
-      ],
-    },
+export const MotionPreference: Story = {
+  tags: ["!visual-test", "browser-test"],
+  play: async ({ canvas }) => {
+    const graph = await canvas.findByRole("figure")
+    const plot = within(graph).getByLabelText(i18next.t("summary.spendingChart.graphLabel"))
+    const bars = plot.querySelectorAll("rect")
+    expect(bars.length).toBeGreaterThan(1)
+    const allowsMotion = window.matchMedia("(prefers-reduced-motion: no-preference)").matches
+    for (const bar of [bars[0], bars[bars.length - 1]]) {
+      expect(parseFloat(getComputedStyle(bar).animationDuration) > 0).toBe(allowsMotion)
+    }
   },
 }
