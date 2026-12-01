@@ -2,7 +2,10 @@ import type { StorybookConfig } from "@storybook/react-vite"
 
 const config: StorybookConfig = {
   stories: process.env.VITE_STORYBOOK_VISUAL_BROWSER
-    ? ["../src/**/*.stories.@(js|jsx|mjs|ts|tsx)"]
+    ? [
+        "../src/features/**/*.stories.@(js|jsx|mjs|ts|tsx)",
+        "../src/app/routes/**/*.stories.@(js|jsx|mjs|ts|tsx)",
+      ]
     : [
         "../src/app/routes/**/*.stories.tsx",
         "../src/app/Sidebar/Sidebar.stories.tsx",

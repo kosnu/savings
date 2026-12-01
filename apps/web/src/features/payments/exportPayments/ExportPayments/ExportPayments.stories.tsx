@@ -22,8 +22,9 @@ type Story = StoryObj<typeof meta>
 
 const submit: NonNullable<Story["play"]> = async ({ canvasElement }) => {
   const canvas = within(canvasElement)
-  await selectDate(userEvent, canvas.getByLabelText(/Start date/), "2026-10-01")
-  await selectDate(userEvent, canvas.getByLabelText(/End date/), "2026-10-31")
+  const body = within(canvasElement.ownerDocument.body)
+  await selectDate(userEvent, body, canvas.getByLabelText(/Start date/), "2026-10-01")
+  await selectDate(userEvent, body, canvas.getByLabelText(/End date/), "2026-10-31")
   await userEvent.click(canvas.getByRole("button", { name: "Download CSV" }))
 }
 
@@ -55,8 +56,9 @@ export const PeriodTooLong: Story = {
   parameters: { mockingDate: new Date(2024, 1, 15) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await selectDate(userEvent, canvas.getByLabelText(/Start date/), "2024-02-29")
-    await selectDate(userEvent, canvas.getByLabelText(/End date/), "2025-03-01")
+    const body = within(canvasElement.ownerDocument.body)
+    await selectDate(userEvent, body, canvas.getByLabelText(/Start date/), "2024-02-29")
+    await selectDate(userEvent, body, canvas.getByLabelText(/End date/), "2025-03-01")
     await userEvent.click(canvas.getByRole("button", { name: "Download CSV" }))
   },
 }

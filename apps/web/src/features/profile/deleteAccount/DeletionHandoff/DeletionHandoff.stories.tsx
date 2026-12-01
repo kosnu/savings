@@ -59,6 +59,25 @@ export const Accepted: Story = {
 }
 
 export const Checking: Story = {
+  decorators: [
+    (Story) => (
+      <>
+        {import.meta.env.VITE_STORYBOOK_VISUAL_BROWSER && (
+          <style>{`
+            output .rt-SpinnerLeaf {
+              animation-delay: 0s !important;
+              animation-direction: reverse !important;
+              animation-play-state: paused !important;
+            }
+          `}</style>
+        )}
+        <Story />
+      </>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await canvas.findByRole("status")
+  },
   parameters: {
     msw: {
       handlers: createAccountDeletionHandlers({

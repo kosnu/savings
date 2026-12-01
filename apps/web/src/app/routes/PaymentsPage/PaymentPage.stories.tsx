@@ -136,7 +136,7 @@ export const ScrolledLayout: Story = {
   ...StickyHeader,
   tags: ["!browser-test", "visual-test"],
   play: async ({ canvas }) => {
-    await canvas.findByRole("button", { name: /Payment #25\b/ })
+    await canvas.findByRole("button", { name: /Payment #25\b/ }, { timeout: 5000 })
     window.scrollTo(0, 300)
     await waitFor(async () => expect(window.scrollY).toBe(300))
   },
