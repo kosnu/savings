@@ -18,6 +18,7 @@ const categoryOptions = categories.map((category) => (
 const meta = {
   title: "Features/Categories/Components/CategorySelect",
   component: CategorySelect,
+  tags: ["visual-test"],
   subcomponents: { CategoryOption, NoneCategoryOption, LoadingCategoryOption },
   parameters: {
     layout: "centered",
@@ -53,7 +54,17 @@ export const Filled: Story = {
   },
 }
 
+export const Expanded: Story = {
+  args: Default.args,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("combobox"))
+    await within(document.body).findByRole("option", { name: "Food" })
+  },
+}
+
 export const Empty: Story = {
+  // 空文字と未指定の表示は同一。値変換は CategorySelect.test.tsx が扱う。
+  tags: ["!visual-test"],
   args: {
     children: categoryOptions,
     value: "",

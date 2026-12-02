@@ -9,6 +9,7 @@ import { BookSettings } from "./BookSettings"
 const meta = {
   title: "Features/Books/BookSettings",
   component: BookSettings,
+  tags: ["visual-test"],
   parameters: {
     msw: {
       handlers: [
@@ -25,4 +26,10 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Default: Story = {}
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByText("Default Book")
+    await canvas.findByText("¥75,000")
+    await canvas.findByLabelText("Food category settings")
+  },
+}

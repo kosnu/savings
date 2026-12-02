@@ -7,6 +7,7 @@ import { CategorySettingsList } from "./CategorySettingsList"
 const meta = {
   title: "Features/Categories/Components/CategorySettingsList",
   component: CategorySettingsList,
+  tags: ["visual-test"],
   parameters: {
     msw: {
       handlers: createCategorySettingsHandlers(),
@@ -17,7 +18,11 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Default: Story = {}
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByLabelText("Food category settings")
+  },
+}
 
 export const Loading: Story = {
   play: async ({ canvasElement }) => {

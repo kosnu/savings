@@ -163,12 +163,23 @@ export default defineConfig({
         },
       },
       {
-        files: [
-          "**/*.test.{ts,tsx}",
-          "**/*.stories.{ts,tsx}",
-          "src/test/**",
-          "apps/web/src/test/**",
-        ],
+        files: ["src/test/**", "apps/web/src/test/**"],
+        rules: {
+          "eslint/no-restricted-properties": "off",
+          "eslint/no-restricted-imports": "off",
+        },
+      },
+      {
+        files: ["src/test/helpers/**/*.{ts,tsx}", "apps/web/src/test/helpers/**/*.{ts,tsx}"],
+        rules: {
+          "eslint/no-restricted-imports": [
+            "error",
+            { paths: ["@testing-library/react", "storybook/test"] },
+          ],
+        },
+      },
+      {
+        files: ["**/*.test.{ts,tsx}", "**/*.stories.{ts,tsx}"],
         rules: {
           "eslint/no-restricted-properties": "off",
           "eslint/no-restricted-imports": "off",

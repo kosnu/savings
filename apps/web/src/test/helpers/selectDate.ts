@@ -1,4 +1,3 @@
-import { within } from "@testing-library/react"
 import type { UserEvent } from "@testing-library/user-event"
 import { differenceInCalendarMonths, format, parse } from "date-fns"
 import { enUS } from "date-fns/locale"
@@ -7,10 +6,13 @@ import { parseDateOnlyStringToLocalDate } from "../../domain/date"
 
 export async function selectDate(
   user: Pick<UserEvent, "click">,
+  body: {
+    findByRole(role: "grid"): Promise<HTMLElement>
+    getByRole(role: "button", options: { name: RegExp }): HTMLElement
+  },
   input: HTMLElement,
   value: string,
 ) {
-  const body = within(document.body)
   const target = parseDateOnlyStringToLocalDate(value)
   await user.click(input)
   const grid = await body.findByRole("grid")

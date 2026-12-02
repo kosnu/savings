@@ -79,7 +79,7 @@ export const PermanentCollapsed: Story = {
 
 // 実際のナビゲーションの高さとviewport内の操作可能領域をブラウザで確認する。
 export const ShortViewport: Story = {
-  tags: ["browser-test"],
+  tags: ["browser-test", "dimension-test"],
   parameters: {
     viewport: {
       options: {
@@ -94,7 +94,7 @@ export const ShortViewport: Story = {
     open: true,
     children: navigationLinks(),
   },
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const sidebar = await canvas.findByRole("complementary")
     const logout = await canvas.findByRole("button", { name: "Log out" })
@@ -121,9 +121,6 @@ export const ShortViewport: Story = {
         settingsBounds.y + settingsBounds.height / 2,
       ),
     ).toBe(settings)
-
-    await userEvent.click(logout)
-    await waitFor(async () => expect(args.onClose).toHaveBeenCalledTimes(1))
   },
 }
 
@@ -135,6 +132,15 @@ export const MobileViewport: Story = {
 export const LandscapeViewport: Story = {
   ...ShortViewport,
   globals: { viewport: { value: "landscape" } },
+}
+
+export const Logout: Story = {
+  ...ShortViewport,
+  tags: ["browser-test"],
+  play: async ({ canvas, args }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Log out" }))
+    await waitFor(async () => expect(args.onClose).toHaveBeenCalledTimes(1))
+  },
 }
 
 export const LoggingOut: Story = {

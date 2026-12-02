@@ -11,6 +11,7 @@ const monthlyBudget = { ...monthlyBudgets[2], amount: 30000 }
 const meta = {
   title: "Features/Budgets/Components/MonthlyBudgetUsage",
   component: MonthlyBudgetUsage,
+  tags: ["visual-test"],
   parameters: {
     msw: {
       handlers: createMonthlyBudgetHandlers({
@@ -29,15 +30,25 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Remaining: Story = {}
+export const Remaining: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByRole("progressbar")
+  },
+}
 
 export const Over: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByRole("progressbar")
+  },
   args: {
     totalExpenditures: 45000,
   },
 }
 
 export const NoBudget: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByText("Not set")
+  },
   parameters: {
     msw: {
       handlers: createMonthlyBudgetHandlers({
@@ -48,6 +59,9 @@ export const NoBudget: Story = {
 }
 
 export const FetchError: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByRole("status", {}, { timeout: 5000 })
+  },
   parameters: {
     msw: {
       handlers: createMonthlyBudgetHandlers({
@@ -76,6 +90,8 @@ export const BudgetLoading: Story = {
 }
 
 export const SpendingError: Story = {
+  // 支出を取得できない場合、このコンポーネントは null を返す。
+  tags: ["!visual-test"],
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).queryByText(/¥|Failed/)).not.toBeInTheDocument()
   },

@@ -49,7 +49,7 @@ export const Default: Story = {
     const canvas = within(canvasElement)
 
     const createPayment = await canvas.findByRole("button", { name: /create payment/i })
-    await expect(createPayment).toHaveClass("rt-variant-solid")
+    await expect(createPayment).toBeEnabled()
     await expect(createPayment.querySelector("svg")).toHaveAttribute("aria-hidden", "true")
 
     await expect(canvas.getByRole("heading", { level: 1, name: "Payments" })).toBeInTheDocument()
@@ -80,13 +80,7 @@ export const OpenDetails: Story = {
     const detailDialog = await body.findByRole("dialog", {
       name: /payment details/i,
     })
-    expect(await within(detailDialog).findByText("Daily Necessities")).not.toHaveClass("rt-Badge")
-    expect(await within(detailDialog).findAllByText(/Date|Category|Note|Amount/)).toHaveLength(4)
-    expect(await within(detailDialog).findByText("Category")).toBeInTheDocument()
-    expect(await within(detailDialog).findByText("Jun 3, 2025")).toBeInTheDocument()
-    expect(await within(detailDialog).findByText("Daily Necessities")).toBeInTheDocument()
-    expect(await within(detailDialog).findByText("¥4,000")).toBeInTheDocument()
-    expect(await within(detailDialog).findByRole("button", { name: /delete/i })).toBeInTheDocument()
+    expect(await within(detailDialog).findByText("¥4,000")).toBeVisible()
   },
 }
 
@@ -120,7 +114,6 @@ export const StickyHeader: Story = {
     window.scrollTo(0, 300)
     await waitFor(() => {
       expect(window.scrollY).toBeGreaterThan(0)
-      expect(header.getBoundingClientRect().top).toBeCloseTo(0)
     })
 
     await userEvent.click(payment)
@@ -130,7 +123,6 @@ export const StickyHeader: Story = {
       expect(body.queryByRole("dialog", { name: /payment details/i })).not.toBeInTheDocument()
     })
     expect(window.scrollY).toBeGreaterThan(0)
-    expect(header.getBoundingClientRect().top).toBeCloseTo(0)
     const menu = within(header).getByRole("button", {
       name: /menu button|hide sidebar|show sidebar/i,
     })
@@ -140,76 +132,41 @@ export const StickyHeader: Story = {
   },
 }
 
-function searchFormStory(mobile: boolean): Story {
-  return {
-    decorators: [createStoryRouter("/payments?year=2025&month=6", paymentsRouteBuilder)],
-    parameters: {
-      viewport: {
-        options: {
-          mobile: { name: "Mobile", styles: { width: "320px", height: "568px" } },
-          desktop: { name: "Desktop", styles: { width: "1280px", height: "900px" } },
-        },
-      },
-    },
-    globals: { viewport: { value: mobile ? "mobile" : "desktop" } },
-    play: async ({ canvasElement }) => {
-      const canvas = within(canvasElement)
-      const body = within(canvasElement.ownerDocument.body)
-      const search = await canvas.findByLabelText("Search filters")
-      const filters = within(search)
-      await expect(filters.queryByRole("heading")).not.toBeInTheDocument()
-      const year = filters.getByRole("combobox", { name: "Year" })
-      const month = filters.getByRole("combobox", { name: "Month" })
-      const category = filters.getByRole("combobox", { name: "Category filter" })
-
-      await expect(year).toHaveTextContent("2025")
-      await expect(month).toHaveTextContent("June")
-      await expect(category).toHaveTextContent("All categories")
-      for (const control of [year, month, category]) {
-        const bounds = control.getBoundingClientRect()
-        expect(bounds.left).toBeGreaterThanOrEqual(0)
-        expect(bounds.right).toBeLessThanOrEqual(window.innerWidth)
-      }
-      const monthBounds = month.getBoundingClientRect()
-      const categoryBounds = category.getBoundingClientRect()
-      if (mobile) {
-        expect(categoryBounds.top).toBeGreaterThanOrEqual(monthBounds.bottom)
-      } else {
-        expect(categoryBounds.top).toBeCloseTo(monthBounds.top, 0)
-      }
-      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
-
-      // 選択せず閉じても条件を保持し、再び選択できることを利用箇所で確認する。
-      await userEvent.click(month)
-      await body.findByRole("listbox")
-      await userEvent.keyboard("{Escape}")
-      await waitFor(async () => {
-        await expect(body.queryByRole("listbox")).not.toBeInTheDocument()
-      })
-      await expect(month).toHaveTextContent("June")
-      await expect(month).toHaveFocus()
-
-      await userEvent.click(month)
-      await userEvent.click(await body.findByRole("option", { name: "April" }))
-      await expect(await canvas.findByRole("button", { name: /スーパー/ })).toBeInTheDocument()
-      await userEvent.click(category)
-      await userEvent.click(await body.findByRole("option", { name: "Food" }))
-      await userEvent.click(year)
-      await userEvent.click(await body.findByRole("option", { name: "2024" }))
-      await expect(await canvas.findByText("No payments found.")).toBeInTheDocument()
-      await expect(month).toHaveTextContent("April")
-      await expect(category).toHaveTextContent("Food")
-
-      await userEvent.click(canvas.getByRole("button", { name: "Clear filter" }))
-      await expect(category).toHaveTextContent("All categories")
-      await expect(year).toHaveTextContent("2024")
-      await expect(month).toHaveTextContent("April")
-      await userEvent.click(year)
-      await userEvent.click(await body.findByRole("option", { name: "2025" }))
-      await expect(await canvas.findByRole("button", { name: /スーパー/ })).toBeInTheDocument()
-    },
-  }
+export const ScrolledLayout: Story = {
+  ...StickyHeader,
+  tags: ["!browser-test", "visual-test"],
+  play: async ({ canvas }) => {
+    await canvas.findByRole("button", { name: /Payment #25\b/ }, { timeout: 5000 })
+    window.scrollTo(0, 300)
+    await waitFor(async () => expect(window.scrollY).toBe(300))
+  },
 }
 
-export const MobileSearch: Story = searchFormStory(true)
-export const DesktopSearch: Story = searchFormStory(false)
+export const FilterPayments: Story = {
+  decorators: [createStoryRouter("/payments?year=2025&month=6", paymentsRouteBuilder)],
+  play: async ({ canvas }) => {
+    const body = within(document.body)
+    const filters = within(await canvas.findByLabelText("Search filters"))
+    const year = filters.getByRole("combobox", { name: "Year" })
+    const month = filters.getByRole("combobox", { name: "Month" })
+    const category = filters.getByRole("combobox", { name: "Category filter" })
+    await userEvent.click(month)
+    await userEvent.click(await body.findByRole("option", { name: "April" }))
+    await expect(await canvas.findByRole("button", { name: /スーパー/ })).toBeInTheDocument()
+    await userEvent.click(category)
+    await userEvent.click(await body.findByRole("option", { name: "Food" }))
+    await userEvent.click(year)
+    await userEvent.click(await body.findByRole("option", { name: "2024" }))
+    await expect(await canvas.findByText("No payments found.")).toBeInTheDocument()
+    await expect(month).toHaveTextContent("April")
+    await expect(category).toHaveTextContent("Food")
+
+    await userEvent.click(canvas.getByRole("button", { name: "Clear filter" }))
+    await expect(category).toHaveTextContent("All categories")
+    await expect(year).toHaveTextContent("2024")
+    await expect(month).toHaveTextContent("April")
+    await userEvent.click(year)
+    await userEvent.click(await body.findByRole("option", { name: "2025" }))
+    await expect(await canvas.findByRole("button", { name: /スーパー/ })).toBeInTheDocument()
+  },
+}

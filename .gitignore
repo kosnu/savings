@@ -198,3 +198,6 @@ terraform.rc
 
 # AIに指示を出す時のMarkdownファイル
 NOTE.md
+
+# Vitest の失敗時の画像。比較用の基準画像は各 Story と一緒に管理する。
+apps/web/.vitest/

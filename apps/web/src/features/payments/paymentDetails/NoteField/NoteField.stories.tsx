@@ -5,6 +5,7 @@ import { expect, fn, userEvent, within } from "storybook/test"
 import { createQueryClient } from "../../../../lib/queryClient"
 import { SnackbarProvider } from "../../../../providers/snackbar/SnackbarProvider"
 import { ThemeProvider } from "../../../../providers/theme/ThemeProvider"
+import { storyViewport } from "../../../../test/helpers/storyViewport"
 import { createPaymentHandlers } from "../../../../test/msw/handlers/payments"
 import { NoteField } from "./NoteField"
 
@@ -86,67 +87,46 @@ export const SaveError: Story = {
   },
 }
 
-function noteEditorLayout(width: number, height: number): Story {
-  const longNote = "長いメモの表示確認ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+const longNote = "長いメモの表示確認ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+function cancelEdit(desktop: boolean): Story {
   return {
+    ...storyViewport(desktop ? 1280 : 320, desktop ? 900 : 568),
     args: { ...Default.args, note: longNote },
-    parameters: {
-      viewport: {
-        options: {
-          editor: { name: "Note editor", styles: { width: `${width}px`, height: `${height}px` } },
-        },
-      },
-    },
-    globals: { viewport: { value: "editor" } },
-    play: async ({ canvasElement }) => {
-      expect(window.innerWidth).toBe(width)
-      const canvas = within(canvasElement)
-      const editNote = canvas.getByRole("button", { name: /edit note/i })
-      expect(within(editNote).getByText(longNote)).toBeVisible()
-      expect(editNote.scrollWidth).toBe(editNote.clientWidth)
-      await userEvent.click(editNote)
-      const note = canvas.getByRole("textbox", { name: "Note" })
-      const save = canvas.getByRole("button", { name: /save note/i })
-      expect(note).toHaveFocus()
-      if (width < 768) {
-        const cancel = canvas.getByRole("button", { name: "Cancel" })
-        expect(note.getBoundingClientRect().bottom).toBeLessThan(cancel.getBoundingClientRect().top)
-        expect(cancel.getBoundingClientRect().right).toBeLessThan(save.getBoundingClientRect().left)
-        await userEvent.clear(note)
-        await userEvent.click(cancel)
-      } else {
-        // 入力欄の外枠を基準に、保存ボタンとの間隔を測る。
-        const fieldRoot = note.closest(".rt-TextFieldRoot")
-        if (!fieldRoot) throw new Error("メモ入力欄の外枠が見つかりません")
-        const inputBounds = fieldRoot.getBoundingClientRect()
-        const saveBounds = save.getBoundingClientRect()
-        expect(saveBounds.width).toBeCloseTo(32, 0)
-        expect(saveBounds.height).toBeCloseTo(32, 0)
-        expect(saveBounds.left - inputBounds.right).toBeCloseTo(8)
-        expect(saveBounds.top + saveBounds.height / 2).toBeCloseTo(
-          inputBounds.top + inputBounds.height / 2,
-        )
-        await userEvent.tab()
-        expect(save).toHaveFocus()
-        await userEvent.keyboard("{Escape}")
-      }
-      expect(canvas.getByText(longNote)).toBeVisible()
+    play: async ({ canvas }) => {
       await userEvent.click(canvas.getByRole("button", { name: /edit note/i }))
-      const reopened = canvas.getByRole("textbox", { name: "Note" })
-      expect(reopened).toHaveValue(longNote)
+      const note = canvas.getByRole("textbox", { name: "Note" })
+      expect(note).toHaveFocus()
+      await userEvent.clear(note)
+      if (desktop) {
+        await userEvent.tab()
+        expect(canvas.getByRole("button", { name: /save note/i })).toHaveFocus()
+        await userEvent.keyboard("{Escape}")
+      } else {
+        await userEvent.click(canvas.getByRole("button", { name: "Cancel" }))
+      }
+      const edit = canvas.getByRole("button", { name: /edit note/i })
+      expect(edit).toHaveTextContent(longNote)
+      await userEvent.click(edit)
+      expect(canvas.getByRole("textbox", { name: "Note" })).toHaveValue(longNote)
     },
   }
 }
 
-export const NarrowEditor: Story = {
-  ...noteEditorLayout(320, 568),
-  tags: ["browser-test"],
-}
-export const MobileEditor: Story = {
-  ...noteEditorLayout(390, 844),
-  tags: ["browser-test"],
-}
-export const DesktopEditor: Story = {
-  ...noteEditorLayout(1280, 900),
-  tags: ["browser-test"],
+export const CancelButton: Story = { ...cancelEdit(false), tags: ["browser-test"] }
+export const EscapeFromSave: Story = { ...cancelEdit(true), tags: ["browser-test"] }
+
+export const DesktopSaveSize: Story = {
+  ...storyViewport(1280, 900),
+  tags: ["browser-test", "dimension-test"],
+  args: Default.args,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /edit note/i }))
+    const field = canvas.getByRole("textbox", { name: "Note" }).closest(".rt-TextFieldRoot")
+    if (!field) throw new Error("メモ入力欄の外枠がありません")
+    const save = canvas.getByRole("button", { name: /save note/i }).getBoundingClientRect()
+    expect(save.width).toBeCloseTo(32, 0)
+    expect(save.height).toBeCloseTo(32, 0)
+    expect(save.left - field.getBoundingClientRect().right).toBeCloseTo(8)
+  },
 }

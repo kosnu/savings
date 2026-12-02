@@ -15,6 +15,7 @@
     "web:test": "pnpm --filter web test --reporter=dot",
     "web:test:unit-integration": "pnpm --filter web test:unit-integration --reporter=dot --silent",
     "web:test:storybook": "pnpm --filter web test:storybook --reporter=dot --silent",
+    "web:test:visual": "pnpm --filter web test:visual",
     "web:typecheck": "pnpm --filter web typecheck",
     "prepare": "vp config"
   },
