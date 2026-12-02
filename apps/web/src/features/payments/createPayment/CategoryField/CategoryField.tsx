@@ -35,6 +35,7 @@ export const CategoryField = memo(function CategoryField({
       <CategorySelect
         size={{ initial: "3", sm: "2" }}
         width="100%"
+        keepOpenOnSameWidthResize
         id={id}
         value={value}
         onChange={onChange}

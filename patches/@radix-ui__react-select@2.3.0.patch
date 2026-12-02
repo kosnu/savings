@@ -1,0 +1,90 @@
+diff --git a/dist/index.d.mts b/dist/index.d.mts
+index 26a8c023243afdfa203c5e317cbaf3f7baea1ee7..daa27b02bf88ae44c8cf1004464397145c790fa9 100644
+--- a/dist/index.d.mts
++++ b/dist/index.d.mts
+@@ -96,6 +96,7 @@ interface SelectContentImplProps extends Omit<SelectPopperPositionProps, keyof S
+      */
+     onPointerDownOutside?: DismissableLayerProps['onPointerDownOutside'];
+     position?: 'item-aligned' | 'popper';
++    keepOpenOnSameWidthResize?: boolean;
+ }
+ interface SelectItemAlignedPositionProps extends PrimitiveDivProps, SelectPopperPrivateProps {
+ }
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 26a8c023243afdfa203c5e317cbaf3f7baea1ee7..daa27b02bf88ae44c8cf1004464397145c790fa9 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -96,6 +96,7 @@ interface SelectContentImplProps extends Omit<SelectPopperPositionProps, keyof S
+      */
+     onPointerDownOutside?: DismissableLayerProps['onPointerDownOutside'];
+     position?: 'item-aligned' | 'popper';
++    keepOpenOnSameWidthResize?: boolean;
+ }
+ interface SelectItemAlignedPositionProps extends PrimitiveDivProps, SelectPopperPrivateProps {
+ }
+diff --git a/dist/index.js b/dist/index.js
+index b673ed843f6db20625c3432a7821461b7fcb913d..597d20430535f270e88a5decf2f94321d3cabb09 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -367,6 +367,7 @@ var SelectContentImpl = React.forwardRef(
+     const { __scopeSelect } = props;
+     const {
+       position = "item-aligned",
++      keepOpenOnSameWidthResize = false,
+       onCloseAutoFocus,
+       onEscapeKeyDown,
+       onPointerDownOutside,
+@@ -458,13 +459,17 @@ var SelectContentImpl = React.forwardRef(
+     }, [content, onOpenChange, triggerPointerDownPosRef]);
+     React.useEffect(() => {
+       const close = () => onOpenChange(false);
++      const width = window.innerWidth;
++      const onResize = () => {
++        if (!keepOpenOnSameWidthResize || window.innerWidth !== width) close();
++      };
+       window.addEventListener("blur", close);
+-      window.addEventListener("resize", close);
++      window.addEventListener("resize", onResize);
+       return () => {
+         window.removeEventListener("blur", close);
+-        window.removeEventListener("resize", close);
++        window.removeEventListener("resize", onResize);
+       };
+-    }, [onOpenChange]);
++    }, [onOpenChange, keepOpenOnSameWidthResize]);
+     const [searchRef, handleTypeaheadSearch] = useTypeaheadSearch((search) => {
+       const enabledItems = getItems().filter((item) => !item.disabled);
+       const currentItem = enabledItems.find((item) => item.ref.current === document.activeElement);
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 4478ffd8411e212f502ca70bca406a23c01c08fd..912360c5c85b755fc63e62db4c0f62c132b7c78f 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -296,6 +296,7 @@ var SelectContentImpl = React.forwardRef(
+     const { __scopeSelect } = props;
+     const {
+       position = "item-aligned",
++      keepOpenOnSameWidthResize = false,
+       onCloseAutoFocus,
+       onEscapeKeyDown,
+       onPointerDownOutside,
+@@ -387,13 +388,17 @@ var SelectContentImpl = React.forwardRef(
+     }, [content, onOpenChange, triggerPointerDownPosRef]);
+     React.useEffect(() => {
+       const close = () => onOpenChange(false);
++      const width = window.innerWidth;
++      const onResize = () => {
++        if (!keepOpenOnSameWidthResize || window.innerWidth !== width) close();
++      };
+       window.addEventListener("blur", close);
+-      window.addEventListener("resize", close);
++      window.addEventListener("resize", onResize);
+       return () => {
+         window.removeEventListener("blur", close);
+-        window.removeEventListener("resize", close);
++        window.removeEventListener("resize", onResize);
+       };
+-    }, [onOpenChange]);
++    }, [onOpenChange, keepOpenOnSameWidthResize]);
+     const [searchRef, handleTypeaheadSearch] = useTypeaheadSearch((search) => {
+       const enabledItems = getItems().filter((item) => !item.disabled);
+       const currentItem = enabledItems.find((item) => item.ref.current === document.activeElement);

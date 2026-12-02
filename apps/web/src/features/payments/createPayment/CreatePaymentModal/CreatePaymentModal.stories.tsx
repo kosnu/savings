@@ -160,3 +160,28 @@ export const MobileActionSizes: Story = {
   ...actionSizes(MobileForm),
   tags: ["!visual-test", "browser-test", "dimension-test"],
 }
+
+export const CategorySelectionDuringViewportResize: Story = {
+  ...MobileForm,
+  tags: ["!visual-test", "browser-test"],
+  play: async (context) => {
+    await MobileForm.play?.(context)
+    const body = within(context.canvasElement.ownerDocument.body)
+    const dialog = within(await body.findByRole("dialog", { name: "Create payment" }))
+    const category = await dialog.findByRole("combobox", { name: "Category" })
+    await userEvent.pointer([{ keys: "[TouchA>]", target: category }, { keys: "[/TouchA]" }])
+    const listbox = await body.findByRole("listbox")
+    await waitFor(async () => expect(listbox).toBeVisible())
+
+    // Pixelでキーボードが閉じる際、レイアウト寸法が変わらず発火する経路。
+    window.dispatchEvent(new Event("resize"))
+
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    )
+    await expect(category).toHaveAttribute("aria-expanded", "true")
+    const option = await body.findByRole("option", { name: "Food" })
+    await userEvent.pointer([{ keys: "[TouchA>]", target: option }, { keys: "[/TouchA]" }])
+    await waitFor(async () => expect(category).toHaveTextContent("Food"))
+  },
+}

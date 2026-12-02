@@ -15,6 +15,7 @@ interface CategorySelectProps {
   value?: string
   children?: ReactNode
   onChange?: (category: string) => void
+  keepOpenOnSameWidthResize?: boolean
   onOpenChange?: (open: boolean) => void
 }
 
@@ -29,6 +30,7 @@ export function CategorySelect({
   value,
   children,
   onChange,
+  keepOpenOnSameWidthResize = false,
   onOpenChange,
 }: CategorySelectProps) {
   const { t } = useTranslation()
@@ -62,7 +64,10 @@ export function CategorySelect({
         placeholder={t("payments.category.pick")}
         style={{ width }}
       />
-      <Select.Content>
+      <Select.Content
+        keepOpenOnSameWidthResize={keepOpenOnSameWidthResize}
+        position={keepOpenOnSameWidthResize ? "popper" : undefined}
+      >
         <NoneCategoryOption />
         {children}
       </Select.Content>
