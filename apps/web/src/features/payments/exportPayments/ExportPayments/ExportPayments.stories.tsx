@@ -43,6 +43,10 @@ export const Empty: Story = {
 const submitWithError: NonNullable<Story["play"]> = async (context) => {
   await submit(context)
   await context.canvas.findByRole("alert")
+  if (import.meta.env.VITE_STORYBOOK_VISUAL_BROWSER) {
+    const button = context.canvas.getByRole("button", { name: "Download CSV" })
+    if (button === button.ownerDocument.activeElement) button.blur()
+  }
 }
 export const Failed: Story = { parameters: parameters({ error: true }), play: submitWithError }
 export const OverLimit: Story = { parameters: parameters({ count: 10_001 }), play: submitWithError }
