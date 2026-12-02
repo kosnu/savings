@@ -21,6 +21,7 @@ overrides:
   undici@>=7.0.0 <7.24.0: "^8.0.0"
   vite@*: "catalog:"
   vitest@*: "catalog:"
+  ws@>=8.0.0 <8.23.0: "8.23.0"
 peerDependencyRules:
   allowAny:
     - vite-plus
