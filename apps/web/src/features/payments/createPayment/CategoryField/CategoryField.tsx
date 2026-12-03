@@ -1,4 +1,4 @@
-import { memo, Suspense, useId } from "react"
+import { memo, Suspense, useId, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
@@ -11,7 +11,6 @@ import {
   useCategories,
   usePrefetchCategories,
 } from "../../../categories"
-import { useCategorySelectTrace } from "./useCategorySelectTrace"
 
 interface CategoryFieldProps {
   error?: boolean
@@ -27,9 +26,21 @@ export const CategoryField = memo(function CategoryField({
   onChange,
 }: CategoryFieldProps) {
   const id = useId()
-  const traceOpenChange = useCategorySelectTrace(id)
+  const [avoidCollisions, setAvoidCollisions] = useState(true)
   const { t } = useTranslation()
   usePrefetchCategories()
+
+  const handleOpenChange = (open: boolean) => {
+    if (!open) return
+
+    const viewport = window.visualViewport
+    const trigger = document.getElementById(id)?.getBoundingClientRect()
+    // キーボード収納中の上下反転を防ぐ。下に表示できる余地がある開閉回だけ固定する。
+    const hasRoomBelow =
+      viewport && trigger && viewport.offsetTop + viewport.height - trigger.bottom >= trigger.height
+    const isViewportReduced = viewport?.scale === 1 && viewport.height < window.innerHeight
+    setAvoidCollisions(!(isViewportReduced && hasRoomBelow))
+  }
 
   return (
     <BaseField width="300px" maxWidth="100%">
@@ -38,10 +49,11 @@ export const CategoryField = memo(function CategoryField({
         size={{ initial: "3", sm: "2" }}
         width="100%"
         keepOpenOnSameWidthResize
+        avoidCollisions={avoidCollisions}
         id={id}
         value={value}
         onChange={onChange}
-        onOpenChange={traceOpenChange}
+        onOpenChange={handleOpenChange}
       >
         <ErrorBoundary fallback={<ErrorCategoryOption />}>
           <Suspense fallback={<LoadingCategoryOption />}>

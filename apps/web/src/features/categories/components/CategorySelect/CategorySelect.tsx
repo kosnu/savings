@@ -16,6 +16,7 @@ interface CategorySelectProps {
   children?: ReactNode
   onChange?: (category: string) => void
   keepOpenOnSameWidthResize?: boolean
+  avoidCollisions?: boolean
   onOpenChange?: (open: boolean) => void
 }
 
@@ -31,6 +32,7 @@ export function CategorySelect({
   children,
   onChange,
   keepOpenOnSameWidthResize = false,
+  avoidCollisions,
   onOpenChange,
 }: CategorySelectProps) {
   const { t } = useTranslation()
@@ -67,6 +69,7 @@ export function CategorySelect({
       <Select.Content
         keepOpenOnSameWidthResize={keepOpenOnSameWidthResize}
         position={keepOpenOnSameWidthResize ? "popper" : undefined}
+        avoidCollisions={avoidCollisions}
       >
         <NoneCategoryOption />
         {children}

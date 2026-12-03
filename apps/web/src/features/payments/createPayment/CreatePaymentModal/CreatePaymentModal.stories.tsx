@@ -169,52 +169,39 @@ export const CategorySelectionDuringViewportResize: Story = {
     const body = within(context.canvasElement.ownerDocument.body)
     const dialog = within(await body.findByRole("dialog", { name: "Create payment" }))
     const category = await dialog.findByRole("combobox", { name: "Category" })
-    await userEvent.pointer([{ keys: "[TouchA>]", target: category }, { keys: "[/TouchA]" }])
-    const listbox = await body.findByRole("listbox")
-    await waitFor(async () => expect(listbox).toBeVisible())
-
-    // Pixelでキーボードが閉じる際、レイアウト寸法が変わらず発火する経路。
-    window.dispatchEvent(new Event("resize"))
-
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-    )
-    await expect(category).toHaveAttribute("aria-expanded", "true")
-    const option = await body.findByRole("option", { name: "Food" })
-    await userEvent.pointer([{ keys: "[TouchA>]", target: option }, { keys: "[/TouchA]" }])
-    await waitFor(async () => expect(category).toHaveTextContent("Food"))
-  },
-}
-
-export const CategorySelectionTrace: Story = {
-  ...MobileForm,
-  tags: ["!visual-test", "browser-test"],
-  play: async (context) => {
-    const previousUrl = window.location.href
-    const url = new URL(previousUrl)
-    url.searchParams.set("debug", "category-select")
-    window.history.replaceState(window.history.state, "", url)
+    await expect(dialog.getByRole("textbox", { name: "Amount*" })).toHaveFocus()
+    const viewport = window.visualViewport
+    if (!viewport) throw new Error("Visual Viewport がありません")
+    const originalHeight = viewport.height
+    const heightDescriptor = Object.getOwnPropertyDescriptor(viewport, "height")
+    // レイアウト寸法を保ち、一覧全体がカテゴリ欄の下に収まらない表示領域を再現する。
+    let visibleHeight = category.getBoundingClientRect().bottom + 60
+    Object.defineProperty(viewport, "height", { configurable: true, get: () => visibleHeight })
     try {
-      await MobileForm.play?.(context)
-      const body = within(context.canvasElement.ownerDocument.body)
-      const dialog = within(await body.findByRole("dialog", { name: "Create payment" }))
-      const category = await dialog.findByRole("combobox", { name: "Category" })
       await userEvent.pointer([{ keys: "[TouchA>]", target: category }, { keys: "[/TouchA]" }])
-      await body.findByRole("listbox")
-      await expect(body.queryByText(/^カテゴリ診断 #2246/)).not.toBeInTheDocument()
+      const listbox = await body.findByRole("listbox")
+      await body.findByRole("option", { name: "Entertainment" })
+      await waitFor(async () => expect(listbox).toHaveAttribute("data-side", "bottom"))
+
+      visibleHeight = originalHeight
+      viewport.dispatchEvent(new Event("resize"))
       window.dispatchEvent(new Event("resize"))
 
-      const trace = await body.findByText(/^カテゴリ診断 #2246/, {}, { timeout: 3000 })
-      await expect(trace).toHaveTextContent(/start .*focus=amount/)
-      await expect(trace).toHaveTextContent(/\bopen\b.*resize W=/)
-      await expect(trace).toHaveTextContent(/L=-?\d+\.\.-?\d+ (top|bottom)/)
       const option = await body.findByRole("option", { name: "Food" })
+      await waitFor(() => {
+        expect(category).toHaveAttribute("aria-expanded", "true")
+        expect(listbox).toHaveAttribute("data-side", "bottom")
+        expect(listbox.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+          category.getBoundingClientRect().bottom,
+        )
+        const { x, y, width, height } = option.getBoundingClientRect()
+        expect(option.contains(document.elementFromPoint(x + width / 2, y + height / 2))).toBe(true)
+      })
       await userEvent.pointer([{ keys: "[TouchA>]", target: option }, { keys: "[/TouchA]" }])
-      await waitFor(async () => expect(category).toHaveTextContent("Food"))
-      await userEvent.click(await dialog.findByRole("button", { name: "Cancel" }))
-      await waitFor(async () => expect(trace).not.toBeInTheDocument())
+      await expect(category).toHaveTextContent("Food")
     } finally {
-      window.history.replaceState(window.history.state, "", previousUrl)
+      if (heightDescriptor) Object.defineProperty(viewport, "height", heightDescriptor)
+      else Reflect.deleteProperty(viewport, "height")
     }
   },
 }
