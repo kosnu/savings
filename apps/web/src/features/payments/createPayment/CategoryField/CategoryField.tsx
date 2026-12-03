@@ -11,6 +11,7 @@ import {
   useCategories,
   usePrefetchCategories,
 } from "../../../categories"
+import { useCategorySelectTrace } from "./useCategorySelectTrace"
 
 interface CategoryFieldProps {
   error?: boolean
@@ -26,6 +27,7 @@ export const CategoryField = memo(function CategoryField({
   onChange,
 }: CategoryFieldProps) {
   const id = useId()
+  const traceOpenChange = useCategorySelectTrace(id)
   const { t } = useTranslation()
   usePrefetchCategories()
 
@@ -39,6 +41,7 @@ export const CategoryField = memo(function CategoryField({
         id={id}
         value={value}
         onChange={onChange}
+        onOpenChange={traceOpenChange}
       >
         <ErrorBoundary fallback={<ErrorCategoryOption />}>
           <Suspense fallback={<LoadingCategoryOption />}>

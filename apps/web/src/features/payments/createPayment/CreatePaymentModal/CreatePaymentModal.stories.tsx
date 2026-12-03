@@ -185,3 +185,36 @@ export const CategorySelectionDuringViewportResize: Story = {
     await waitFor(async () => expect(category).toHaveTextContent("Food"))
   },
 }
+
+export const CategorySelectionTrace: Story = {
+  ...MobileForm,
+  tags: ["!visual-test", "browser-test"],
+  play: async (context) => {
+    const previousUrl = window.location.href
+    const url = new URL(previousUrl)
+    url.searchParams.set("debug", "category-select")
+    window.history.replaceState(window.history.state, "", url)
+    try {
+      await MobileForm.play?.(context)
+      const body = within(context.canvasElement.ownerDocument.body)
+      const dialog = within(await body.findByRole("dialog", { name: "Create payment" }))
+      const category = await dialog.findByRole("combobox", { name: "Category" })
+      await userEvent.pointer([{ keys: "[TouchA>]", target: category }, { keys: "[/TouchA]" }])
+      await body.findByRole("listbox")
+      await expect(body.queryByText(/^カテゴリ診断 #2246/)).not.toBeInTheDocument()
+      window.dispatchEvent(new Event("resize"))
+
+      const trace = await body.findByText(/^カテゴリ診断 #2246/, {}, { timeout: 3000 })
+      await expect(trace).toHaveTextContent(/start .*focus=amount/)
+      await expect(trace).toHaveTextContent(/\bopen\b.*resize W=/)
+      await expect(trace).toHaveTextContent(/L=-?\d+\.\.-?\d+ (top|bottom)/)
+      const option = await body.findByRole("option", { name: "Food" })
+      await userEvent.pointer([{ keys: "[TouchA>]", target: option }, { keys: "[/TouchA]" }])
+      await waitFor(async () => expect(category).toHaveTextContent("Food"))
+      await userEvent.click(await dialog.findByRole("button", { name: "Cancel" }))
+      await waitFor(async () => expect(trace).not.toBeInTheDocument())
+    } finally {
+      window.history.replaceState(window.history.state, "", previousUrl)
+    }
+  },
+}
