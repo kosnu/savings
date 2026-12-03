@@ -5,6 +5,7 @@ import { AppearanceSettings } from "./AppearanceSettings"
 const meta = {
   title: "Features/Preferences/AppearanceSettings/AppearanceSettings",
   component: AppearanceSettings,
+  tags: ["visual-test"],
 } satisfies Meta<typeof AppearanceSettings>
 
 export default meta

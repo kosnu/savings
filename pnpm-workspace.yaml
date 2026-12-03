@@ -35,3 +35,5 @@ minimumReleaseAgeExclude:
   - cross-spawn@7.1.2
   # Renovate security update: esbuild@0.28.1
   - esbuild@0.28.1
+  # Security update: GHSA-3924-r96c-gp9w
+  - minimatch@11.0.10
