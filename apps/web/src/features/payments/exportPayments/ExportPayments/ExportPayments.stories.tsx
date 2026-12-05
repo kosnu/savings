@@ -28,6 +28,14 @@ const submit: NonNullable<Story["play"]> = async ({ canvasElement }) => {
   await userEvent.click(canvas.getByRole("button", { name: "Download CSV" }))
 }
 
+function clearDownloadFocusForScreenshot(
+  canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"],
+) {
+  if (!import.meta.env.VITE_STORYBOOK_VISUAL_BROWSER) return
+  const button = canvas.getByRole("button", { name: "Download CSV" })
+  if (button === button.ownerDocument.activeElement) button.blur()
+}
+
 export const Default: Story = {}
 export const Pending: Story = {
   parameters: parameters({ durationOrMode: "infinite" }),
@@ -38,15 +46,13 @@ export const Empty: Story = {
   play: async (context) => {
     await submit(context)
     await context.canvas.findByText("No payments in this period.")
+    clearDownloadFocusForScreenshot(context.canvas)
   },
 }
 const submitWithError: NonNullable<Story["play"]> = async (context) => {
   await submit(context)
   await context.canvas.findByRole("alert")
-  if (import.meta.env.VITE_STORYBOOK_VISUAL_BROWSER) {
-    const button = context.canvas.getByRole("button", { name: "Download CSV" })
-    if (button === button.ownerDocument.activeElement) button.blur()
-  }
+  clearDownloadFocusForScreenshot(context.canvas)
 }
 export const Failed: Story = { parameters: parameters({ error: true }), play: submitWithError }
 export const OverLimit: Story = { parameters: parameters({ count: 10_001 }), play: submitWithError }
