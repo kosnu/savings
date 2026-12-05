@@ -8,6 +8,7 @@ on:
       - "apps/web/**"
       - "vite.config.ts"
       - "tools/lint/feature-boundaries.mjs"
+      - "tools/lint/shared-ui-stories*.mjs"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -97,6 +98,13 @@ jobs:
 
       - name: Oxc lint
         run: pnpm run web:lint
+
+      - name: Check stories for newly published shared UI
+        env:
+          PR_BASE_SHA: ${{ needs.context.outputs.base }}
+        run: |
+          node --test tools/lint/shared-ui-stories.test.mjs
+          node tools/lint/shared-ui-stories.mjs --base "$PR_BASE_SHA"
 
       - name: Oxc format check
         run: pnpm run web:format-check

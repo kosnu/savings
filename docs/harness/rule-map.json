@@ -831,6 +831,7 @@
           "apps/web/src/app/routes/**/*.tsx",
           "apps/web/src/components/**/*.tsx",
           "apps/web/src/features/**/*.tsx",
+          "tools/lint/shared-ui-stories*.mjs",
           "apps/web/docs/policies/component-structure.md"
         ],
         "domains": ["web", "ui"],
