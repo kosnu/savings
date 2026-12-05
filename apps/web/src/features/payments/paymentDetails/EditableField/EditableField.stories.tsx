@@ -1,7 +1,9 @@
-import { Flex, Text, TextField } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 
+import { TextField } from "../../../../components/inputs/TextField"
+import { Flex } from "../../../../components/layout/Layout"
+import { Text } from "../../../../components/misc/Typography"
 import { EditableField } from "./EditableField"
 
 const meta = {
@@ -19,7 +21,7 @@ const meta = {
     editor: (
       <Flex align="center" gap="2">
         <div style={{ flex: 1 }}>
-          <TextField.Root autoFocus defaultValue="1000" aria-label="Amount" />
+          <TextField autoFocus defaultValue="1000" aria-label="Amount" />
         </div>
       </Flex>
     ),

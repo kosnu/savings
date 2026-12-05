@@ -1,8 +1,10 @@
-import { Button, Container, Flex, Heading, Link as ThemeLink, Text } from "@radix-ui/themes"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../components/buttons/ActionButton"
+import { Container, Flex } from "../../../components/layout/Layout"
 import { Logo } from "../../../components/misc/Logo"
+import { Heading, Link as ThemeLink, Text } from "../../../components/misc/Typography"
 import { useAuthCallbackError } from "../../../utils/auth/useAuthCallbackError"
 import { useSupabaseSignIn } from "../../../utils/auth/useSupabaseSignIn"
 

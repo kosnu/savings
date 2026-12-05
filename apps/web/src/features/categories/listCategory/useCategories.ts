@@ -28,6 +28,6 @@ export function useCategories(): UseCategoriesReturn {
   }
 }
 
-export function usePrefetchCategories(): void {
-  useQuery(categoriesQueryOptions)
+export function usePrefetchCategories() {
+  return useQuery(categoriesQueryOptions).data
 }

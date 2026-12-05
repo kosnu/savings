@@ -122,7 +122,7 @@ export const DesktopSaveSize: Story = {
   args: Default.args,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: /edit note/i }))
-    const field = canvas.getByRole("textbox", { name: "Note" }).closest(".rt-TextFieldRoot")
+    const field = canvas.getByRole("textbox", { name: "Note" }).closest("[data-text-input]")
     if (!field) throw new Error("メモ入力欄の外枠がありません")
     const save = canvas.getByRole("button", { name: /save note/i }).getBoundingClientRect()
     expect(save.width).toBeCloseTo(32, 0)

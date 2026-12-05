@@ -1,11 +1,14 @@
 import { Cross1Icon, ExclamationTriangleIcon } from "@radix-ui/react-icons"
-import { Button, Callout, Flex, IconButton, Separator, Text } from "@radix-ui/themes"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button, IconButton } from "../../components/buttons/ActionButton"
+import { Flex } from "../../components/layout/Layout"
 import { Logo } from "../../components/misc/Logo"
+import { Callout, Separator } from "../../components/misc/Surface"
+import { Text } from "../../components/misc/Typography"
 import { getSupabaseClient } from "../../lib/supabase"
 
 import styles from "./Sidebar.module.css"

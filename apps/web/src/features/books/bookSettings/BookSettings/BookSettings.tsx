@@ -1,5 +1,4 @@
-import { Flex } from "@radix-ui/themes"
-
+import { Flex } from "../../../../components/layout/Layout"
 import { LatestMonthlyBudget } from "../../../budgets"
 import { CategorySettingsList } from "../../../categories"
 import { CurrentBookInformation } from "../CurrentBookInformation"

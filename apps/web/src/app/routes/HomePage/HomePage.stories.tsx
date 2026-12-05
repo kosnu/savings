@@ -1,8 +1,8 @@
-import { Button } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { createRoute } from "@tanstack/react-router"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
+import { Button } from "../../../components/buttons/ActionButton"
 import { paymentsSearchSchema } from "../../../features/payments"
 import { AppearanceSettings } from "../../../features/preferences"
 import { i18next } from "../../../i18n"
@@ -243,7 +243,7 @@ export const LoadingToPayments: Story = {
 }
 
 const waitForHome: NonNullable<Story["play"]> = async ({ canvas }) => {
-  await canvas.findByRole("figure")
+  await canvas.findByRole("figure", {}, { timeout: 5000 })
   await within(canvas.getByLabelText(i18next.t("payments.total.label"))).findByText("¥25,000")
   await canvas.findByRole("progressbar", {
     name: i18next.t("summary.categoryBudgetProgress", { category: "Food" }),

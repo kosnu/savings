@@ -1,10 +1,12 @@
-import { Button, Flex, Text } from "@radix-ui/themes"
 import { QueryErrorResetBoundary } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { memo, Suspense, useCallback, useRef, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../../components/buttons/ActionButton"
+import { Flex } from "../../../../components/layout/Layout"
+import { Text } from "../../../../components/misc/Typography"
 import type { Payment, PaymentId } from "../../../../types/payment"
 import { useDateRange } from "../../../../utils/useDateRange"
 import { DeletePaymentModal } from "../../deletePayment/DeletePaymentModal"

@@ -1,7 +1,9 @@
-import { Flex, Select, Text } from "@radix-ui/themes"
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Select } from "../../../../components/inputs/Select"
+import { Flex } from "../../../../components/layout/Layout"
+import { Text } from "../../../../components/misc/Typography"
 import { appLanguageLabels, appLanguages, toAppLanguage } from "../../../../i18n"
 import { updateAccountLanguage } from "../../../../i18n/accountLanguage"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"
@@ -52,7 +54,13 @@ export function LanguageSelect() {
       <Text as="label" htmlFor={selectId} size="2" weight="bold">
         {t("language.label")}
       </Text>
-      <Select.Root disabled={isSaving} size="2" value={value} onValueChange={handleValueChange}>
+      <Select.Root
+        items={appLanguageLabels}
+        disabled={isSaving}
+        size="2"
+        value={value}
+        onValueChange={handleValueChange}
+      >
         <Select.Trigger id={selectId} />
         <Select.Content>
           {appLanguages.map((language) => (

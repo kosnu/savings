@@ -172,7 +172,10 @@ describe("CreateCategoryForm", () => {
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: /Name/ })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: "Budget" })).toBeDisabled()
-    expect(screen.getByRole("checkbox", { name: "Pin category" })).toBeDisabled()
+    expect(screen.getByRole("checkbox", { name: "Pin category" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
 
     await act(async () => {
       categoryCreated.resolve()

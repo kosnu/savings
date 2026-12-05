@@ -94,7 +94,7 @@ describe("MonthSelector", () => {
     await user.click(screen.getByRole("combobox", { name: "Month" }))
     expect(
       screen.getByRole("dialog", { name: "Select year and month", hidden: true }),
-    ).toHaveAttribute("data-state", "open")
+    ).toHaveAttribute("data-open")
 
     const juneOption = await screen.findByRole("option", { name: "June" })
     await user.click(juneOption)

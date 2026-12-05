@@ -1,7 +1,7 @@
-import { Button } from "@radix-ui/themes"
 import { useCallback, type ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../../components/buttons/ActionButton"
 import { ResponsiveOverlay } from "../../../../components/overlay/ResponsiveOverlay"
 import { captureMonthlyBudgetCreateError } from "../../../../lib/sentry"
 import { useDialog } from "../../../../utils/useDialog"

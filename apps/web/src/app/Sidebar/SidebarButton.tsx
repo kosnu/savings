@@ -1,6 +1,7 @@
-import { Button } from "@radix-ui/themes"
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
+
+import { Button } from "../../components/buttons/ActionButton"
 
 import styles from "./SidebarButton.module.css"
 

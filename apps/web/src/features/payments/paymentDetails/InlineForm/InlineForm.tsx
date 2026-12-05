@@ -1,8 +1,8 @@
-import { Flex } from "@radix-ui/themes"
 import type { KeyboardEvent, ReactNode, SubmitEvent } from "react"
 
 import { CancelButton } from "../../../../components/buttons/CancelButton"
 import { FieldMessages } from "../../../../components/inputs/BaseField"
+import { Flex } from "../../../../components/layout/Layout"
 import { SubmitIconButton } from "../SubmitIconButton"
 
 interface InlineFormProps {

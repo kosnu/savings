@@ -1,4 +1,3 @@
-import { Flex, Text } from "@radix-ui/themes"
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -12,6 +11,9 @@ import {
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import type { SelectOpenChange } from "../../../../components/inputs/Select"
+import { Flex } from "../../../../components/layout/Layout"
+import { Text } from "../../../../components/misc/Typography"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"
 import type { PaymentId } from "../../../../types/payment"
 import {
@@ -50,7 +52,7 @@ export function CategoryField({
   const { t } = useTranslation()
   const { openSnackbar } = useSnackbar()
   const { updatePayment, isPending } = useUpdatePayment(bookId)
-  usePrefetchCategories()
+  const categories = usePrefetchCategories()
   const currentCategoryValue = toCategoryValue(categoryId)
   const [editing, setEditing] = useState(false)
   const editingRef = useRef(false)
@@ -119,9 +121,9 @@ export function CategoryField({
     [closeEditor, currentCategoryValue, isPending, openSnackbar, paymentId, t, updatePayment],
   )
 
-  const handleSelectOpenChange = useCallback(
-    (open: boolean) => {
-      if (open) return
+  const handleSelectOpenChange = useCallback<SelectOpenChange>(
+    (open, details) => {
+      if (open || details.reason === "item-press") return
       if (isPending) return
       if (draftCategoryId !== currentCategoryValue) return
 
@@ -151,6 +153,7 @@ export function CategoryField({
       editor={
         <InlineEditor onCancel={handleCancel} saving={isPending}>
           <CategorySelect
+            items={categories}
             autoFocus
             disabled={isPending}
             id={id}

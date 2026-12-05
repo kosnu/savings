@@ -1,5 +1,7 @@
-import { Container, Flex, Text } from "@radix-ui/themes"
 import { useTranslation } from "react-i18next"
+
+import { Container, Flex } from "../../../components/layout/Layout"
+import { Text } from "../../../components/misc/Typography"
 
 export function AggregatesPage() {
   const { t } = useTranslation()

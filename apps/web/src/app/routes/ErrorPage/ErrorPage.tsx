@@ -1,8 +1,11 @@
 import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
-import { Button, Container, Flex, Heading, Text } from "@radix-ui/themes"
 import { Link, type ErrorComponentProps } from "@tanstack/react-router"
 import { useEffect, useId } from "react"
 import { useTranslation } from "react-i18next"
+
+import { Button } from "../../../components/buttons/ActionButton"
+import { Container, Flex } from "../../../components/layout/Layout"
+import { Heading, Text } from "../../../components/misc/Typography"
 
 export function ErrorPage({ error }: ErrorComponentProps) {
   const id = useId()

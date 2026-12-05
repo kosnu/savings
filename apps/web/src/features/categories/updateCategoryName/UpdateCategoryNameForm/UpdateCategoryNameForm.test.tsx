@@ -248,7 +248,10 @@ describe("UpdateCategoryNameForm", () => {
     expect(saveButton).toBeDisabled()
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: "Budget" })).toBeDisabled()
-    expect(screen.getByRole("checkbox", { name: "Pin category" })).toBeDisabled()
+    expect(screen.getByRole("checkbox", { name: "Pin category" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
 
     await act(async () => {
       categoryUpdated.resolve()

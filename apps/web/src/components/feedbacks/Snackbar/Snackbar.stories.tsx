@@ -1,8 +1,8 @@
-import { Button } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useCallback, useState } from "react"
 import { fn } from "storybook/test"
 
+import { Button } from "../../buttons/ActionButton"
 import { Snackbar } from "./Snackbar"
 
 const meta = {

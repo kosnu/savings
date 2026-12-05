@@ -1,6 +1,7 @@
-import { Button, type ButtonProps } from "@radix-ui/themes"
 import type { MouseEventHandler, ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+
+import { Button, type ButtonProps } from "../ActionButton"
 
 interface CancelButtonProps {
   children?: ReactNode

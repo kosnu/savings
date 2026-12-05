@@ -1,7 +1,9 @@
-import { Flex, Select, Text } from "@radix-ui/themes"
 import { useCallback } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Select } from "../../../../components/inputs/Select"
+import { Flex } from "../../../../components/layout/Layout"
+import { Text } from "../../../../components/misc/Typography"
 import { useTheme } from "../../../../providers/theme/ThemeProvider"
 import { isThemePreference } from "../../../../providers/theme/types"
 
@@ -23,7 +25,12 @@ export function ThemeSelect() {
       <Text as="label" htmlFor={selectId} size="2" weight="bold">
         {t("theme.label")}
       </Text>
-      <Select.Root size="2" value={themePreference} onValueChange={handleValueChange}>
+      <Select.Root
+        items={{ system: t("theme.system"), light: t("theme.light"), dark: t("theme.dark") }}
+        size="2"
+        value={themePreference}
+        onValueChange={handleValueChange}
+      >
         <Select.Trigger id={selectId} />
         <Select.Content>
           <Select.Item value="system">{t("theme.system")}</Select.Item>

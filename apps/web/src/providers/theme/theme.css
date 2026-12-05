@@ -1,0 +1,193 @@
+@import "./lightPalette.css";
+@import "./darkPalette.css";
+
+:root,
+.burneto-theme {
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 48px;
+  --space-9: 64px;
+  --radius-1: 3px;
+  --radius-2: 4px;
+  --radius-3: 6px;
+  --radius-4: 8px;
+  --radius-5: 12px;
+  --radius-6: 16px;
+  --font-size-1: 12px;
+  --font-size-2: 14px;
+  --font-size-3: 16px;
+  --font-size-4: 18px;
+  --font-size-5: 20px;
+  --font-size-6: 24px;
+  --font-size-7: 28px;
+  --font-size-8: 35px;
+  --font-size-9: 60px;
+  --line-height-1: 16px;
+  --line-height-2: 20px;
+  --line-height-3: 24px;
+  --line-height-4: 26px;
+  --line-height-5: 28px;
+  --line-height-6: 30px;
+  --line-height-7: 36px;
+  --line-height-8: 40px;
+  --line-height-9: 60px;
+  --letter-spacing-1: 0.0025em;
+  --letter-spacing-2: 0em;
+  --letter-spacing-3: 0em;
+  --letter-spacing-4: -0.0025em;
+  --letter-spacing-5: -0.005em;
+  --letter-spacing-6: -0.00625em;
+  --letter-spacing-7: -0.0075em;
+  --letter-spacing-8: -0.01em;
+  --letter-spacing-9: -0.025em;
+  --heading-line-height-1: 16px;
+  --heading-line-height-2: 18px;
+  --heading-line-height-3: 22px;
+  --heading-line-height-4: 24px;
+  --heading-line-height-5: 26px;
+  --heading-line-height-6: 30px;
+  --heading-line-height-7: 36px;
+  --heading-line-height-8: 40px;
+  --heading-line-height-9: 60px;
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --default-font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji";
+  --default-line-height: 1.5;
+  --container-1: 448px;
+  --container-2: 688px;
+  --container-3: 880px;
+  --container-4: 1136px;
+  --section-1: var(--space-5);
+  --section-2: var(--space-7);
+  --section-3: var(--space-9);
+  --control-1: var(--space-5);
+  --control-2: var(--space-6);
+  --control-3: var(--space-7);
+  --control-4: var(--space-8);
+  --control-font-1: var(--font-size-1);
+  --control-font-2: var(--font-size-2);
+  --control-font-3: var(--font-size-3);
+  --control-font-4: var(--font-size-4);
+  --accent-3: var(--violet-3);
+  --accent-6: var(--violet-6);
+  --accent-8: var(--violet-8);
+  --accent-9: var(--violet-9);
+  --accent-10: var(--violet-10);
+  --accent-11: var(--violet-11);
+  --accent-12: var(--violet-12);
+  --accent-a3: var(--violet-a3);
+  --accent-a4: var(--violet-a4);
+  --accent-a7: var(--violet-a7);
+  --accent-a11: var(--violet-a11);
+  --accent-contrast: var(--violet-contrast);
+  --focus-8: var(--accent-8);
+  --color-surface: rgb(255 255 255 / 85%);
+  --color-panel-solid: #fff;
+  --color-overlay: rgb(0 0 0 / 40%);
+  --shadow-3:
+    0 0 0 1px color-mix(in oklab, var(--gray-a3), var(--gray-3) 25%), 0 2px 3px -2px var(--gray-a3),
+    0 3px 12px -4px #0000000d, 0 4px 16px -8px #0000000d;
+  --shadow-5:
+    0 0 0 1px color-mix(in oklab, var(--gray-a3), var(--gray-3) 25%), 0 12px 60px #00000026,
+    0 12px 32px -16px var(--gray-a5);
+  --shadow-6:
+    0 0 0 1px color-mix(in oklab, var(--gray-a3), var(--gray-3) 25%), 0 12px 60px #00000026,
+    0 16px 64px var(--gray-a2), 0 16px 36px -20px var(--gray-a7);
+  --red-9: #e5484d;
+  --red-11: #ce2c31;
+  --red-12: #641723;
+  --red-a3: #f3000d14;
+  --red-a4: #ff000824;
+  --red-a6: #f8000442;
+  --red-a7: #df000356;
+  --red-a11: #c40006d3;
+  --green-9: #30a46c;
+  --green-11: #218358;
+  --green-a3: #00a43319;
+  --green-a11: #00713fde;
+  --yellow-9: #ffe629;
+  --yellow-track: #ffdc00;
+  --yellow-11: #9e6c00;
+  --yellow-a3: #ffee0047;
+  --yellow-a11: #9e6c00;
+  --blue-11: #0d74ce;
+  --blue-a3: #008ff519;
+  --orange-11: #cc4e00;
+  --orange-a3: #ff9c0029;
+  --orange-a6: #ff81007d;
+  --orange-a11: #cc4e00;
+}
+.dark,
+.dark-theme,
+.burneto-theme:is(.dark, .dark-theme) {
+  color-scheme: dark;
+  --color-surface: rgb(0 0 0 / 25%);
+  --color-panel-solid: var(--gray-2);
+  --color-overlay: rgb(0 0 0 / 60%);
+  --shadow-5: 0 0 0 1px var(--gray-a6), 0 12px 60px #00000040, 0 12px 32px -16px #00000059;
+  --shadow-6:
+    0 0 0 1px var(--gray-a6), 0 12px 60px #00000033, 0 16px 64px #0000004d,
+    0 16px 36px -20px #000000cc;
+  --red-9: #e5484d;
+  --red-11: #ff9592;
+  --red-12: #ffd1d9;
+  --red-a3: #ff173f2d;
+  --red-a4: #fe0a3b44;
+  --red-a6: #ff3e5668;
+  --red-a7: #ff536184;
+  --red-a11: #ff9592;
+  --green-9: #30a46c;
+  --green-11: #3dd68c;
+  --green-a3: #22ff991e;
+  --green-a11: #46fea5d4;
+  --yellow-9: #ffe629;
+  --yellow-track: var(--yellow-9);
+  --yellow-11: #f5e147;
+  --yellow-a3: #ffaa001e;
+  --yellow-a11: #fee949f5;
+  --blue-11: #70b8ff;
+  --blue-a3: #0077ff3a;
+  --orange-11: #ffa057;
+  --orange-a3: #fb6a0025;
+  --orange-a6: #fd75045c;
+  --orange-a11: #ffa057;
+}
+body {
+  margin: 0;
+  color: var(--gray-12);
+  font-family: var(--default-font-family);
+  font-size: var(--font-size-3);
+  line-height: var(--default-line-height);
+}
+.burneto-theme {
+  min-height: 100dvh;
+  overflow-wrap: break-word;
+  text-size-adjust: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--color-background);
+  color: var(--gray-12);
+  font-family: var(--default-font-family);
+  font-size: var(--font-size-3);
+  line-height: var(--default-line-height);
+}
+.burneto-theme :focus-visible {
+  outline: 2px solid var(--focus-8);
+  outline-offset: -1px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}

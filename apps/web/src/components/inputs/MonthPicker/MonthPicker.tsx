@@ -1,4 +1,3 @@
-import { Flex, Select } from "@radix-ui/themes"
 import { useCallback, type ComponentProps } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -10,6 +9,8 @@ import {
   resolveTargetMonth,
 } from "../../../domain/date"
 import { getDateLocale } from "../../../i18n"
+import { Flex } from "../../layout/Layout"
+import { Select } from "../Select"
 
 interface MonthPickerProps {
   id?: string
@@ -60,7 +61,7 @@ export function MonthPicker(props: MonthPickerProps) {
 
   return (
     <Flex gap="2" align="center">
-      <Select.Root size={size} value={currentYear} onValueChange={handleYearChange}>
+      <Select.Root items={YEARS} size={size} value={currentYear} onValueChange={handleYearChange}>
         <Select.Trigger aria-label={t("date.year")} placeholder={t("date.selectYear")} />
         <Select.Content>
           {YEARS.map((year) => (
@@ -71,7 +72,16 @@ export function MonthPicker(props: MonthPickerProps) {
         </Select.Content>
       </Select.Root>
       <span>/</span>
-      <Select.Root size={size} name={name} value={currentMonth} onValueChange={handleMonthChange}>
+      <Select.Root
+        items={MONTH_VALUES.map((month) => ({
+          value: String(month),
+          label: formatMonthLabel(month, i18n.resolvedLanguage),
+        }))}
+        size={size}
+        name={name}
+        value={currentMonth}
+        onValueChange={handleMonthChange}
+      >
         <Select.Trigger aria-label={t("date.month")} id={id} placeholder={t("date.selectMonth")} />
         <Select.Content>
           {MONTH_VALUES.map((month) => (
