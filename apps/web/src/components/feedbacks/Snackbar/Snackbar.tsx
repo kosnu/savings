@@ -1,5 +1,5 @@
 import { Toast } from "@base-ui/react/toast"
-import { X } from "lucide-react"
+import { Cross1Icon as X } from "@radix-ui/react-icons"
 import { type ReactNode, useEffect, useId } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -58,7 +58,7 @@ function SnackbarToast({ message, type = "info", open, duration = 3000, onClose 
                     radius="full"
                     variant="soft"
                   >
-                    <X size={15} />
+                    <X />
                   </IconButton>
                 }
               />

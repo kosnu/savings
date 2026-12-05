@@ -1,5 +1,5 @@
+import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
 import { Link, type ErrorComponentProps } from "@tanstack/react-router"
-import { TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
 import { useEffect, useId } from "react"
 import { useTranslation } from "react-i18next"
 

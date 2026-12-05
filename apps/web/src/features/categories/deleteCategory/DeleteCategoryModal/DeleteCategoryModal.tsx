@@ -1,4 +1,4 @@
-import { Trash2 as TrashIcon } from "lucide-react"
+import { TrashIcon } from "@radix-ui/react-icons"
 import { useCallback, type ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -31,7 +31,7 @@ export function DeleteCategoryModal({ category, trigger }: DeleteCategoryModalPr
     : t("categories.deleteAriaFallback")
   const resolvedTrigger = trigger ?? (
     <Button aria-label={triggerAriaLabel} color="red" size="1" variant="ghost">
-      <TrashIcon size={15} aria-hidden />
+      <TrashIcon aria-hidden />
       {t("categories.delete")}
     </Button>
   )

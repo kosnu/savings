@@ -1,4 +1,4 @@
-import { Check as CheckIcon } from "lucide-react"
+import { CheckIcon } from "@radix-ui/react-icons"
 import { useTranslation } from "react-i18next"
 
 import { Button, IconButton, Spinner } from "../../../../components/buttons/ActionButton"
@@ -20,7 +20,7 @@ export function SubmitIconButton({
 }: SubmitIconButtonProps) {
   const { t } = useTranslation()
   const mobile = useMediaQuery(MOBILE_OVERLAY_MEDIA_QUERY)
-  const icon = loading ? <Spinner aria-label="saving" /> : <CheckIcon size={15} />
+  const icon = loading ? <Spinner aria-label="saving" /> : <CheckIcon />
 
   if (showMobileLabel && mobile) {
     return (

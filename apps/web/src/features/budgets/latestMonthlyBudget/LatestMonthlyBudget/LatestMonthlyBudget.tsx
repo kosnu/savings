@@ -1,4 +1,4 @@
-import { Pencil as Pencil1Icon, Plus as PlusIcon, Trash2 as TrashIcon } from "lucide-react"
+import { Pencil1Icon, PlusIcon, TrashIcon } from "@radix-ui/react-icons"
 import { Suspense, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
@@ -70,7 +70,7 @@ function LatestMonthlyBudgetContent({ targetMonth }: { targetMonth: string }) {
         <CreateMonthlyBudgetModal
           trigger={
             <Button variant="soft">
-              <PlusIcon size={15} /> {t("budgets.create")}
+              <PlusIcon /> {t("budgets.create")}
             </Button>
           }
         />
@@ -104,7 +104,7 @@ function LatestMonthlyBudgetRow({ monthlyBudget }: { monthlyBudget: MonthlyBudge
           monthlyBudget={monthlyBudget}
           trigger={
             <Button variant="soft">
-              <Pencil1Icon size={15} /> {t("budgets.edit")}
+              <Pencil1Icon /> {t("budgets.edit")}
             </Button>
           }
         />
@@ -112,7 +112,7 @@ function LatestMonthlyBudgetRow({ monthlyBudget }: { monthlyBudget: MonthlyBudge
           monthlyBudgetId={monthlyBudget.id}
           trigger={
             <Button color="red" variant="soft">
-              <TrashIcon size={15} /> {t("budgets.remove")}
+              <TrashIcon /> {t("budgets.remove")}
             </Button>
           }
         />

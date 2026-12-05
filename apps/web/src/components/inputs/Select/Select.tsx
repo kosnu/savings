@@ -1,5 +1,5 @@
 import { Select as Primitive } from "@base-ui/react/select"
-import { Check as CheckIcon, ChevronDown as ChevronDownIcon } from "lucide-react"
+import { CheckIcon, ChevronDownIcon } from "@radix-ui/react-icons"
 import {
   createContext,
   useContext,
@@ -47,7 +47,16 @@ function Trigger({
   const size = useContext(SizeContext)
   const initial = typeof size === "string" ? size : (size.initial ?? "2")
   const sm = typeof size === "object" ? size.sm : undefined
+  const padding = (value: string) => `var(--space-${Number(value) + 1})`
+  const radius = (value: string) => `var(--radius-${value})`
+  const gap = (value: string) => (value === "2" ? "6px" : `var(--space-${value === "1" ? 1 : 2})`)
   const css: CSSProperties & { [key: `--${string}`]: string | undefined } = {
+    "--select-padding": padding(initial),
+    "--select-padding-sm": sm ? padding(sm) : undefined,
+    "--select-radius": radius(initial),
+    "--select-radius-sm": sm ? radius(sm) : undefined,
+    "--select-gap": gap(initial),
+    "--select-gap-sm": sm ? gap(sm) : undefined,
     "--select-height": `var(--control-${initial})`,
     "--select-font": `var(--control-font-${initial})`,
     "--select-height-sm": sm ? `var(--control-${sm})` : undefined,
@@ -62,21 +71,32 @@ function Trigger({
     >
       <Primitive.Value className={styles.value} placeholder={placeholder} />
       <Primitive.Icon className={styles.icon}>
-        <ChevronDownIcon size={15} />
+        <ChevronDownIcon />
       </Primitive.Icon>
     </Primitive.Trigger>
   )
 }
 
-function Content({ children }: { children?: ReactNode }) {
+function Content({
+  children,
+  position = "item-aligned",
+}: {
+  children?: ReactNode
+  position?: "item-aligned" | "popper"
+}) {
+  const size = useContext(SizeContext)
+  const initial = typeof size === "string" ? size : (size.initial ?? "2")
+  const sm = typeof size === "object" ? size.sm : undefined
   return (
     <Primitive.Positioner
-      alignItemWithTrigger={false}
+      alignItemWithTrigger={position === "item-aligned"}
       positionMethod="fixed"
       sideOffset={4}
       className={styles.positioner}
     >
-      <Primitive.Popup className={styles.popup}>{children}</Primitive.Popup>
+      <Primitive.Popup className={styles.popup} data-size={initial} data-size-sm={sm}>
+        {children}
+      </Primitive.Popup>
     </Primitive.Positioner>
   )
 }
@@ -89,7 +109,7 @@ function Item({
   return (
     <Primitive.Item {...props} className={[styles.item, className].filter(Boolean).join(" ")}>
       <Primitive.ItemIndicator className={styles.indicator}>
-        <CheckIcon size={15} />
+        <CheckIcon />
       </Primitive.ItemIndicator>
       <Primitive.ItemText>{children}</Primitive.ItemText>
     </Primitive.Item>

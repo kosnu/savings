@@ -1,4 +1,4 @@
-import { Pencil as Pencil1Icon } from "lucide-react"
+import { Pencil1Icon } from "@radix-ui/react-icons"
 import { useCallback, type ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -32,7 +32,7 @@ export function UpdateCategoryNameModal({
       size="1"
       variant="ghost"
     >
-      <Pencil1Icon size={15} aria-hidden />
+      <Pencil1Icon aria-hidden />
       {t("categories.edit")}
     </Button>
   )

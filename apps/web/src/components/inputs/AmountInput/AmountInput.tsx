@@ -1,9 +1,9 @@
 import type { ChangeEvent, ComponentProps } from "react"
 
-import { TextField } from "../FormControls"
+import { TextField } from "../TextField"
 
 type AmountInputProps = Omit<
-  ComponentProps<typeof TextField.Root>,
+  ComponentProps<typeof TextField>,
   "children" | "inputMode" | "onChange" | "type" | "value"
 > & {
   value?: string
@@ -16,7 +16,7 @@ export function AmountInput({ name = "amount", onChange, value, ...props }: Amou
   }
 
   return (
-    <TextField.Root
+    <TextField
       {...props}
       name={name}
       type="text"

@@ -1,4 +1,4 @@
-import { TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
+import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -62,7 +62,7 @@ export function DeleteAccount({ headingLevel = "h2" }: { headingLevel?: "h2" | "
             {error && (
               <Callout.Root color="red" variant="surface" size="1" role="alert">
                 <Callout.Icon>
-                  <ExclamationTriangleIcon size={15} />
+                  <ExclamationTriangleIcon />
                 </Callout.Icon>
                 <Callout.Text>{t("deletion.prepareError")}</Callout.Text>
               </Callout.Root>

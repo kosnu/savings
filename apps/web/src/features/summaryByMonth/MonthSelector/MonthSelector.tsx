@@ -1,9 +1,5 @@
+import { ChevronLeftIcon, ChevronRightIcon, Cross1Icon } from "@radix-ui/react-icons"
 import { useNavigate } from "@tanstack/react-router"
-import {
-  ChevronLeft as ChevronLeftIcon,
-  ChevronRight as ChevronRightIcon,
-  X as Cross1Icon,
-} from "lucide-react"
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -96,7 +92,7 @@ export function MonthSelector({ to = "/payments" }: { to?: "/" | "/payments" }) 
         disabled={isPreviousMonthDisabled}
         onClick={handlePreviousMonthClick}
       >
-        <ChevronLeftIcon size={15} />
+        <ChevronLeftIcon />
       </IconButton>
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger
@@ -118,7 +114,7 @@ export function MonthSelector({ to = "/payments" }: { to?: "/" | "/payments" }) 
                     type="button"
                     variant="ghost"
                   >
-                    <Cross1Icon size={15} />
+                    <Cross1Icon />
                   </IconButton>
                 }
               />
@@ -141,7 +137,7 @@ export function MonthSelector({ to = "/payments" }: { to?: "/" | "/payments" }) 
         disabled={isNextMonthDisabled}
         onClick={handleNextMonthClick}
       >
-        <ChevronRightIcon size={15} />
+        <ChevronRightIcon />
       </IconButton>
     </Flex>
   )

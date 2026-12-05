@@ -1,4 +1,4 @@
-import { TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
+import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
 import { useTranslation } from "react-i18next"
 
 import { Button, Spinner } from "../../../../components/buttons/ActionButton"
@@ -18,7 +18,7 @@ export function DeletionHandoff(props: DeletionHandoffOptions) {
             <>
               <Callout.Root role="alert" color="red" variant="surface" size="1">
                 <Callout.Icon>
-                  <ExclamationTriangleIcon size={15} />
+                  <ExclamationTriangleIcon />
                 </Callout.Icon>
                 <Callout.Text>{t(failure.message)}</Callout.Text>
               </Callout.Root>

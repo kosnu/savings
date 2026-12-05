@@ -27,7 +27,11 @@ export function Card({
       children: render ? undefined : children,
       "data-variant": variant,
       className: [styles.card, className].filter(Boolean).join(" "),
-      style: { "--card-padding": `var(--space-${Number(size) + 2})`, ...style },
+      style: {
+        "--card-padding": `var(--space-${size === "5" ? "8" : Number(size) + 2})`,
+        "--card-radius": `var(--radius-${size === "5" ? "6" : Number(size) > 2 ? "5" : "4"})`,
+        ...style,
+      },
     },
   })
 }
@@ -44,11 +48,12 @@ export function Badge({
     <span
       {...props}
       data-variant={variant}
+      data-size={size}
       data-accent-color={color}
       className={[styles.badge, className].filter(Boolean).join(" ")}
       style={{
-        fontSize: `var(--font-size-${size === "1" ? "1" : "2"})`,
-        color: `var(--${color}-11)`,
+        fontSize: `var(--font-size-${size === "3" ? "2" : "1"})`,
+        color: `var(--${color}-a11, var(--${color}-11))`,
         background: `var(--${color}-a3)`,
         ...style,
       }}
@@ -87,17 +92,22 @@ export function Skeleton({
   style,
   ...props
 }: ComponentProps<"span"> & { loading?: boolean; width?: string; height?: string }): ReactNode {
-  if (!loading) return children
-  return (
-    <span
-      {...props}
-      aria-hidden="true"
-      className={[styles.skeleton, className].filter(Boolean).join(" ")}
-      style={{ width, height, ...style }}
-    >
-      {children}
-    </span>
-  )
+  const render = isValidElement(children) ? children : undefined
+  const placeholder = useRender({
+    defaultTagName: "span",
+    render,
+    props: {
+      ...props,
+      children: render ? undefined : children,
+      "aria-hidden": true,
+      "data-inline-placeholder": render ? undefined : "",
+      inert: true,
+      tabIndex: -1,
+      className: [styles.skeleton, className].filter(Boolean).join(" "),
+      style: { width, height, ...style },
+    },
+  })
+  return loading ? placeholder : children
 }
 
 function CalloutRoot({
@@ -112,11 +122,12 @@ function CalloutRoot({
     <div
       {...props}
       data-variant={variant}
+      data-size={size}
       data-accent-color={color}
       className={[styles.callout, className].filter(Boolean).join(" ")}
       style={{
         background: `var(--${color}-a3)`,
-        color: `var(--${color}-11)`,
+        color: `var(--${color}-a11, var(--${color}-11))`,
         fontSize: `var(--font-size-${size})`,
         ...style,
       }}

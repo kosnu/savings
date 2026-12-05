@@ -35,17 +35,36 @@ export function Button({
   ...props
 }: ButtonProps) {
   const render = asChild && isValidElement(children) ? children : undefined
+  const initial = typeof size === "string" ? size : (size.initial ?? "2")
+  const sm = typeof size === "object" ? size.sm : undefined
+  const padding = (value: string) => `var(--space-${Number(value) + 1})`
+  const gap = (value: string) => `var(--space-${value === "4" ? "3" : value})`
+  const iconPadding = (value: string) =>
+    ({ "1": "4px", "2": "6px", "3": "8px", "4": "12px" })[value]
+  const buttonRadius = (value: string) => `var(--radius-${value})`
   const dimension = (value: string) => `var(--control-${value})`
   const fontSize = (value: string) => `var(--control-font-${value})`
   const css: CSSProperties & { [key: `--${string}`]: string | undefined } = {
-    "--button-height": dimension(typeof size === "string" ? size : (size.initial ?? "2")),
-    "--button-font-size": fontSize(typeof size === "string" ? size : (size.initial ?? "2")),
-    "--button-height-sm": typeof size === "object" && size.sm ? dimension(size.sm) : undefined,
-    "--button-font-size-sm": typeof size === "object" && size.sm ? fontSize(size.sm) : undefined,
+    "--icon-padding": iconPadding(initial),
+    "--button-height": dimension(initial),
+    "--button-font-size": fontSize(initial),
+    "--button-height-sm": sm ? dimension(sm) : undefined,
+    "--button-font-size-sm": sm ? fontSize(sm) : undefined,
+    "--button-padding": padding(initial),
+    "--button-padding-sm": sm ? padding(sm) : undefined,
+    "--button-gap": gap(initial),
+    "--button-gap-sm": sm ? gap(sm) : undefined,
+    "--button-radius": buttonRadius(initial),
+    "--button-radius-sm": sm ? buttonRadius(sm) : undefined,
+    "--button-line-height": `var(--line-height-${initial})`,
+    "--button-line-height-sm": sm ? `var(--line-height-${sm})` : undefined,
+    "--button-spacing": `var(--letter-spacing-${initial})`,
+    "--button-spacing-sm": sm ? `var(--letter-spacing-${sm})` : undefined,
     "--button-soft": `var(--${color}-a3)`,
     "--button-hover": `var(--${color}-a4)`,
     "--button-border": `var(--${color}-a7)`,
-    "--button-ink": `var(--${color}-11)`,
+    "--button-ink": highContrast ? `var(--${color}-12)` : `var(--${color}-a11, var(--${color}-11))`,
+    "--button-focus": `var(--${color}-8, var(--focus-8))`,
     "--button-solid": `var(--${color}-${highContrast ? "12" : "9"})`,
     "--button-on-solid": highContrast
       ? "var(--color-background)"
@@ -82,6 +101,15 @@ export function Spinner({ "aria-label": label }: { "aria-label"?: string }) {
       data-spinner=""
       aria-label={label}
       aria-hidden={!label || undefined}
-    />
+    >
+      {Array.from({ length: 8 }, (_, index) => {
+        const leafStyle: CSSProperties & { "--spinner-rest-opacity": number } = {
+          "--spinner-rest-opacity": 1 - (index === 0 ? 0 : (8 - index) * (0.75 / 8)),
+          rotate: `${index * 45}deg`,
+          animationDelay: `${(index - 8) * 100}ms`,
+        }
+        return <span key={index} className={styles.spinnerLeaf} style={leafStyle} />
+      })}
+    </span>
   )
 }

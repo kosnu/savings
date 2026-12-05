@@ -1,5 +1,5 @@
+import { GearIcon, HomeIcon, ListBulletIcon } from "@radix-ui/react-icons"
 import { Outlet } from "@tanstack/react-router"
-import { Settings as GearIcon, House as HomeIcon, List as ListBulletIcon } from "lucide-react"
 import { useCallback, useEffect, useId, useRef, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -51,7 +51,7 @@ export function AppLayout({ children, headerAction }: AppLayoutProps) {
           ariaLabel={t("navigation.homeAria")}
           label={t("navigation.home")}
           iconOnly={iconOnly}
-          icon={<HomeIcon size={15} aria-hidden />}
+          icon={<HomeIcon aria-hidden />}
           onClick={dismissSidebar}
         />
         <SidebarButton
@@ -59,7 +59,7 @@ export function AppLayout({ children, headerAction }: AppLayoutProps) {
           ariaLabel={t("navigation.paymentsAria")}
           label={t("navigation.payments")}
           iconOnly={iconOnly}
-          icon={<ListBulletIcon size={15} aria-hidden />}
+          icon={<ListBulletIcon aria-hidden />}
           onClick={dismissSidebar}
         />
         <Separator orientation="horizontal" size="4" decorative />
@@ -68,7 +68,7 @@ export function AppLayout({ children, headerAction }: AppLayoutProps) {
           ariaLabel={t("navigation.settingsAria")}
           label={t("navigation.settings")}
           iconOnly={iconOnly}
-          icon={<GearIcon size={15} aria-hidden />}
+          icon={<GearIcon aria-hidden />}
           onClick={dismissSidebar}
         />
       </Sidebar>

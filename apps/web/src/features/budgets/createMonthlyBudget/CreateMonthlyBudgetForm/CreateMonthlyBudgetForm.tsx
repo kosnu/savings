@@ -1,5 +1,5 @@
+import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
 import { useForm } from "@tanstack/react-form"
-import { TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -73,7 +73,7 @@ export function CreateMonthlyBudgetForm({
         {submitErrorMessage ? (
           <Callout.Root aria-live="polite" role="alert" color="red" variant="surface" size="1">
             <Callout.Icon>
-              <ExclamationTriangleIcon size={15} />
+              <ExclamationTriangleIcon />
             </Callout.Icon>
             <Callout.Text>{translateMessage(t, submitErrorMessage)}</Callout.Text>
           </Callout.Root>

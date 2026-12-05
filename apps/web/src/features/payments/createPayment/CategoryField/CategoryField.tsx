@@ -38,6 +38,7 @@ export const CategoryField = memo(function CategoryField({
         items={categories}
         size={{ initial: "3", sm: "2" }}
         width="100%"
+        position="popper"
         id={id}
         value={value}
         onChange={onChange}

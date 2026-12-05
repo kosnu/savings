@@ -1,5 +1,5 @@
+import { PlusIcon } from "@radix-ui/react-icons"
 import { useQuery } from "@tanstack/react-query"
-import { Plus as PlusIcon } from "lucide-react"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -53,7 +53,7 @@ function PaymentsPageContent({
                   bookId={book.id}
                   trigger={
                     <Button variant="solid">
-                      <PlusIcon size={15} aria-hidden />
+                      <PlusIcon aria-hidden />
                       {t("payments.create.trigger")}
                     </Button>
                   }

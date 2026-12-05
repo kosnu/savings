@@ -1,12 +1,12 @@
+import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
 import { useForm } from "@tanstack/react-form"
-import { TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
 import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import * as z from "zod"
 
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
-import { TextField } from "../../../../components/inputs/FormControls"
+import { TextField } from "../../../../components/inputs/TextField"
 import { Flex } from "../../../../components/layout/Layout"
 import { Callout } from "../../../../components/misc/Surface"
 import { displayNameSchema } from "../../../../domain/displayName"
@@ -73,7 +73,7 @@ export function AccountInformationForm({
                   size="1"
                 >
                   <Callout.Icon>
-                    <ExclamationTriangleIcon size={15} />
+                    <ExclamationTriangleIcon />
                   </Callout.Icon>
                   <Callout.Text>{submitErrorMessage}</Callout.Text>
                 </Callout.Root>
@@ -89,7 +89,7 @@ export function AccountInformationForm({
                       <FieldLabel htmlFor={nameInputId} required>
                         {t("profile.displayName")}
                       </FieldLabel>
-                      <TextField.Root
+                      <TextField
                         disabled={isSaving}
                         id={nameInputId}
                         name="name"

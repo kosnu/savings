@@ -1,5 +1,5 @@
+import { HamburgerMenuIcon } from "@radix-ui/react-icons"
 import { Link } from "@tanstack/react-router"
-import { Menu as HamburgerMenuIcon } from "lucide-react"
 import type { ReactNode, Ref } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -64,7 +64,7 @@ export function Header({
                 <path d="M9 3v18" />
               </svg>
             ) : (
-              <HamburgerMenuIcon size={15} {...iconSize} />
+              <HamburgerMenuIcon {...iconSize} />
             )}
           </IconButton>
           {!desktopMenu && (

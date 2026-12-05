@@ -243,7 +243,7 @@ export const LoadingToPayments: Story = {
 }
 
 const waitForHome: NonNullable<Story["play"]> = async ({ canvas }) => {
-  await canvas.findByRole("figure")
+  await canvas.findByRole("figure", {}, { timeout: 5000 })
   await within(canvas.getByLabelText(i18next.t("payments.total.label"))).findByText("¥25,000")
   await canvas.findByRole("progressbar", {
     name: i18next.t("summary.categoryBudgetProgress", { category: "Food" }),

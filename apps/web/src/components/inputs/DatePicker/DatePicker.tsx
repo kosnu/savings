@@ -1,7 +1,7 @@
 import { DayPicker } from "@daypicker/react"
+import { CalendarIcon } from "@radix-ui/react-icons"
 import { isSameDay } from "date-fns"
 import { enUS, ja } from "date-fns/locale"
-import { Calendar as CalendarIcon } from "lucide-react"
 import { type ComponentProps, type KeyboardEvent, useCallback, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -14,7 +14,7 @@ import {
 import { getDateFormat, toAppLanguage } from "../../../i18n"
 import { formatDateToLocaleString } from "../../../utils/formatter/formatDateToLocaleString"
 import { Popover } from "../../overlay/Popover"
-import { TextField } from "../FormControls"
+import { TextField } from "../TextField"
 
 import "@daypicker/react/style.css"
 
@@ -30,9 +30,9 @@ type DatePickerProps = {
   name?: string
   onEscapeKeyDown?: () => void
   required?: boolean
-  size?: ComponentProps<typeof TextField.Root>["size"]
+  size?: ComponentProps<typeof TextField>["size"]
 } & ModeSingleProps &
-  Pick<ComponentProps<typeof TextField.Root>, "aria-invalid" | "aria-describedby" | "onBlur">
+  Pick<ComponentProps<typeof TextField>, "aria-invalid" | "aria-describedby" | "onBlur">
 
 export function DatePicker(props: DatePickerProps) {
   const { i18n, t } = useTranslation()
@@ -135,10 +135,18 @@ export function DatePicker(props: DatePickerProps) {
       >
         <Popover.Trigger
           nativeButton={false}
-          render={
-            <div>
-              <TextField.Root
+          disabled={disabled}
+          render={({ tabIndex: _tabIndex, role: _role, ...triggerProps }) => (
+            <div
+              {...triggerProps}
+              aria-controls={undefined}
+              aria-expanded={undefined}
+              aria-haspopup={undefined}
+            >
+              <TextField
                 ref={inputRef}
+                aria-haspopup="dialog"
+                aria-controls={triggerProps["aria-controls"]}
                 aria-invalid={ariaInvalid}
                 aria-describedby={ariaDescribedBy}
                 autoFocus={autoFocus}
@@ -153,13 +161,10 @@ export function DatePicker(props: DatePickerProps) {
                 onChange={handleInputChange}
                 onBlur={onBlur}
                 onKeyDown={handleInputKeyDown}
-              >
-                <TextField.Slot>
-                  <CalendarIcon width="18" height="18" />
-                </TextField.Slot>
-              </TextField.Root>
+                leadingIcon={<CalendarIcon width="18" height="18" />}
+              />
             </div>
-          }
+          )}
         />
         <Popover.Content initialFocus={false}>
           <DayPicker

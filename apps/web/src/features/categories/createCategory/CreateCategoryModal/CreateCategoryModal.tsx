@@ -1,4 +1,4 @@
-import { Plus as PlusIcon } from "lucide-react"
+import { PlusIcon } from "@radix-ui/react-icons"
 import { useCallback, type ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -32,7 +32,7 @@ export function CreateCategoryModal({ currentPinnedCount = 0, trigger }: CreateC
       trigger={
         trigger ?? (
           <Button size="2" variant="soft">
-            <PlusIcon size={15} aria-hidden />
+            <PlusIcon aria-hidden />
             {t("categories.create")}
           </Button>
         )

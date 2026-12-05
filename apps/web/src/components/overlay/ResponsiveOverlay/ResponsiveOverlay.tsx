@@ -1,4 +1,4 @@
-import { X as Cross1Icon } from "lucide-react"
+import { Cross1Icon } from "@radix-ui/react-icons"
 import type { CSSProperties, ReactElement, ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -82,7 +82,7 @@ export function ResponsiveOverlay({
                   size="2"
                   variant="ghost"
                 >
-                  <Cross1Icon size={15} />
+                  <Cross1Icon />
                 </IconButton>
               }
             />

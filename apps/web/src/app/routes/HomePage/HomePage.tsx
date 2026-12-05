@@ -1,5 +1,5 @@
+import { PlusIcon } from "@radix-ui/react-icons"
 import { QueryErrorResetBoundary } from "@tanstack/react-query"
-import { Plus as PlusIcon } from "lucide-react"
 import { Suspense, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
@@ -73,7 +73,7 @@ function HomePageContent({ authUserId, cacheScope }: { authUserId: string; cache
           bookId={book.id}
           trigger={
             <Button variant="soft">
-              <PlusIcon size={15} aria-hidden />
+              <PlusIcon aria-hidden />
               {t("payments.create.trigger")}
             </Button>
           }
@@ -107,7 +107,7 @@ function HomePageLoading() {
       headerAction={
         <Skeleton>
           <Button variant="soft" disabled aria-hidden tabIndex={-1}>
-            <PlusIcon size={15} aria-hidden />
+            <PlusIcon aria-hidden />
             {t("payments.create.trigger")}
           </Button>
         </Skeleton>

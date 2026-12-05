@@ -1,4 +1,4 @@
-import { TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
+import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -40,7 +40,7 @@ export function ProfileLoadError({ onRetry }: ProfileLoadErrorProps) {
     <Flex direction="column" gap="3" align="start">
       <Callout.Root role="alert" color="red" variant="surface" size="1">
         <Callout.Icon>
-          <ExclamationTriangleIcon size={15} />
+          <ExclamationTriangleIcon />
         </Callout.Icon>
         <Callout.Text>{t("account.loadError")}</Callout.Text>
       </Callout.Root>

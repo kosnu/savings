@@ -6,7 +6,7 @@ import styles from "./Dialog.module.css"
 function Content({
   children,
   className,
-  maxWidth,
+  maxWidth = "600px",
   style,
   ...props
 }: Omit<ComponentProps<typeof Primitive.Popup>, "style" | "className"> & {
@@ -49,15 +49,17 @@ function Description({
   mb?: string
   className?: string
 }) {
+  const descriptionStyle: CSSProperties = {
+    fontSize: `var(--font-size-${size})`,
+    lineHeight: `var(--line-height-${size})`,
+    marginBottom: mb ? `var(--space-${mb})` : undefined,
+    ...style,
+  }
   return (
     <Primitive.Description
       {...props}
       className={[styles.description, className].filter(Boolean).join(" ")}
-      style={{
-        fontSize: `var(--font-size-${size})`,
-        marginBottom: mb ? `var(--space-${mb})` : undefined,
-        ...style,
-      }}
+      style={descriptionStyle}
     />
   )
 }

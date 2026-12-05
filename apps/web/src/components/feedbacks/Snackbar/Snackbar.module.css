@@ -16,7 +16,9 @@
 }
 
 .toast-root {
-  background-color: var(--gray-2);
+  --notification-background: var(--gray-a3);
+  --notification-text: var(--gray-a11);
+  background-color: var(--notification-background);
   border-radius: var(--radius-4);
   box-shadow:
     hsl(206 22% 7% / 35%) 0px 10px 38px -10px,
@@ -60,7 +62,7 @@
 .toast-description {
   grid-area: description;
   margin: 0;
-  color: var(--accent-a11);
+  color: var(--notification-text);
   line-height: var(--line-height, var(--default-line-height));
 }
 
@@ -69,11 +71,14 @@
 }
 
 .toast-root[data-accent-color="green"] {
-  background-color: color-mix(in srgb, var(--green-a3), var(--color-panel-solid));
+  --notification-background: var(--green-a3);
+  --notification-text: var(--green-a11);
 }
 .toast-root[data-accent-color="red"] {
-  background-color: color-mix(in srgb, var(--red-a3), var(--color-panel-solid));
+  --notification-background: var(--red-a3);
+  --notification-text: var(--red-a11);
 }
 .toast-root[data-accent-color="yellow"] {
-  background-color: color-mix(in srgb, var(--yellow-a3), var(--color-panel-solid));
+  --notification-background: var(--yellow-a3);
+  --notification-text: var(--yellow-a11);
 }

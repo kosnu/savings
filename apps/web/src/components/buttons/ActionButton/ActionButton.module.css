@@ -3,17 +3,27 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: var(--button-gap);
+  flex-shrink: 0;
+  vertical-align: top;
   height: var(--button-height);
-  padding-inline: var(--space-3);
+  padding-inline: var(--button-padding);
   border: 0;
-  border-radius: var(--radius-2);
-  font: 500 var(--button-font-size)/1 var(--default-font-family);
+  border-radius: var(--button-radius);
+  font: 500 var(--button-font-size) / var(--button-line-height) var(--default-font-family);
+  letter-spacing: var(--button-spacing);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  user-select: none;
   color: var(--button-ink);
   background: transparent;
+}
+.button:where([data-variant="ghost"]) {
+  height: fit-content;
+  padding: var(--space-1) var(--space-2);
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
+  gap: var(--space-1);
 }
 .button[data-variant="solid"] {
   background: var(--button-solid);
@@ -40,30 +50,66 @@
   opacity: 0.55;
   cursor: default;
 }
-.icon {
+.icon:not([data-variant="ghost"]) {
   width: var(--button-height);
   padding: 0;
 }
+.icon:where([data-variant="ghost"]) {
+  padding: var(--icon-padding);
+  margin: calc(-1 * var(--icon-padding));
+  line-height: 1;
+}
 .spinner {
   display: inline-block;
-  width: 1em;
-  height: 1em;
-  border: 2px solid currentColor;
-  border-inline-end-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
+  position: relative;
+  width: var(--space-4);
+  height: var(--space-4);
+  opacity: 0.65;
 }
-@keyframes spin {
+.spinnerLeaf {
+  position: absolute;
+  inset: 0 auto 0 43.75%;
+  width: 12.5%;
+  animation: spinner-fade 800ms linear infinite;
+}
+.spinnerLeaf::before {
+  content: "";
+  display: block;
+  height: 30%;
+  border-radius: var(--radius-1);
+  background: currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinnerLeaf {
+    animation: none;
+    opacity: var(--spinner-rest-opacity);
+  }
+}
+@keyframes spinner-fade {
+  from {
+    opacity: 1;
+  }
   to {
-    rotate: 360deg;
+    opacity: 0.25;
   }
 }
 @media (width >= 768px) {
-  .button {
+  .button:not([data-variant="ghost"]) {
     height: var(--button-height-sm, var(--button-height));
     font-size: var(--button-font-size-sm, var(--button-font-size));
+    line-height: var(--button-line-height-sm, var(--button-line-height));
+    letter-spacing: var(--button-spacing-sm, var(--button-spacing));
+    border-radius: var(--button-radius-sm, var(--button-radius));
+    gap: var(--button-gap-sm, var(--button-gap));
+    padding-inline: var(--button-padding-sm, var(--button-padding));
   }
-  .icon {
+  .icon:not([data-variant="ghost"]) {
     width: var(--button-height-sm, var(--button-height));
+    padding: 0;
   }
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--button-focus);
+  outline-offset: -1px;
 }

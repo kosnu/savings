@@ -4,10 +4,10 @@
   text-align: inherit;
   color: inherit;
   box-sizing: border-box;
-  border-radius: var(--radius-4);
+  border-radius: var(--card-radius);
   padding: var(--card-padding);
   background: var(--color-panel-solid);
-  box-shadow: inset 0 0 0 1px var(--gray-a5);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gray-a5), var(--gray-5) 25%);
 }
 .card[data-variant="ghost"] {
   background: transparent;
@@ -17,9 +17,19 @@
   display: inline-flex;
   align-items: center;
   border-radius: var(--radius-2);
-  padding-inline: calc(var(--space-1) * 1.5);
+  padding: var(--space-1) var(--space-2);
+  line-height: var(--line-height-1);
+  height: fit-content;
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
+}
+.badge[data-size="3"] {
+  padding-inline: calc(var(--space-2) * 1.25);
+  line-height: var(--line-height-2);
+}
+.badge[data-size="1"] {
+  padding: calc(var(--space-1) / 2) calc(var(--space-1) * 1.5);
+  border-radius: var(--radius-1);
 }
 .separator {
   display: block;
@@ -36,11 +46,30 @@
   height: var(--space-4);
 }
 .skeleton {
-  display: inline-block;
-  border-radius: var(--radius-2);
-  background: var(--gray-a4);
-  min-height: 1em;
-  color: transparent;
+  border-radius: var(--radius-1) !important;
+  background-color: var(--gray-a4);
+  animation: skeleton-pulse 1s infinite alternate-reverse !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  pointer-events: none !important;
+  color: transparent !important;
+}
+.skeleton:empty {
+  display: block;
+  height: var(--space-3);
+}
+.skeleton[data-inline-placeholder]:not(:empty) {
+  line-height: 0;
+  font-family: Arial, sans-serif;
+}
+@keyframes skeleton-pulse {
+  from {
+    background: var(--gray-a3);
+  }
+  to {
+    background: var(--gray-a4);
+  }
 }
 .skeleton > * {
   visibility: hidden;

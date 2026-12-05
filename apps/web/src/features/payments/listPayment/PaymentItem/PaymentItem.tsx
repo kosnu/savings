@@ -1,4 +1,4 @@
-import { ChevronRight as ChevronRightIcon } from "lucide-react"
+import { ChevronRightIcon } from "@radix-ui/react-icons"
 import type { MouseEvent } from "react"
 import { useTranslation } from "react-i18next"
 

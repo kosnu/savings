@@ -1,5 +1,5 @@
 import { Accordion as Primitive } from "@base-ui/react/accordion"
-import { ChevronDown } from "lucide-react"
+import { ChevronDownIcon as ChevronDown } from "@radix-ui/react-icons"
 import type { ComponentProps } from "react"
 
 import styles from "./Accordion.module.css"
@@ -40,7 +40,7 @@ function AccordionTrigger({
         {...props}
       >
         {children}
-        <ChevronDown className={styles.accordionChevron} size={16} />
+        <ChevronDown className={styles.accordionChevron} />
       </Primitive.Trigger>
     </Primitive.Header>
   )

@@ -1,6 +1,6 @@
+import { Cross1Icon, ExclamationTriangleIcon } from "@radix-ui/react-icons"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { X as Cross1Icon, TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -105,7 +105,7 @@ export function Sidebar({ children, id, open, permanent = false, onClose }: Side
               variant="ghost"
               onClick={onClose}
             >
-              <Cross1Icon size={15} />
+              <Cross1Icon />
             </IconButton>
           )}
         </Flex>
@@ -125,7 +125,7 @@ export function Sidebar({ children, id, open, permanent = false, onClose }: Side
               size="1"
             >
               <Callout.Icon>
-                <ExclamationTriangleIcon size={15} />
+                <ExclamationTriangleIcon />
               </Callout.Icon>
               <Callout.Text>{t("auth.logoutFailed")}</Callout.Text>
             </Callout.Root>

@@ -17,6 +17,7 @@ interface CategorySelectProps {
   items?: Category[]
   onChange?: (category: string) => void
   open?: boolean
+  position?: ComponentProps<typeof Select.Content>["position"]
   onOpenChange?: SelectOpenChange
 }
 
@@ -33,6 +34,7 @@ export function CategorySelect({
   items,
   onChange,
   open,
+  position,
   onOpenChange,
 }: CategorySelectProps) {
   const { t } = useTranslation()
@@ -71,7 +73,7 @@ export function CategorySelect({
         placeholder={t("payments.category.pick")}
         style={{ width }}
       />
-      <Select.Content>
+      <Select.Content position={position}>
         <NoneCategoryOption />
         {children}
       </Select.Content>

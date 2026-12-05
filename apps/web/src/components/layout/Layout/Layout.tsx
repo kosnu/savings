@@ -1,5 +1,5 @@
 import { useRender } from "@base-ui/react/use-render"
-import { isValidElement, type ComponentPropsWithRef, type ReactNode } from "react"
+import { cloneElement, isValidElement, type ComponentPropsWithRef, type ReactNode } from "react"
 
 import styles from "./Layout.module.css"
 
@@ -114,17 +114,30 @@ export function Flex(props: LayoutProps) {
 export function Grid(props: LayoutProps) {
   return <Layout display="grid" {...props} />
 }
-export function Container({ size = "3", style, ...props }: LayoutProps & { size?: string }) {
+export function Container({
+  size = "3",
+  asChild,
+  children,
+  ...props
+}: LayoutProps & { size?: string }) {
+  const child = asChild && isValidElement<{ children?: ReactNode }>(children) ? children : null
+  const inner = (
+    <div style={{ width: "100%", maxWidth: `var(--container-${size})` }}>
+      {child ? child.props.children : children}
+    </div>
+  )
   return (
     <Layout
+      display="flex"
+      direction="column"
+      align="center"
+      flexGrow="1"
+      flexShrink="0"
       {...props}
-      style={{
-        maxWidth: `var(--container-${size})`,
-        marginInline: "auto",
-        width: "100%",
-        ...style,
-      }}
-    />
+      asChild={Boolean(child)}
+    >
+      {child ? cloneElement(child, undefined, inner) : inner}
+    </Layout>
   )
 }
 
