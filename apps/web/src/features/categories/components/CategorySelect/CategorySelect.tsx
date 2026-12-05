@@ -15,6 +15,8 @@ interface CategorySelectProps {
   value?: string
   children?: ReactNode
   onChange?: (category: string) => void
+  open?: boolean
+  position?: ComponentProps<typeof Select.Content>["position"]
   onOpenChange?: (open: boolean) => void
 }
 
@@ -29,6 +31,8 @@ export function CategorySelect({
   value,
   children,
   onChange,
+  open,
+  position,
   onOpenChange,
 }: CategorySelectProps) {
   const { t } = useTranslation()
@@ -52,6 +56,7 @@ export function CategorySelect({
       name="category"
       size={size}
       value={selectValue}
+      open={open}
       onOpenChange={onOpenChange}
       onValueChange={handleChange}
     >
@@ -62,7 +67,7 @@ export function CategorySelect({
         placeholder={t("payments.category.pick")}
         style={{ width }}
       />
-      <Select.Content>
+      <Select.Content position={position}>
         <NoneCategoryOption />
         {children}
       </Select.Content>

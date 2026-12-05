@@ -160,3 +160,72 @@ export const MobileActionSizes: Story = {
   ...actionSizes(MobileForm),
   tags: ["!visual-test", "browser-test", "dimension-test"],
 }
+
+export const CategorySelectionDuringViewportResize: Story = {
+  ...MobileForm,
+  tags: ["!visual-test", "browser-test"],
+  play: async (context) => {
+    await MobileForm.play?.(context)
+    const body = within(context.canvasElement.ownerDocument.body)
+    const dialog = within(await body.findByRole("dialog", { name: "Create payment" }))
+    const category = await dialog.findByRole("combobox", { name: "Category" })
+    const amount = dialog.getByRole("textbox", { name: "Amount*" })
+    await expect(amount).toHaveFocus()
+    const viewport = window.visualViewport
+    if (!viewport) throw new Error("Visual Viewport がありません")
+    const originalHeight = viewport.height
+    const heightDescriptor = Object.getOwnPropertyDescriptor(viewport, "height")
+    // レイアウト寸法を保ち、一覧全体がカテゴリ欄の下に収まらない表示領域を再現する。
+    let visibleHeight = category.getBoundingClientRect().bottom + 60
+    Object.defineProperty(viewport, "height", { configurable: true, get: () => visibleHeight })
+    try {
+      await userEvent.pointer([{ keys: "[TouchA>]", target: category }, { keys: "[/TouchA]" }])
+      await expect(category).toHaveAttribute("aria-expanded", "false")
+      await expect(body.queryByRole("listbox")).not.toBeInTheDocument()
+
+      visibleHeight = originalHeight
+      viewport.dispatchEvent(new Event("resize"))
+      await expect(category).toHaveAttribute("aria-expanded", "false")
+      window.dispatchEvent(new Event("resize"))
+
+      const listbox = await body.findByRole("listbox")
+      await body.findByRole("option", { name: "Entertainment" })
+      const option = await body.findByRole("option", { name: "Food" })
+      await waitFor(() => {
+        expect(category).toHaveAttribute("aria-expanded", "true")
+        expect(listbox).toHaveAttribute("data-side", "bottom")
+        expect(listbox.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+          category.getBoundingClientRect().bottom,
+        )
+        const { x, y, width, height } = option.getBoundingClientRect()
+        expect(option.contains(document.elementFromPoint(x + width / 2, y + height / 2))).toBe(true)
+      })
+      await userEvent.pointer([{ keys: "[TouchA>]", target: option }, { keys: "[/TouchA]" }])
+      await expect(category).toHaveTextContent("Food")
+      await waitFor(async () => expect(category).toHaveFocus())
+
+      for (const control of [amount, category]) {
+        await userEvent.keyboard("{Enter}")
+        await body.findByRole("listbox")
+        // 一覧の表示中は背後の入力欄を直接操作できないため、実際にクリックが届く要素を使う。
+        const { x, y, width, height } = control.getBoundingClientRect()
+        const target = document.elementFromPoint(x + width / 2, y + height / 2)
+        if (!target) throw new Error("クリック位置に要素がありません")
+        await userEvent.click(target)
+        await waitFor(async () => expect(category).toHaveFocus())
+        await expect(body.queryByRole("listbox")).not.toBeInTheDocument()
+        await expect(category).toHaveTextContent("Food")
+      }
+
+      await userEvent.keyboard("{Enter}")
+      await body.findByRole("listbox")
+      await userEvent.keyboard("{Escape}")
+      await waitFor(async () => expect(category).toHaveFocus())
+      await expect(body.queryByRole("listbox")).not.toBeInTheDocument()
+      await expect(category).toHaveTextContent("Food")
+    } finally {
+      if (heightDescriptor) Object.defineProperty(viewport, "height", heightDescriptor)
+      else Reflect.deleteProperty(viewport, "height")
+    }
+  },
+}
