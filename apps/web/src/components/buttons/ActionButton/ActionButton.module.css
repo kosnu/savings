@@ -50,6 +50,21 @@
   opacity: 0.55;
   cursor: default;
 }
+.loading {
+  position: relative;
+}
+.loadingLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  opacity: 0;
+}
+.loadingIndicator {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
 .icon:not([data-variant="ghost"]) {
   width: var(--button-height);
   padding: 0;

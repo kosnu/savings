@@ -104,7 +104,7 @@ export const Default: Story = {
     const recent = await canvas.findByLabelText(
       t("payments.recent", { targetDate: new Date(2025, 5, 1) }),
     )
-    const category = canvas.getByRole("progressbar", {
+    const category = await canvas.findByRole("progressbar", {
       name: t("summary.categoryBudgetProgress", { category: "Food" }),
     })
     expect(total.compareDocumentPosition(graph) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

@@ -1,5 +1,11 @@
 import { Button as Primitive } from "@base-ui/react/button"
-import { isValidElement, type ComponentProps, type CSSProperties } from "react"
+import {
+  cloneElement,
+  isValidElement,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from "react"
 
 import type { Responsive } from "../../layout/Layout"
 
@@ -34,7 +40,19 @@ export function Button({
   style,
   ...props
 }: ButtonProps) {
-  const render = asChild && isValidElement(children) ? children : undefined
+  const render =
+    asChild && isValidElement<{ children?: ReactNode }>(children) ? children : undefined
+  const label = render ? render.props.children : children
+  const content = loading ? (
+    <>
+      <span className={styles.loadingLabel}>{label}</span>
+      <span className={styles.loadingIndicator}>
+        <Spinner />
+      </span>
+    </>
+  ) : (
+    label
+  )
   const initial = typeof size === "string" ? size : (size.initial ?? "2")
   const sm = typeof size === "object" ? size.sm : undefined
   const padding = (value: string) => `var(--space-${Number(value) + 1})`
@@ -74,18 +92,18 @@ export function Button({
   }
   return (
     <Primitive
-      render={render}
+      render={render && loading ? cloneElement(render, undefined, content) : render}
       nativeButton={!render}
       disabled={Boolean(disabled) || Boolean(loading)}
       aria-busy={loading}
       role={render ? "link" : undefined}
       data-accent-color={color}
       data-variant={variant}
-      className={[styles.button, className].filter(Boolean).join(" ")}
+      className={[styles.button, loading && styles.loading, className].filter(Boolean).join(" ")}
       {...props}
       style={css}
     >
-      {render ? undefined : children}
+      {render ? undefined : content}
     </Primitive>
   )
 }

@@ -13,7 +13,7 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = { args: { children: "Save" } }
 export const Disabled: Story = { args: { children: "Save", disabled: true } }
-export const Loading: Story = { args: { children: "Saving…", loading: true } }
+export const Loading: Story = { args: { children: "Save", loading: true } }
 export const IconOnly: Story = {
   render: () => <IconButton aria-label="Add">+</IconButton>,
 }
