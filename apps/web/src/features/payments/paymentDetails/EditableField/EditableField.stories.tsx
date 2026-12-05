@@ -1,7 +1,9 @@
-import { Flex, Text, TextField } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 
+import { TextField } from "../../../../components/inputs/FormControls"
+import { Flex } from "../../../../components/layout/Layout"
+import { Text } from "../../../../components/misc/Typography"
 import { EditableField } from "./EditableField"
 
 const meta = {

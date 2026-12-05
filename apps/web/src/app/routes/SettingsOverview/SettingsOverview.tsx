@@ -1,6 +1,9 @@
-import { Flex, Separator, Text } from "@radix-ui/themes"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
+
+import { Flex } from "../../../components/layout/Layout"
+import { Separator } from "../../../components/misc/Surface"
+import { Text } from "../../../components/misc/Typography"
 
 import styles from "./SettingsOverview.module.css"
 

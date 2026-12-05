@@ -1,6 +1,10 @@
-import { Box, Button, Container, Flex, Grid, Heading, Section, Separator } from "@radix-ui/themes"
 import { Link, Outlet } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
+
+import { Button } from "../../../components/buttons/ActionButton"
+import { Box, Container, Flex, Grid, Section } from "../../../components/layout/Layout"
+import { Separator } from "../../../components/misc/Surface"
+import { Heading } from "../../../components/misc/Typography"
 
 import styles from "./SettingsPage.module.css"
 

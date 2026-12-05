@@ -1,8 +1,11 @@
-import { ChevronRightIcon } from "@radix-ui/react-icons"
-import { Badge, Button, Card, Flex, Text } from "@radix-ui/themes"
+import { ChevronRight as ChevronRightIcon } from "lucide-react"
 import type { MouseEvent } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../../components/buttons/ActionButton"
+import { Flex } from "../../../../components/layout/Layout"
+import { Badge, Card } from "../../../../components/misc/Surface"
+import { Text } from "../../../../components/misc/Typography"
 import { getDateFormat } from "../../../../i18n"
 import type { Payment, PaymentCategory } from "../../../../types/payment"
 import { formatDateToLocaleString } from "../../../../utils/formatter/formatDateToLocaleString"

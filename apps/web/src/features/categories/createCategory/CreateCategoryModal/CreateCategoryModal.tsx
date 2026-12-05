@@ -1,8 +1,8 @@
-import { PlusIcon } from "@radix-ui/react-icons"
-import { Button } from "@radix-ui/themes"
+import { Plus as PlusIcon } from "lucide-react"
 import { useCallback, type ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../../components/buttons/ActionButton"
 import { ResponsiveOverlay } from "../../../../components/overlay/ResponsiveOverlay"
 import { useDialog } from "../../../../utils/useDialog"
 import { CreateCategoryForm } from "../CreateCategoryForm"
@@ -32,7 +32,7 @@ export function CreateCategoryModal({ currentPinnedCount = 0, trigger }: CreateC
       trigger={
         trigger ?? (
           <Button size="2" variant="soft">
-            <PlusIcon aria-hidden />
+            <PlusIcon size={15} aria-hidden />
             {t("categories.create")}
           </Button>
         )

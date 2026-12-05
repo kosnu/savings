@@ -1,24 +1,27 @@
-import * as AccordionPrimitive from "@radix-ui/react-accordion"
-import { ChevronDownIcon } from "@radix-ui/react-icons"
-import { Reset } from "@radix-ui/themes"
-import type * as React from "react"
+import { Accordion as Primitive } from "@base-ui/react/accordion"
+import { ChevronDown } from "lucide-react"
+import type { ComponentProps } from "react"
 
 import styles from "./Accordion.module.css"
 
-function Accordion({ ...props }: React.ComponentProps<typeof AccordionPrimitive.Root>) {
+function Accordion({ className, ...props }: Primitive.Root.Props & { className?: string }) {
   return (
-    <AccordionPrimitive.Root data-slot="accordion" className={styles.accordionRoot} {...props} />
+    <Primitive.Root
+      data-slot="accordion"
+      className={[styles.accordionRoot, className].filter(Boolean).join(" ")}
+      {...props}
+    />
   )
 }
 
 function AccordionItem({
   className,
   ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Item>) {
+}: ComponentProps<typeof Primitive.Item> & { className?: string }) {
   return (
-    <AccordionPrimitive.Item
+    <Primitive.Item
       data-slot="accordion-item"
-      className={`${styles.accordionItem} ${className}`}
+      className={[styles.accordionItem, className].filter(Boolean).join(" ")}
       {...props}
     />
   )
@@ -28,22 +31,18 @@ function AccordionTrigger({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Trigger>) {
+}: ComponentProps<typeof Primitive.Trigger> & { className?: string }) {
   return (
-    <Reset>
-      <AccordionPrimitive.Header className={styles.accordionHeader}>
-        <Reset>
-          <AccordionPrimitive.Trigger
-            data-slot="accordion-trigger"
-            className={`${styles.accordionTrigger} ${className}`}
-            {...props}
-          >
-            {children}
-            <ChevronDownIcon className={styles.accordionChevron} />
-          </AccordionPrimitive.Trigger>
-        </Reset>
-      </AccordionPrimitive.Header>
-    </Reset>
+    <Primitive.Header className={styles.accordionHeader}>
+      <Primitive.Trigger
+        data-slot="accordion-trigger"
+        className={[styles.accordionTrigger, className].filter(Boolean).join(" ")}
+        {...props}
+      >
+        {children}
+        <ChevronDown className={styles.accordionChevron} size={16} />
+      </Primitive.Trigger>
+    </Primitive.Header>
   )
 }
 
@@ -51,15 +50,15 @@ function AccordionContent({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Content>) {
+}: ComponentProps<typeof Primitive.Panel> & { className?: string }) {
   return (
-    <AccordionPrimitive.Content
+    <Primitive.Panel
       data-slot="accordion-content"
-      className={`${styles.accordionContent} ${className}`}
+      className={[styles.accordionContent, className].filter(Boolean).join(" ")}
       {...props}
     >
       <div className={styles.accordionContentText}>{children}</div>
-    </AccordionPrimitive.Content>
+    </Primitive.Panel>
   )
 }
 

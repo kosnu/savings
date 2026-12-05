@@ -31,14 +31,14 @@ test("テーマを3種類から選択して保存でき、システム選択は�
     ["System", "system"],
   ]) {
     await user.click(select)
-    expect(screen.getAllByRole("option")).toHaveLength(3)
-    await user.click(screen.getByRole("option", { name: label }))
+    expect(await screen.findAllByRole("option")).toHaveLength(3)
+    await user.click(await screen.findByRole("option", { name: label }))
 
     expect(select).toHaveTextContent(label)
     expect(localStorage.getItem("theme")).toBe(value)
-    const radixTheme = container.querySelector(".radix-themes")
-    expect(radixTheme).toBeInTheDocument()
-    expect(radixTheme).toHaveClass(value === "dark" ? "dark" : "light")
+    const themeElement = container.querySelector(".burneto-theme")
+    expect(themeElement).toBeInTheDocument()
+    expect(themeElement).toHaveClass(value === "dark" ? "dark" : "light")
   }
 
   unmount()
@@ -53,9 +53,9 @@ test("日本語でもシステム・ライト・ダークを選択できる", as
   expect(select).toHaveTextContent("システム")
   await user.click(select)
 
-  expect(screen.getByRole("option", { name: "システム" })).toBeInTheDocument()
-  expect(screen.getByRole("option", { name: "ライト" })).toBeInTheDocument()
-  await user.click(screen.getByRole("option", { name: "ダーク" }))
+  expect(await screen.findByRole("option", { name: "システム" })).toBeInTheDocument()
+  expect(await screen.findByRole("option", { name: "ライト" })).toBeInTheDocument()
+  await user.click(await screen.findByRole("option", { name: "ダーク" }))
   expect(select).toHaveTextContent("ダーク")
   expect(localStorage.getItem("theme")).toBe("dark")
 })
@@ -70,9 +70,9 @@ test("システム配色の変更で表示色だけが変わり、選択欄は�
   })
   vi.spyOn(window, "matchMedia").mockReturnValue(mediaQuery)
   const { container } = render(<Default />)
-  const radixTheme = container.querySelector(".radix-themes")
-  expect(radixTheme).toBeInTheDocument()
-  expect(radixTheme).toHaveClass("dark")
+  const themeElement = container.querySelector(".burneto-theme")
+  expect(themeElement).toBeInTheDocument()
+  expect(themeElement).toHaveClass("dark")
   expect(document.documentElement).toHaveClass("dark")
 
   act(() => {
@@ -80,7 +80,7 @@ test("システム配色の変更で表示色だけが変わり、選択欄は�
     mediaQuery.dispatchEvent(new Event("change"))
   })
 
-  expect(radixTheme).toHaveClass("light")
+  expect(themeElement).toHaveClass("light")
   expect(document.documentElement).not.toHaveClass("dark")
   expect(screen.getByRole("combobox", { name: "Theme" })).toHaveTextContent("System")
   expect(localStorage.getItem("theme")).toBe("system")

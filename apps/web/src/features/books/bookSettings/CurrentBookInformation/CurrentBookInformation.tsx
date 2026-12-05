@@ -1,8 +1,10 @@
-import { Badge, Flex, Heading, Skeleton, Text } from "@radix-ui/themes"
 import { Suspense } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import { Flex } from "../../../../components/layout/Layout"
+import { Badge, Skeleton } from "../../../../components/misc/Surface"
+import { Heading, Text } from "../../../../components/misc/Typography"
 import { useSupabaseSession } from "../../../../providers/supabase/useSupabaseSession"
 import type { SelectedBook } from "../../fetchSelectedBook"
 import { useSelectedBook } from "../../useSelectedBook"

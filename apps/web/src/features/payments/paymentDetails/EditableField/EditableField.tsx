@@ -1,8 +1,9 @@
-import { Pencil1Icon } from "@radix-ui/react-icons"
-import { Box, Button, Flex } from "@radix-ui/themes"
+import { Pencil as Pencil1Icon } from "lucide-react"
 import type { ReactNode } from "react"
 
+import { Button } from "../../../../components/buttons/ActionButton"
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
+import { Box, Flex } from "../../../../components/layout/Layout"
 
 interface EditableFieldProps {
   label: ReactNode
@@ -68,7 +69,7 @@ export function EditableField({
               {view}
             </Flex>
             <Box asChild flexShrink="0">
-              <Pencil1Icon aria-hidden color="gray" />
+              <Pencil1Icon size={15} aria-hidden color="gray" />
             </Box>
           </Button>
         </Flex>

@@ -1,5 +1,6 @@
-import { TextField } from "@radix-ui/themes"
 import type { ChangeEvent, ComponentProps } from "react"
+
+import { TextField } from "../FormControls"
 
 type AmountInputProps = Omit<
   ComponentProps<typeof TextField.Root>,

@@ -1,6 +1,5 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
-import { Callout, Flex, Text } from "@radix-ui/themes"
 import { useForm } from "@tanstack/react-form"
+import { TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
 import { useCallback, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import * as z from "zod"
@@ -9,6 +8,9 @@ import { CancelButton } from "../../../../components/buttons/CancelButton"
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
 import { AmountInput } from "../../../../components/inputs/AmountInput"
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
+import { Flex } from "../../../../components/layout/Layout"
+import { Callout } from "../../../../components/misc/Surface"
+import { Text } from "../../../../components/misc/Typography"
 import { amountFieldSchema, toAmountFormValue } from "../../../../domain/amount"
 import { translateMessage } from "../../../../i18n/translateMessage"
 import { getErrorMessages } from "../../../../utils/getErrorMessages"
@@ -90,7 +92,7 @@ export function UpdateMonthlyBudgetForm({
         {submitErrorMessage ? (
           <Callout.Root aria-live="polite" role="alert" color="red" variant="surface" size="1">
             <Callout.Icon>
-              <ExclamationTriangleIcon />
+              <ExclamationTriangleIcon size={15} />
             </Callout.Icon>
             <Callout.Text>{translateMessage(t, submitErrorMessage)}</Callout.Text>
           </Callout.Root>

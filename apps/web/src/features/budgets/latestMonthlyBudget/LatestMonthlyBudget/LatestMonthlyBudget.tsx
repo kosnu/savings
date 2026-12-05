@@ -1,9 +1,12 @@
-import { Pencil1Icon, PlusIcon, TrashIcon } from "@radix-ui/react-icons"
-import { Button, Flex, Heading, Skeleton, Text } from "@radix-ui/themes"
+import { Pencil as Pencil1Icon, Plus as PlusIcon, Trash2 as TrashIcon } from "lucide-react"
 import { Suspense, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../../components/buttons/ActionButton"
+import { Flex } from "../../../../components/layout/Layout"
+import { Skeleton } from "../../../../components/misc/Surface"
+import { Heading, Text } from "../../../../components/misc/Typography"
 import {
   formatTargetMonthKey,
   isSupportedDate,
@@ -67,7 +70,7 @@ function LatestMonthlyBudgetContent({ targetMonth }: { targetMonth: string }) {
         <CreateMonthlyBudgetModal
           trigger={
             <Button variant="soft">
-              <PlusIcon /> {t("budgets.create")}
+              <PlusIcon size={15} /> {t("budgets.create")}
             </Button>
           }
         />
@@ -101,7 +104,7 @@ function LatestMonthlyBudgetRow({ monthlyBudget }: { monthlyBudget: MonthlyBudge
           monthlyBudget={monthlyBudget}
           trigger={
             <Button variant="soft">
-              <Pencil1Icon /> {t("budgets.edit")}
+              <Pencil1Icon size={15} /> {t("budgets.edit")}
             </Button>
           }
         />
@@ -109,7 +112,7 @@ function LatestMonthlyBudgetRow({ monthlyBudget }: { monthlyBudget: MonthlyBudge
           monthlyBudgetId={monthlyBudget.id}
           trigger={
             <Button color="red" variant="soft">
-              <TrashIcon /> {t("budgets.remove")}
+              <TrashIcon size={15} /> {t("budgets.remove")}
             </Button>
           }
         />

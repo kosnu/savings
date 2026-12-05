@@ -1,10 +1,17 @@
-import { ChevronLeftIcon, ChevronRightIcon, Cross1Icon } from "@radix-ui/react-icons"
-import { Button, Flex, IconButton, Popover, Text } from "@radix-ui/themes"
 import { useNavigate } from "@tanstack/react-router"
+import {
+  ChevronLeft as ChevronLeftIcon,
+  ChevronRight as ChevronRightIcon,
+  X as Cross1Icon,
+} from "lucide-react"
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button, IconButton } from "../../../components/buttons/ActionButton"
 import { MonthPicker } from "../../../components/inputs/MonthPicker"
+import { Flex } from "../../../components/layout/Layout"
+import { Text } from "../../../components/misc/Typography"
+import { Popover } from "../../../components/overlay/Popover"
 import {
   clampDateToSupportedRange,
   isSelectableMonth,
@@ -89,28 +96,32 @@ export function MonthSelector({ to = "/payments" }: { to?: "/" | "/payments" }) 
         disabled={isPreviousMonthDisabled}
         onClick={handlePreviousMonthClick}
       >
-        <ChevronLeftIcon />
+        <ChevronLeftIcon size={15} />
       </IconButton>
       <Popover.Root open={open} onOpenChange={setOpen}>
-        <Popover.Trigger>
-          <Button type="button" size="3" variant="ghost">
-            {currentMonthLabel}
-          </Button>
-        </Popover.Trigger>
+        <Popover.Trigger
+          render={
+            <Button type="button" size="3" variant="ghost">
+              {currentMonthLabel}
+            </Button>
+          }
+        />
         <Popover.Content aria-label={t("date.selectYearMonth")}>
           <Flex direction="column" gap="4">
             <Flex align="center" justify="between" gap="3">
               <Text weight="bold">{t("date.selectYearMonth")}</Text>
-              <Popover.Close>
-                <IconButton
-                  aria-label={t("common.close", { target: t("date.selectYearMonth") })}
-                  size="2"
-                  type="button"
-                  variant="ghost"
-                >
-                  <Cross1Icon />
-                </IconButton>
-              </Popover.Close>
+              <Popover.Close
+                render={
+                  <IconButton
+                    aria-label={t("common.close", { target: t("date.selectYearMonth") })}
+                    size="2"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <Cross1Icon size={15} />
+                  </IconButton>
+                }
+              />
             </Flex>
             <Flex justify="center">
               <MonthPicker
@@ -130,7 +141,7 @@ export function MonthSelector({ to = "/payments" }: { to?: "/" | "/payments" }) 
         disabled={isNextMonthDisabled}
         onClick={handleNextMonthClick}
       >
-        <ChevronRightIcon />
+        <ChevronRightIcon size={15} />
       </IconButton>
     </Flex>
   )

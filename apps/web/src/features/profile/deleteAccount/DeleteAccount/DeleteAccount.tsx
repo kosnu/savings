@@ -1,8 +1,12 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
-import { Button, Callout, Dialog, Flex, Heading, Link, Skeleton, Text } from "@radix-ui/themes"
+import { TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../../components/buttons/ActionButton"
+import { Flex } from "../../../../components/layout/Layout"
+import { Callout, Skeleton } from "../../../../components/misc/Surface"
+import { Heading, Link, Text } from "../../../../components/misc/Typography"
+import { Dialog } from "../../../../components/overlay/Dialog"
 import { deletionTime } from "../deletionTime"
 import { useDeleteAccount } from "../useDeleteAccount"
 
@@ -31,21 +35,14 @@ export function DeleteAccount({ headingLevel = "h2" }: { headingLevel?: "h2" | "
           else cancelPreparation()
         }}
       >
-        <Dialog.Trigger>
-          <Button color="red" variant="soft">
-            {t("deletion.open")}
-          </Button>
-        </Dialog.Trigger>
-        <Dialog.Content
-          maxWidth="600px"
-          onOpenAutoFocus={(event) => {
-            event.preventDefault()
-            cancelRef.current?.focus()
-          }}
-          onEscapeKeyDown={(event) => {
-            if (isSubmitting) event.preventDefault()
-          }}
-        >
+        <Dialog.Trigger
+          render={
+            <Button color="red" variant="soft">
+              {t("deletion.open")}
+            </Button>
+          }
+        />
+        <Dialog.Content maxWidth="600px" initialFocus={cancelRef}>
           <Dialog.Title>
             {t(requestsPaused ? "deletion.heading" : "deletion.confirmTitle")}
           </Dialog.Title>
@@ -65,7 +62,7 @@ export function DeleteAccount({ headingLevel = "h2" }: { headingLevel?: "h2" | "
             {error && (
               <Callout.Root color="red" variant="surface" size="1" role="alert">
                 <Callout.Icon>
-                  <ExclamationTriangleIcon />
+                  <ExclamationTriangleIcon size={15} />
                 </Callout.Icon>
                 <Callout.Text>{t("deletion.prepareError")}</Callout.Text>
               </Callout.Root>
@@ -101,17 +98,19 @@ export function DeleteAccount({ headingLevel = "h2" }: { headingLevel?: "h2" | "
               </>
             )}
             <Flex justify="end" gap="3" wrap="wrap" mt="3">
-              <Dialog.Close>
-                <Button
-                  ref={cancelRef}
-                  type="button"
-                  color="gray"
-                  variant="soft"
-                  disabled={isSubmitting}
-                >
-                  {t("common.cancel")}
-                </Button>
-              </Dialog.Close>
+              <Dialog.Close
+                render={
+                  <Button
+                    ref={cancelRef}
+                    type="button"
+                    color="gray"
+                    variant="soft"
+                    disabled={isSubmitting}
+                  >
+                    {t("common.cancel")}
+                  </Button>
+                }
+              />
               {error && (
                 <Button
                   variant="soft"

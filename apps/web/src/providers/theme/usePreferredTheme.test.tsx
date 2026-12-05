@@ -18,7 +18,7 @@ beforeEach(() => {
   themeColor.name = "theme-color"
   themeColor.content = "#ffffff"
   themeStyles = document.createElement("style")
-  themeStyles.textContent = ["radixLightTheme.css", "radixDarkTheme.css"]
+  themeStyles.textContent = ["lightPalette.css", "darkPalette.css"]
     .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
     .join("\n")
   document.head.append(themeColor, themeStyles)

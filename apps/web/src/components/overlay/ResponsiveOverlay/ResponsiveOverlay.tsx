@@ -1,10 +1,11 @@
-import { Cross1Icon } from "@radix-ui/react-icons"
-import { Dialog, IconButton } from "@radix-ui/themes"
-import type { ComponentProps, CSSProperties, ReactElement, ReactNode } from "react"
+import { X as Cross1Icon } from "lucide-react"
+import type { CSSProperties, ReactElement, ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { useMediaQuery } from "../../../utils/useMediaQuery"
+import { IconButton } from "../../buttons/ActionButton"
 import { MOBILE_OVERLAY_MEDIA_QUERY } from "../constants"
+import { Dialog } from "../Dialog"
 
 import styles from "./ResponsiveOverlay.module.css"
 
@@ -18,7 +19,7 @@ interface ResponsiveOverlayProps {
   description?: ReactNode
   children: ReactNode
   dismissible?: boolean
-  onEscapeKeyDown?: ComponentProps<typeof Dialog.Content>["onEscapeKeyDown"]
+  onEscapeKeyDown?: (event: KeyboardEvent) => void
 }
 
 export function ResponsiveOverlay({
@@ -51,36 +52,40 @@ export function ResponsiveOverlay({
     : undefined
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      {trigger ? <Dialog.Trigger>{trigger}</Dialog.Trigger> : null}
+    <Dialog.Root
+      open={open}
+      disablePointerDismissal={!dismissible}
+      onOpenChange={(nextOpen, details) => {
+        if (!nextOpen && details.reason === "escape-key") {
+          onEscapeKeyDown?.(details.event)
+          if (!dismissible || details.event.defaultPrevented) {
+            details.cancel()
+            return
+          }
+        }
+        onOpenChange(nextOpen)
+      }}
+    >
+      {trigger ? <Dialog.Trigger render={trigger} /> : null}
       <Dialog.Content
         className={contentClassName}
         data-overlay-variant={isMobile ? "sheet" : "dialog"}
-        onEscapeKeyDown={(event) => {
-          onEscapeKeyDown?.(event)
-          if (!dismissible) {
-            event.preventDefault()
-          }
-        }}
-        onInteractOutside={(event) => {
-          if (!dismissible) {
-            event.preventDefault()
-          }
-        }}
         style={mobileContentStyle}
       >
         {dismissible ? (
           <div className={styles.mobileHeader}>
-            <Dialog.Close>
-              <IconButton
-                aria-label={t("common.close", { target: title })}
-                className={styles.closeButton}
-                size="2"
-                variant="ghost"
-              >
-                <Cross1Icon />
-              </IconButton>
-            </Dialog.Close>
+            <Dialog.Close
+              render={
+                <IconButton
+                  aria-label={t("common.close", { target: title })}
+                  className={styles.closeButton}
+                  size="2"
+                  variant="ghost"
+                >
+                  <Cross1Icon size={15} />
+                </IconButton>
+              }
+            />
           </div>
         ) : null}
         {/* 必要になれば Escape と outside click は別 prop に分けて制御できる。 */}

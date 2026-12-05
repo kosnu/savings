@@ -1,12 +1,13 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
-import { Callout, Flex } from "@radix-ui/themes"
 import { useForm } from "@tanstack/react-form"
+import { TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
 import * as z from "zod"
 
 import { CancelButton } from "../../../../components/buttons/CancelButton"
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
+import { Flex } from "../../../../components/layout/Layout"
+import { Callout } from "../../../../components/misc/Surface"
 import { optionalAmountFieldSchema } from "../../../../domain/amount"
 import { translateMessage } from "../../../../i18n/translateMessage"
 import { CATEGORY_PIN_LIMIT, categoryPinLimitErrorMessage } from "../../categoryPinLimitError"
@@ -121,7 +122,7 @@ export function UpdateCategoryNameForm({
         {submitErrorMessage ? (
           <Callout.Root aria-live="polite" role="alert" color="red" variant="surface" size="1">
             <Callout.Icon>
-              <ExclamationTriangleIcon />
+              <ExclamationTriangleIcon size={15} />
             </Callout.Icon>
             <Callout.Text>{translateMessage(t, submitErrorMessage)}</Callout.Text>
           </Callout.Root>

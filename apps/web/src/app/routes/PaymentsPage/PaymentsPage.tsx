@@ -1,9 +1,11 @@
-import { PlusIcon } from "@radix-ui/react-icons"
-import { Box, Button, Container, Flex, Heading, Text } from "@radix-ui/themes"
 import { useQuery } from "@tanstack/react-query"
+import { Plus as PlusIcon } from "lucide-react"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../components/buttons/ActionButton"
+import { Box, Container, Flex } from "../../../components/layout/Layout"
+import { Heading, Text } from "../../../components/misc/Typography"
 import { selectedBookQueryOptions } from "../../../features/books"
 import { CreatePaymentModal, PaymentList, PaymentSearchForm } from "../../../features/payments"
 import { useSupabaseSession } from "../../../providers/supabase/useSupabaseSession"
@@ -51,7 +53,7 @@ function PaymentsPageContent({
                   bookId={book.id}
                   trigger={
                     <Button variant="solid">
-                      <PlusIcon aria-hidden />
+                      <PlusIcon size={15} aria-hidden />
                       {t("payments.create.trigger")}
                     </Button>
                   }

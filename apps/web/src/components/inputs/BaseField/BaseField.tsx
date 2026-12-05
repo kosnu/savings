@@ -1,8 +1,9 @@
-import { Flex, type FlexProps, Text } from "@radix-ui/themes"
 import { Fragment, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { translateMessage } from "../../../i18n/translateMessage"
+import { Flex, type LayoutProps as FlexProps } from "../../layout/Layout"
+import { Text } from "../../misc/Typography"
 
 export type BaseFieldProps = {
   children?: ReactNode

@@ -1,6 +1,9 @@
-import { ChevronRightIcon } from "@radix-ui/react-icons"
-import { Badge, Card, Flex, Skeleton, Text } from "@radix-ui/themes"
+import { ChevronRight as ChevronRightIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
+
+import { Flex } from "../../../../components/layout/Layout"
+import { Badge, Card, Skeleton } from "../../../../components/misc/Surface"
+import { Text } from "../../../../components/misc/Typography"
 
 interface PaymentCardProps {
   loading?: boolean

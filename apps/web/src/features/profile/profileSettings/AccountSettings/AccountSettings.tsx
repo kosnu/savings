@@ -1,5 +1,4 @@
-import { Flex } from "@radix-ui/themes"
-
+import { Flex } from "../../../../components/layout/Layout"
 import { DeleteAccount } from "../../deleteAccount/DeleteAccount"
 import { AccountInformation } from "../AccountInformation"
 

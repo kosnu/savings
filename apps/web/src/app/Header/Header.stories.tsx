@@ -1,8 +1,8 @@
-import { PlusIcon } from "@radix-ui/react-icons"
-import { Button } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { Plus as PlusIcon } from "lucide-react"
 import { fn } from "storybook/test"
 
+import { Button } from "../../components/buttons/ActionButton"
 import { createStoryRouter } from "../../test/helpers/routerDecorator"
 import { Header } from "./Header"
 
@@ -26,7 +26,7 @@ export const WithAction: Story = {
     onMenuClick: fn(),
     action: (
       <Button>
-        <PlusIcon aria-hidden />
+        <PlusIcon size={15} aria-hidden />
         Create payment
       </Button>
     ),

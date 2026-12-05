@@ -1,0 +1,129 @@
+@import "./lightPalette.css";
+@import "./darkPalette.css";
+
+:root,
+.burneto-theme {
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 48px;
+  --space-9: 64px;
+  --radius-1: 3px;
+  --radius-2: 4px;
+  --radius-3: 6px;
+  --radius-4: 8px;
+  --font-size-1: 12px;
+  --font-size-2: 14px;
+  --font-size-3: 16px;
+  --font-size-4: 18px;
+  --font-size-5: 20px;
+  --font-size-6: 24px;
+  --font-size-7: 28px;
+  --font-size-8: 35px;
+  --font-size-9: 60px;
+  --line-height-1: 16px;
+  --line-height-2: 20px;
+  --line-height-3: 24px;
+  --line-height-4: 26px;
+  --line-height-5: 28px;
+  --line-height-6: 30px;
+  --line-height-7: 36px;
+  --line-height-8: 40px;
+  --line-height-9: 60px;
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --default-font-family: system-ui, sans-serif;
+  --default-line-height: 1.5;
+  --container-1: 448px;
+  --container-2: 688px;
+  --container-3: 880px;
+  --container-4: 1136px;
+  --section-1: var(--space-5);
+  --section-2: var(--space-7);
+  --section-3: var(--space-9);
+  --control-1: var(--space-5);
+  --control-2: var(--space-6);
+  --control-3: var(--space-7);
+  --control-4: var(--space-8);
+  --control-font-1: var(--font-size-1);
+  --control-font-2: var(--font-size-2);
+  --control-font-3: var(--font-size-3);
+  --control-font-4: var(--font-size-4);
+  --accent-3: var(--violet-3);
+  --accent-6: var(--violet-6);
+  --accent-8: var(--violet-8);
+  --accent-9: var(--violet-9);
+  --accent-10: var(--violet-10);
+  --accent-11: var(--violet-11);
+  --accent-12: var(--violet-12);
+  --accent-a3: var(--violet-a3);
+  --accent-a4: var(--violet-a4);
+  --accent-a7: var(--violet-a7);
+  --accent-a11: var(--violet-a11);
+  --accent-contrast: var(--violet-contrast);
+  --focus-8: var(--accent-8);
+  --color-surface: var(--gray-surface);
+  --color-panel-solid: var(--color-background);
+  --shadow-3: 0 1px 4px var(--gray-a5);
+  --shadow-5: 0 6px 18px var(--gray-a6), 0 1px 3px var(--gray-a5);
+  --red-9: #e5484d;
+  --red-11: #ce2c31;
+  --red-12: #641723;
+  --red-a3: #e5000e11;
+  --red-a4: #f3000d19;
+  --red-a7: #df00033f;
+  --green-9: #30a46c;
+  --green-11: #218358;
+  --green-a3: #00a43315;
+  --yellow-11: #9e6c00;
+  --yellow-a3: #ffdf003d;
+  --blue-11: #0d74ce;
+  --blue-a3: #0091ff0d;
+}
+.dark,
+.dark-theme {
+  color-scheme: dark;
+  --red-11: #ff9592;
+  --red-12: #ffd1d9;
+  --red-a3: #ff173f2c;
+  --red-a4: #ff173f3f;
+  --red-a7: #ff576379;
+  --green-11: #3dd68c;
+  --green-a3: #00ff8c20;
+  --yellow-11: #f5e147;
+  --yellow-a3: #ffd8002d;
+  --blue-11: #70b8ff;
+  --blue-a3: #0084ff25;
+}
+body {
+  margin: 0;
+  color: var(--gray-12);
+  font-family: var(--default-font-family);
+  font-size: var(--font-size-3);
+  line-height: var(--default-line-height);
+}
+.burneto-theme {
+  min-height: 100dvh;
+  background-color: var(--color-background);
+  color: var(--gray-12);
+  font-family: var(--default-font-family);
+  font-size: var(--font-size-3);
+  line-height: var(--default-line-height);
+}
+.burneto-theme :focus-visible {
+  outline: 2px solid var(--focus-8);
+  outline-offset: 1px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}

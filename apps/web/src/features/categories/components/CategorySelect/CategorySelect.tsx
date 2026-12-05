@@ -1,7 +1,7 @@
-import { Select } from "@radix-ui/themes"
 import { type ComponentProps, type ReactNode, useCallback } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Select, type SelectOpenChange } from "../../../../components/inputs/Select"
 import type { Category } from "../../../../types/category"
 
 import styles from "./CategorySelect.module.css"
@@ -14,10 +14,10 @@ interface CategorySelectProps {
   width?: string
   value?: string
   children?: ReactNode
+  items?: Category[]
   onChange?: (category: string) => void
   open?: boolean
-  position?: ComponentProps<typeof Select.Content>["position"]
-  onOpenChange?: (open: boolean) => void
+  onOpenChange?: SelectOpenChange
 }
 
 const NONE_CATEGORY_VALUE = "none"
@@ -30,9 +30,9 @@ export function CategorySelect({
   width,
   value,
   children,
+  items,
   onChange,
   open,
-  position,
   onOpenChange,
 }: CategorySelectProps) {
   const { t } = useTranslation()
@@ -52,6 +52,10 @@ export function CategorySelect({
 
   return (
     <Select.Root
+      items={{
+        [NONE_CATEGORY_VALUE]: t("payments.category.none"),
+        ...Object.fromEntries(items?.map((category) => [category.id, category.name]) ?? []),
+      }}
       disabled={disabled}
       name="category"
       size={size}
@@ -67,7 +71,7 @@ export function CategorySelect({
         placeholder={t("payments.category.pick")}
         style={{ width }}
       />
-      <Select.Content position={position}>
+      <Select.Content>
         <NoneCategoryOption />
         {children}
       </Select.Content>

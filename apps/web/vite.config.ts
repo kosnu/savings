@@ -47,9 +47,6 @@ export default defineConfig(({ command, isPreview, mode }) => {
         output: {
           manualChunks(id) {
             if (id.includes("node_modules")) {
-              if (id.includes("@radix-ui")) {
-                return "vendor-radix"
-              }
               return "vendor"
             }
           },

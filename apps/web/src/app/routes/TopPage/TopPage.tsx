@@ -1,19 +1,17 @@
-import { ArrowRightIcon, BarChartIcon, Pencil1Icon, TargetIcon } from "@radix-ui/react-icons"
-import {
-  Box,
-  Button,
-  Container,
-  Flex,
-  Grid,
-  Heading,
-  Link as ThemeLink,
-  Separator,
-  Text,
-} from "@radix-ui/themes"
 import { Link } from "@tanstack/react-router"
+import {
+  ArrowRight as ArrowRightIcon,
+  ChartNoAxesColumn as BarChartIcon,
+  Pencil as Pencil1Icon,
+  Target as TargetIcon,
+} from "lucide-react"
 import { Trans, useTranslation } from "react-i18next"
 
+import { Button } from "../../../components/buttons/ActionButton"
+import { Box, Container, Flex, Grid } from "../../../components/layout/Layout"
 import { Logo } from "../../../components/misc/Logo"
+import { Separator } from "../../../components/misc/Surface"
+import { Heading, Link as ThemeLink, Text } from "../../../components/misc/Typography"
 import { BudgetProgress } from "../../../features/budgets"
 import { toCurrency } from "../../../utils/toCurrency"
 
@@ -40,7 +38,7 @@ export function TopPage() {
             <Button asChild variant="ghost" size="2">
               <Link to="/auth">
                 {t("auth.login")}
-                <ArrowRightIcon aria-hidden="true" />
+                <ArrowRightIcon size={15} aria-hidden="true" />
               </Link>
             </Button>
           </header>
@@ -68,7 +66,7 @@ export function TopPage() {
               <Button asChild size="3" highContrast>
                 <Link to="/auth">
                   {t("introduction.start", { appName: t("app.name") })}
-                  <ArrowRightIcon aria-hidden="true" />
+                  <ArrowRightIcon size={15} aria-hidden="true" />
                 </Link>
               </Button>
             </Flex>
@@ -186,7 +184,7 @@ export function TopPage() {
               <ol className={styles.steps}>
                 <li>
                   <Flex align="center" gap="3" mb="4" className={styles.stepLabel}>
-                    <TargetIcon aria-hidden="true" />
+                    <TargetIcon size={15} aria-hidden="true" />
                     <Text size="2">01</Text>
                   </Flex>
                   <Heading as="h3" size="4" mb="3">
@@ -198,7 +196,7 @@ export function TopPage() {
                 </li>
                 <li>
                   <Flex align="center" gap="3" mb="4" className={styles.stepLabel}>
-                    <Pencil1Icon aria-hidden="true" />
+                    <Pencil1Icon size={15} aria-hidden="true" />
                     <Text size="2">02</Text>
                   </Flex>
                   <Heading as="h3" size="4" mb="3">
@@ -210,7 +208,7 @@ export function TopPage() {
                 </li>
                 <li>
                   <Flex align="center" gap="3" mb="4" className={styles.stepLabel}>
-                    <BarChartIcon aria-hidden="true" />
+                    <BarChartIcon size={15} aria-hidden="true" />
                     <Text size="2">03</Text>
                   </Flex>
                   <Heading as="h3" size="4" mb="3">
@@ -237,7 +235,7 @@ export function TopPage() {
           <Button asChild size="3" highContrast className={styles.closingAction}>
             <Link to="/auth">
               {t("introduction.start", { appName: t("app.name") })}
-              <ArrowRightIcon aria-hidden="true" />
+              <ArrowRightIcon size={15} aria-hidden="true" />
             </Link>
           </Button>
         </Flex>

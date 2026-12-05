@@ -1,11 +1,14 @@
-import { Cross1Icon, ExclamationTriangleIcon } from "@radix-ui/react-icons"
-import { Button, Callout, Flex, IconButton, Separator, Text } from "@radix-ui/themes"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
+import { X as Cross1Icon, TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button, IconButton } from "../../components/buttons/ActionButton"
+import { Flex } from "../../components/layout/Layout"
 import { Logo } from "../../components/misc/Logo"
+import { Callout, Separator } from "../../components/misc/Surface"
+import { Text } from "../../components/misc/Typography"
 import { getSupabaseClient } from "../../lib/supabase"
 
 import styles from "./Sidebar.module.css"
@@ -102,7 +105,7 @@ export function Sidebar({ children, id, open, permanent = false, onClose }: Side
               variant="ghost"
               onClick={onClose}
             >
-              <Cross1Icon />
+              <Cross1Icon size={15} />
             </IconButton>
           )}
         </Flex>
@@ -122,7 +125,7 @@ export function Sidebar({ children, id, open, permanent = false, onClose }: Side
               size="1"
             >
               <Callout.Icon>
-                <ExclamationTriangleIcon />
+                <ExclamationTriangleIcon size={15} />
               </Callout.Icon>
               <Callout.Text>{t("auth.logoutFailed")}</Callout.Text>
             </Callout.Root>

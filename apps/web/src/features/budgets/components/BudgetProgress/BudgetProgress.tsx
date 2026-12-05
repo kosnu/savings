@@ -1,4 +1,4 @@
-import { Progress } from "@radix-ui/themes"
+import { Progress } from "../../../../components/inputs/FormControls"
 
 import styles from "./BudgetProgress.module.css"
 

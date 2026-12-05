@@ -1,8 +1,7 @@
 import { DayPicker } from "@daypicker/react"
-import { CalendarIcon } from "@radix-ui/react-icons"
-import { Popover, TextField } from "@radix-ui/themes"
 import { isSameDay } from "date-fns"
 import { enUS, ja } from "date-fns/locale"
+import { Calendar as CalendarIcon } from "lucide-react"
 import { type ComponentProps, type KeyboardEvent, useCallback, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -14,6 +13,8 @@ import {
 } from "../../../domain/date"
 import { getDateFormat, toAppLanguage } from "../../../i18n"
 import { formatDateToLocaleString } from "../../../utils/formatter/formatDateToLocaleString"
+import { Popover } from "../../overlay/Popover"
+import { TextField } from "../FormControls"
 
 import "@daypicker/react/style.css"
 
@@ -122,33 +123,45 @@ export function DatePicker(props: DatePickerProps) {
 
   return (
     <div>
-      <Popover.Root open={open} onOpenChange={handleOpenChange}>
-        <Popover.Trigger>
-          <div>
-            <TextField.Root
-              ref={inputRef}
-              aria-invalid={ariaInvalid}
-              aria-describedby={ariaDescribedBy}
-              autoFocus={autoFocus}
-              disabled={disabled}
-              id={id}
-              name={name}
-              placeholder={t("date.pick")}
-              size={size}
-              value={
-                value ? formatDateToLocaleString(value, getDateFormat(language), language) : ""
-              }
-              onChange={handleInputChange}
-              onBlur={onBlur}
-              onKeyDown={handleInputKeyDown}
-            >
-              <TextField.Slot>
-                <CalendarIcon width="18" height="18" />
-              </TextField.Slot>
-            </TextField.Root>
-          </div>
-        </Popover.Trigger>
-        <Popover.Content onEscapeKeyDown={handleEscapeKeyDown}>
+      <Popover.Root
+        open={open}
+        onOpenChange={(nextOpen, details) => {
+          if (!nextOpen && details.reason === "escape-key") {
+            handleEscapeKeyDown()
+            return
+          }
+          handleOpenChange(nextOpen)
+        }}
+      >
+        <Popover.Trigger
+          nativeButton={false}
+          render={
+            <div>
+              <TextField.Root
+                ref={inputRef}
+                aria-invalid={ariaInvalid}
+                aria-describedby={ariaDescribedBy}
+                autoFocus={autoFocus}
+                disabled={disabled}
+                id={id}
+                name={name}
+                placeholder={t("date.pick")}
+                size={size}
+                value={
+                  value ? formatDateToLocaleString(value, getDateFormat(language), language) : ""
+                }
+                onChange={handleInputChange}
+                onBlur={onBlur}
+                onKeyDown={handleInputKeyDown}
+              >
+                <TextField.Slot>
+                  <CalendarIcon width="18" height="18" />
+                </TextField.Slot>
+              </TextField.Root>
+            </div>
+          }
+        />
+        <Popover.Content initialFocus={false}>
           <DayPicker
             {...restProps}
             locale={language === "ja" ? ja : enUS}

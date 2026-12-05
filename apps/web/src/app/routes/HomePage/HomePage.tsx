@@ -1,10 +1,13 @@
-import { PlusIcon } from "@radix-ui/react-icons"
-import { Button, Container, Flex, Heading, Skeleton, Text } from "@radix-ui/themes"
 import { QueryErrorResetBoundary } from "@tanstack/react-query"
+import { Plus as PlusIcon } from "lucide-react"
 import { Suspense, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../components/buttons/ActionButton"
+import { Container, Flex } from "../../../components/layout/Layout"
+import { Skeleton } from "../../../components/misc/Surface"
+import { Heading, Text } from "../../../components/misc/Typography"
 import { useSelectedBook } from "../../../features/books"
 import { CreatePaymentModal, PaymentCard, RecentPayments } from "../../../features/payments"
 import { MonthlySpendingChart, Summary } from "../../../features/summaryByMonth"
@@ -70,7 +73,7 @@ function HomePageContent({ authUserId, cacheScope }: { authUserId: string; cache
           bookId={book.id}
           trigger={
             <Button variant="soft">
-              <PlusIcon aria-hidden />
+              <PlusIcon size={15} aria-hidden />
               {t("payments.create.trigger")}
             </Button>
           }
@@ -104,7 +107,7 @@ function HomePageLoading() {
       headerAction={
         <Skeleton>
           <Button variant="soft" disabled aria-hidden tabIndex={-1}>
-            <PlusIcon aria-hidden />
+            <PlusIcon size={15} aria-hidden />
             {t("payments.create.trigger")}
           </Button>
         </Skeleton>

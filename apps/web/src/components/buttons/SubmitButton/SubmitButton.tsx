@@ -1,6 +1,7 @@
-import { Button, type ButtonProps, Spinner } from "@radix-ui/themes"
 import { useFormStatus } from "react-dom"
 import { useTranslation } from "react-i18next"
+
+import { Button, type ButtonProps, Spinner } from "../ActionButton"
 
 type SubmitButtonProps = ButtonProps
 

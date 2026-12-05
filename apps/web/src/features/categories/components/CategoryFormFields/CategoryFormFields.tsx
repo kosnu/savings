@@ -1,10 +1,12 @@
-import { Checkbox, Flex, Text, TextField } from "@radix-ui/themes"
 import type { StandardSchemaV1Issue } from "@tanstack/react-form"
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
 import { AmountInput } from "../../../../components/inputs/AmountInput"
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
+import { Checkbox, TextField } from "../../../../components/inputs/FormControls"
+import { Flex } from "../../../../components/layout/Layout"
+import { Text } from "../../../../components/misc/Typography"
 import { getErrorMessages } from "../../../../utils/getErrorMessages"
 
 interface CategoryFormFieldsProps {

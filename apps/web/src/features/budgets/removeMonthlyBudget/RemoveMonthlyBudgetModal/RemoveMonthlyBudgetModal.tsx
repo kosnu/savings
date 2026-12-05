@@ -1,9 +1,11 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
-import { Button, Callout, Flex } from "@radix-ui/themes"
+import { TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
 import { useCallback, useState, type ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../../components/buttons/ActionButton"
 import { CancelButton } from "../../../../components/buttons/CancelButton"
+import { Flex } from "../../../../components/layout/Layout"
+import { Callout } from "../../../../components/misc/Surface"
 import { ResponsiveOverlay } from "../../../../components/overlay/ResponsiveOverlay"
 import { translateMessage } from "../../../../i18n/translateMessage"
 import { useDialog } from "../../../../utils/useDialog"
@@ -56,7 +58,7 @@ export function RemoveMonthlyBudgetModal({
         {submitErrorMessage ? (
           <Callout.Root aria-live="polite" role="alert" color="red" variant="surface" size="1">
             <Callout.Icon>
-              <ExclamationTriangleIcon />
+              <ExclamationTriangleIcon size={15} />
             </Callout.Icon>
             <Callout.Text>{translateMessage(t, submitErrorMessage)}</Callout.Text>
           </Callout.Root>

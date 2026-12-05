@@ -19,6 +19,7 @@ const meta = {
   title: "Features/Categories/Components/CategorySelect",
   component: CategorySelect,
   tags: ["visual-test"],
+  args: { items: categories },
   subcomponents: { CategoryOption, NoneCategoryOption, LoadingCategoryOption },
   parameters: {
     layout: "centered",

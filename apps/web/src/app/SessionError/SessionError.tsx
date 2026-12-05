@@ -1,8 +1,11 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
-import { Button, Callout, Container, Flex, Heading } from "@radix-ui/themes"
+import { TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../components/buttons/ActionButton"
+import { Container, Flex } from "../../components/layout/Layout"
+import { Callout } from "../../components/misc/Surface"
+import { Heading } from "../../components/misc/Typography"
 import { startExplicitLogin } from "../../lib/explicitLogin"
 
 interface SessionErrorProps {
@@ -42,7 +45,7 @@ export function SessionError({ onRetry, requiresSignIn = false }: SessionErrorPr
           </Heading>
           <Callout.Root role="alert" color="red" variant="surface" size="1">
             <Callout.Icon>
-              <ExclamationTriangleIcon />
+              <ExclamationTriangleIcon size={15} />
             </Callout.Icon>
             <Callout.Text>
               {t(

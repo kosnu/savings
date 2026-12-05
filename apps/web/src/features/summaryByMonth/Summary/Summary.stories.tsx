@@ -1,7 +1,7 @@
-import { Container } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, userEvent, waitFor } from "storybook/test"
 
+import { Container } from "../../../components/layout/Layout"
 import { monthlyBudgets } from "../../../test/data/monthlyBudgets"
 import { createStoryRouter, paymentsRouteBuilder } from "../../../test/helpers/routerDecorator"
 import { storyViewport } from "../../../test/helpers/storyViewport"

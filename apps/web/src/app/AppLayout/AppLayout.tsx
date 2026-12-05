@@ -1,9 +1,10 @@
-import { GearIcon, HomeIcon, ListBulletIcon } from "@radix-ui/react-icons"
-import { Flex, Separator } from "@radix-ui/themes"
 import { Outlet } from "@tanstack/react-router"
+import { Settings as GearIcon, House as HomeIcon, List as ListBulletIcon } from "lucide-react"
 import { useCallback, useEffect, useId, useRef, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Flex } from "../../components/layout/Layout"
+import { Separator } from "../../components/misc/Surface"
 import { useMediaQuery } from "../../utils/useMediaQuery"
 import { Header } from "../Header"
 import { Sidebar } from "../Sidebar"
@@ -12,7 +13,7 @@ import { useSidebar } from "../Sidebar/useSidebar"
 
 import styles from "./AppLayout.module.css"
 
-// Radix Themes の md から、本文と並べてメニューを表示する。
+// レイアウトの md から、本文と並べてメニューを表示する。
 const DESKTOP_SIDEBAR_MEDIA_QUERY = "(min-width: 1024px)"
 const DESKTOP_SIDEBAR_STORAGE_KEY = "desktopSidebarOpen"
 
@@ -50,7 +51,7 @@ export function AppLayout({ children, headerAction }: AppLayoutProps) {
           ariaLabel={t("navigation.homeAria")}
           label={t("navigation.home")}
           iconOnly={iconOnly}
-          icon={<HomeIcon aria-hidden />}
+          icon={<HomeIcon size={15} aria-hidden />}
           onClick={dismissSidebar}
         />
         <SidebarButton
@@ -58,7 +59,7 @@ export function AppLayout({ children, headerAction }: AppLayoutProps) {
           ariaLabel={t("navigation.paymentsAria")}
           label={t("navigation.payments")}
           iconOnly={iconOnly}
-          icon={<ListBulletIcon aria-hidden />}
+          icon={<ListBulletIcon size={15} aria-hidden />}
           onClick={dismissSidebar}
         />
         <Separator orientation="horizontal" size="4" decorative />
@@ -67,7 +68,7 @@ export function AppLayout({ children, headerAction }: AppLayoutProps) {
           ariaLabel={t("navigation.settingsAria")}
           label={t("navigation.settings")}
           iconOnly={iconOnly}
-          icon={<GearIcon aria-hidden />}
+          icon={<GearIcon size={15} aria-hidden />}
           onClick={dismissSidebar}
         />
       </Sidebar>

@@ -1,9 +1,10 @@
-import { Box, Flex, Grid, Text } from "@radix-ui/themes"
 import { useNavigate } from "@tanstack/react-router"
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
 import { MonthPicker } from "../../../../components/inputs/MonthPicker"
+import { Box, Flex, Grid } from "../../../../components/layout/Layout"
+import { Text } from "../../../../components/misc/Typography"
 import { useDateRange } from "../../../../utils/useDateRange"
 import { PaymentCategoryFilter } from "../PaymentCategoryFilter"
 

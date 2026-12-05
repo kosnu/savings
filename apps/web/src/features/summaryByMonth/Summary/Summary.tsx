@@ -1,7 +1,9 @@
-import { Box, Card, Flex, Skeleton, Text } from "@radix-ui/themes"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Box, Flex } from "../../../components/layout/Layout"
+import { Card, Skeleton } from "../../../components/misc/Surface"
+import { Text } from "../../../components/misc/Typography"
 import { CategoryTotals } from "../CategoryTotals"
 import { MonthlyTotals } from "../MonthlyTotals"
 import { MonthSelector } from "../MonthSelector"

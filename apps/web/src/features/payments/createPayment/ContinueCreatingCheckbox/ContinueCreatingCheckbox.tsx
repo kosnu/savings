@@ -1,6 +1,9 @@
-import { Checkbox, Flex, Text } from "@radix-ui/themes"
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
+
+import { Checkbox } from "../../../../components/inputs/FormControls"
+import { Flex } from "../../../../components/layout/Layout"
+import { Text } from "../../../../components/misc/Typography"
 
 interface ContinueCreatingCheckboxProps {
   checked: boolean

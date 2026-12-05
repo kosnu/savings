@@ -1,10 +1,10 @@
-import { Flex } from "@radix-ui/themes"
 import { useForm } from "@tanstack/react-form"
-import { type Ref, useCallback, useImperativeHandle } from "react"
+import { type Ref, useCallback, useImperativeHandle, useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { CancelButton } from "../../../../components/buttons/CancelButton"
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
+import { Flex } from "../../../../components/layout/Layout"
 import { getErrorMessages } from "../../../../utils/getErrorMessages"
 import { paymentFormSubmitSchema } from "../../paymentFormSchema"
 import { AmountField } from "../AmountField/AmountField"
@@ -46,6 +46,7 @@ export function CreatePaymentForm({
 }: CreatePaymentFormProps) {
   const { createPayment, isPending } = useCreatePayment(bookId, onSuccess, onError)
   const { t } = useTranslation()
+  const categoryOpen = useRef(false)
   const defaultValues = createPaymentDefaultValues()
 
   const form = useForm({
@@ -67,7 +68,11 @@ export function CreatePaymentForm({
     ref,
     () => ({
       reset: () => form.reset(),
-      canCloseOnEscape: () => form.state.isDefaultValue && !form.state.isSubmitting && !isPending,
+      canCloseOnEscape: () =>
+        !categoryOpen.current &&
+        form.state.isDefaultValue &&
+        !form.state.isSubmitting &&
+        !isPending,
     }),
     [form, isPending],
   )
@@ -134,6 +139,9 @@ export function CreatePaymentForm({
             return (
               <CategoryField
                 value={field.state.value}
+                onOpenChange={(open) => {
+                  categoryOpen.current = open
+                }}
                 onChange={(category) => field.handleChange(category)}
                 error={!isValid}
                 messages={errorMessages}

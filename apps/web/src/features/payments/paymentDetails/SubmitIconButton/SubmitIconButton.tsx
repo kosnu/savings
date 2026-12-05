@@ -1,7 +1,7 @@
-import { CheckIcon } from "@radix-ui/react-icons"
-import { Button, IconButton, Spinner } from "@radix-ui/themes"
+import { Check as CheckIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { Button, IconButton, Spinner } from "../../../../components/buttons/ActionButton"
 import { MOBILE_OVERLAY_MEDIA_QUERY } from "../../../../components/overlay/constants"
 import { useMediaQuery } from "../../../../utils/useMediaQuery"
 
@@ -20,7 +20,7 @@ export function SubmitIconButton({
 }: SubmitIconButtonProps) {
   const { t } = useTranslation()
   const mobile = useMediaQuery(MOBILE_OVERLAY_MEDIA_QUERY)
-  const icon = loading ? <Spinner aria-label="saving" /> : <CheckIcon />
+  const icon = loading ? <Spinner aria-label="saving" /> : <CheckIcon size={15} />
 
   if (showMobileLabel && mobile) {
     return (

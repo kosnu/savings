@@ -1,8 +1,10 @@
-import { Flex, Skeleton, Text } from "@radix-ui/themes"
 import { memo, Suspense } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import { Flex } from "../../../components/layout/Layout"
+import { Skeleton } from "../../../components/misc/Surface"
+import { Text } from "../../../components/misc/Typography"
 import { formatTargetMonthKey, toMonthStartDate, toTargetMonth } from "../../../domain/date"
 import { useDateRange } from "../../../utils/useDateRange"
 import { MonthlyBudgetUsage, usePrefetchEffectiveMonthlyBudget } from "../../budgets"

@@ -1,6 +1,7 @@
-import { TextField } from "@radix-ui/themes"
 import type { ComponentProps } from "react"
 import { useTranslation } from "react-i18next"
+
+import { TextField } from "../../../../components/inputs/FormControls"
 
 interface Props {
   autoFocus?: boolean

@@ -1,12 +1,14 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
-import { Callout, Flex, Heading, Text } from "@radix-ui/themes"
 import { useForm } from "@tanstack/react-form"
+import { TriangleAlert as ExclamationTriangleIcon } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
 import { DatePicker } from "../../../../components/inputs/DatePicker"
+import { Flex } from "../../../../components/layout/Layout"
+import { Callout } from "../../../../components/misc/Surface"
+import { Heading, Text } from "../../../../components/misc/Typography"
 import { parseDateOnlyStringToLocalDate, toDateOnlyString } from "../../../../domain/date"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"
 import { useSupabaseSession } from "../../../../providers/supabase/useSupabaseSession"
@@ -79,7 +81,7 @@ export function ExportPayments() {
                   size="1"
                 >
                   <Callout.Icon>
-                    <ExclamationTriangleIcon />
+                    <ExclamationTriangleIcon size={15} />
                   </Callout.Icon>
                   <Callout.Text>{t(`exportPayments.${result}`)}</Callout.Text>
                 </Callout.Root>

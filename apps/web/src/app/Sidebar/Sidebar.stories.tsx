@@ -1,9 +1,9 @@
-import { GearIcon, HomeIcon, ListBulletIcon } from "@radix-ui/react-icons"
-import { Separator } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { AuthError } from "@supabase/supabase-js"
+import { Settings as GearIcon, House as HomeIcon, List as ListBulletIcon } from "lucide-react"
 import { expect, fn, spyOn, userEvent, waitFor, within } from "storybook/test"
 
+import { Separator } from "../../components/misc/Surface"
 import { i18next } from "../../i18n"
 import { getSupabaseClient } from "../../lib/supabase"
 import { createStoryRouter } from "../../test/helpers/routerDecorator"
@@ -49,14 +49,14 @@ const navigationLinks = (iconOnly = false) => (
       ariaLabel="Home"
       label="Home"
       iconOnly={iconOnly}
-      icon={<HomeIcon aria-hidden />}
+      icon={<HomeIcon size={15} aria-hidden />}
     />
     <SidebarButton
       to="/payments"
       ariaLabel="Payments"
       label="Payments"
       iconOnly={iconOnly}
-      icon={<ListBulletIcon aria-hidden />}
+      icon={<ListBulletIcon size={15} aria-hidden />}
     />
     <Separator orientation="horizontal" size="4" decorative />
     <SidebarButton
@@ -64,7 +64,7 @@ const navigationLinks = (iconOnly = false) => (
       ariaLabel="Settings"
       label="Settings"
       iconOnly={iconOnly}
-      icon={<GearIcon aria-hidden />}
+      icon={<GearIcon size={15} aria-hidden />}
     />
   </>
 )

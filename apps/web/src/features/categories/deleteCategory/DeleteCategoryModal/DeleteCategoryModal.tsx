@@ -1,10 +1,13 @@
-import { TrashIcon } from "@radix-ui/react-icons"
-import { Button, Dialog, Flex, Text } from "@radix-ui/themes"
+import { Trash2 as TrashIcon } from "lucide-react"
 import { useCallback, type ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../../components/buttons/ActionButton"
 import { CancelButton } from "../../../../components/buttons/CancelButton"
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
+import { Flex } from "../../../../components/layout/Layout"
+import { Text } from "../../../../components/misc/Typography"
+import { Dialog } from "../../../../components/overlay/Dialog"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"
 import { useDialog } from "../../../../utils/useDialog"
 import { useDeleteCategory } from "../useDeleteCategory"
@@ -28,7 +31,7 @@ export function DeleteCategoryModal({ category, trigger }: DeleteCategoryModalPr
     : t("categories.deleteAriaFallback")
   const resolvedTrigger = trigger ?? (
     <Button aria-label={triggerAriaLabel} color="red" size="1" variant="ghost">
-      <TrashIcon aria-hidden />
+      <TrashIcon size={15} aria-hidden />
       {t("categories.delete")}
     </Button>
   )
@@ -47,7 +50,7 @@ export function DeleteCategoryModal({ category, trigger }: DeleteCategoryModalPr
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Trigger>{resolvedTrigger}</Dialog.Trigger>
+      <Dialog.Trigger render={resolvedTrigger} />
       <Dialog.Content>
         <Dialog.Title>{t("categories.deleteTitle")}</Dialog.Title>
         <Dialog.Description>{t("categories.deleteDescription")}</Dialog.Description>
@@ -55,9 +58,7 @@ export function DeleteCategoryModal({ category, trigger }: DeleteCategoryModalPr
           {categoryName}
         </Text>
         <Flex gap="3" mt="4" justify="end">
-          <Dialog.Close>
-            <CancelButton disabled={isPending} />
-          </Dialog.Close>
+          <Dialog.Close render={<CancelButton disabled={isPending} />} />
           <SubmitButton
             type="button"
             color="red"

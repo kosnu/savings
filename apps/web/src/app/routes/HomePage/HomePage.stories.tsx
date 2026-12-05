@@ -1,8 +1,8 @@
-import { Button } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { createRoute } from "@tanstack/react-router"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
+import { Button } from "../../../components/buttons/ActionButton"
 import { paymentsSearchSchema } from "../../../features/payments"
 import { AppearanceSettings } from "../../../features/preferences"
 import { i18next } from "../../../i18n"

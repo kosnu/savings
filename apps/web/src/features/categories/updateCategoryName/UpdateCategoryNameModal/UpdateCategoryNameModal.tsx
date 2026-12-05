@@ -1,8 +1,8 @@
-import { Pencil1Icon } from "@radix-ui/react-icons"
-import { Button } from "@radix-ui/themes"
+import { Pencil as Pencil1Icon } from "lucide-react"
 import { useCallback, type ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../../components/buttons/ActionButton"
 import { ResponsiveOverlay } from "../../../../components/overlay/ResponsiveOverlay"
 import { useDialog } from "../../../../utils/useDialog"
 import { UpdateCategoryNameForm } from "../UpdateCategoryNameForm"
@@ -32,7 +32,7 @@ export function UpdateCategoryNameModal({
       size="1"
       variant="ghost"
     >
-      <Pencil1Icon aria-hidden />
+      <Pencil1Icon size={15} aria-hidden />
       {t("categories.edit")}
     </Button>
   )
