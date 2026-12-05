@@ -19,6 +19,7 @@ interface CategorySelectProps {
   open?: boolean
   position?: ComponentProps<typeof Select.Content>["position"]
   onOpenChange?: SelectOpenChange
+  triggerRef?: ComponentProps<typeof Select.Trigger>["ref"]
 }
 
 const NONE_CATEGORY_VALUE = "none"
@@ -36,6 +37,7 @@ export function CategorySelect({
   open,
   position,
   onOpenChange,
+  triggerRef,
 }: CategorySelectProps) {
   const { t } = useTranslation()
   const selectValue = value === undefined || value === "" ? NONE_CATEGORY_VALUE : value
@@ -67,6 +69,7 @@ export function CategorySelect({
       onValueChange={handleChange}
     >
       <Select.Trigger
+        ref={triggerRef}
         autoFocus={autoFocus}
         className={isNoneSelected ? styles.systemLabel : undefined}
         id={id}

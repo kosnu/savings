@@ -1,8 +1,9 @@
-import { memo, Suspense, useId } from "react"
+import { memo, Suspense, useCallback, useId, useRef, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
+import type { SelectOpenChange } from "../../../../components/inputs/Select"
 import {
   CategoryOption,
   CategorySelect,
@@ -11,6 +12,12 @@ import {
   useCategories,
   usePrefetchCategories,
 } from "../../../categories"
+
+const KEYBOARD_RESIZE_FALLBACK_MS = 600
+
+function isViewportReduced(viewport: VisualViewport) {
+  return viewport.scale === 1 && viewport.height + 1 < window.innerHeight
+}
 
 interface CategoryFieldProps {
   error?: boolean
@@ -30,6 +37,91 @@ export const CategoryField = memo(function CategoryField({
   const id = useId()
   const { t } = useTranslation()
   const categories = usePrefetchCategories()
+  const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const cancelPending = useRef<(() => void) | null>(null)
+
+  const attachTrigger = useCallback((trigger: HTMLButtonElement | null) => {
+    triggerRef.current = trigger
+    return () => {
+      cancelPending.current?.()
+      triggerRef.current = null
+    }
+  }, [])
+
+  const handleOpenChange: SelectOpenChange = (next, details) => {
+    if (cancelPending.current) {
+      details.cancel()
+      cancelPending.current()
+      return
+    }
+
+    const viewport = window.visualViewport
+    const trigger = triggerRef.current
+    if (!next || !viewport || !trigger || !isViewportReduced(viewport)) {
+      setOpen(next)
+      onOpenChange?.(next)
+      return
+    }
+
+    // キーボードが閉じる前の表示領域で、一覧の位置を決めない。
+    details.cancel()
+    trigger.focus({ preventScroll: true })
+    const listeners = new AbortController()
+    const options = { signal: listeners.signal }
+    let frame = 0
+    const fallback = window.setTimeout(finish, KEYBOARD_RESIZE_FALLBACK_MS)
+
+    function cleanup() {
+      listeners.abort()
+      window.cancelAnimationFrame(frame)
+      window.clearTimeout(fallback)
+      cancelPending.current = null
+    }
+
+    function cancel() {
+      cleanup()
+      onOpenChange?.(false)
+    }
+
+    function finish() {
+      if (document.activeElement !== trigger || !trigger?.isConnected) {
+        cancel()
+        return
+      }
+      cleanup()
+      setOpen(true)
+      onOpenChange?.(true)
+    }
+
+    function afterResize() {
+      window.cancelAnimationFrame(frame)
+      if (!viewport || isViewportReduced(viewport)) return
+      frame = window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => {
+          if (!isViewportReduced(viewport)) finish()
+        })
+      })
+    }
+
+    cancelPending.current = cancel
+    onOpenChange?.(true)
+    viewport.addEventListener("resize", afterResize, options)
+    window.addEventListener("resize", afterResize, options)
+    window.addEventListener("blur", cancel, options)
+    trigger.addEventListener("blur", cancel, options)
+    trigger.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Escape") return
+        event.preventDefault()
+        event.stopPropagation()
+        cancel()
+      },
+      options,
+    )
+    afterResize()
+  }
 
   return (
     <BaseField width="300px" maxWidth="100%">
@@ -42,7 +134,9 @@ export const CategoryField = memo(function CategoryField({
         id={id}
         value={value}
         onChange={onChange}
-        onOpenChange={onOpenChange}
+        open={open}
+        onOpenChange={handleOpenChange}
+        triggerRef={attachTrigger}
       >
         <ErrorBoundary fallback={<ErrorCategoryOption />}>
           <Suspense fallback={<LoadingCategoryOption />}>

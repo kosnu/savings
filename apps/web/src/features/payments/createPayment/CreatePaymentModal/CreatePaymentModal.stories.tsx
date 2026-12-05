@@ -175,12 +175,27 @@ export const CategorySelectionDuringViewportResize: Story = {
     const viewport = window.visualViewport
     if (!viewport) throw new Error("Visual Viewport がありません")
 
-    // キーボード収納時のリサイズが選択を閉じないことをブラウザで確認する。
-    await userEvent.pointer([{ keys: "[TouchA>]", target: category }, { keys: "[/TouchA]" }])
-    await dialog.findByRole("listbox")
-    viewport.dispatchEvent(new Event("resize"))
-    window.dispatchEvent(new Event("resize"))
-    await expect(category).toHaveAttribute("aria-expanded", "true")
+    // 実機のキーボードではなく、表示領域が収納途中で段階的に広がる状況を再現する。
+    const initialHeight = viewport.height
+    const simulatedKeyboardHeight = Math.min(240, initialHeight * 0.4)
+    let visibleHeight = initialHeight - simulatedKeyboardHeight
+    Object.defineProperty(viewport, "height", { configurable: true, get: () => visibleHeight })
+    const resizeViewport = (height: number) => {
+      visibleHeight = height
+      viewport.dispatchEvent(new Event("resize"))
+      window.dispatchEvent(new Event("resize"))
+    }
+    try {
+      await userEvent.pointer([{ keys: "[TouchA>]", target: category }, { keys: "[/TouchA]" }])
+      await expect(dialog.queryByRole("listbox")).not.toBeInTheDocument()
+      resizeViewport(initialHeight - simulatedKeyboardHeight / 2)
+      await expect(dialog.queryByRole("listbox")).not.toBeInTheDocument()
+      resizeViewport(initialHeight)
+      await expect(await dialog.findByRole("listbox")).toBeVisible()
+      await expect(category).toHaveAttribute("aria-expanded", "true")
+    } finally {
+      Reflect.deleteProperty(viewport, "height")
+    }
 
     // 未編集での Escape は、支払い作成ではなく一覧だけを閉じる。
     await userEvent.keyboard("{Escape}")
