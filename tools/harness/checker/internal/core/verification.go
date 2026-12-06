@@ -16,10 +16,17 @@ func (s *Checker) mandatoryCommands(paths []string) [][]string {
 		}
 	}
 	web, story := false, false
+	sharedStoryLint, sharedStoryTests := false, false
 	for _, p := range paths {
 		appRuntime := strings.HasPrefix(p, "apps/web/") && !strings.HasPrefix(p, "apps/web/docs/") && !strings.HasSuffix(p, ".md")
 		if appRuntime || p == "package.json" || p == "pnpm-lock.yaml" || p == "pnpm-workspace.yaml" || p == "vite.config.ts" || p == "tools/lint/feature-boundaries.mjs" || strings.HasPrefix(p, "tsconfig") {
 			web = true
+		}
+		if p == "tools/lint/shared-ui-stories.mjs" || p == "tools/lint/shared-ui-stories.test.mjs" {
+			sharedStoryTests = true
+		}
+		if strings.HasPrefix(p, "apps/web/src/components/") && (strings.HasSuffix(p, ".tsx") || strings.HasSuffix(p, "/index.ts")) {
+			sharedStoryLint = true
 		}
 		if strings.HasPrefix(p, "apps/web/.storybook-test/") || p == "apps/web/.storybook/preview.tsx" || p == "apps/web/.storybook/vitest.setup.ts" || p == "apps/web/vitest.config.ts" {
 			story = true
@@ -36,6 +43,12 @@ func (s *Checker) mandatoryCommands(paths []string) [][]string {
 		for _, name := range []string{"web:lint", "web:format-check", "web:typecheck", "web:test:unit-integration"} {
 			out = append(out, []string{"pnpm", "run", name})
 		}
+	}
+	if sharedStoryTests {
+		out = append(out, []string{"node", "--test", "tools/lint/shared-ui-stories.test.mjs"})
+	}
+	if sharedStoryLint || sharedStoryTests {
+		out = append(out, []string{"node", "tools/lint/shared-ui-stories.mjs", "--base", s.Base})
 	}
 	if story {
 		out = append(out, []string{"pnpm", "run", "web:test:storybook"})

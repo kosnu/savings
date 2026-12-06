@@ -94,3 +94,31 @@ func TestHarnessModulesRequireTheirOwnChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestSharedUIStoryGateUsesExistingChecker(t *testing.T) {
+	s := fixture(t)
+	lint := []string{"node", "tools/lint/shared-ui-stories.mjs", "--base", s.Base}
+	tests := []string{"node", "--test", "tools/lint/shared-ui-stories.test.mjs"}
+
+	for _, tc := range []struct {
+		path      string
+		wantLint  bool
+		wantTests bool
+	}{
+		{"apps/web/src/components/inputs/NameField/index.ts", true, false},
+		{"tools/lint/shared-ui-stories.mjs", true, true},
+		{"tools/lint/shared-ui-stories.test.mjs", true, true},
+		{"apps/web/src/features/payments/NameField/index.ts", false, false},
+		{"apps/web/docs/policies/component-structure.md", false, false},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			got := s.mandatoryCommands([]string{tc.path})
+			if hasLint := requireCommandSet([][]string{lint}, got) == nil; hasLint != tc.wantLint {
+				t.Fatalf("Story checker selection = %t, want %t: %v", hasLint, tc.wantLint, got)
+			}
+			if hasTests := requireCommandSet([][]string{tests}, got) == nil; hasTests != tc.wantTests {
+				t.Fatalf("Story checker self-tests selection = %t, want %t: %v", hasTests, tc.wantTests, got)
+			}
+		})
+	}
+}
