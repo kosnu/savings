@@ -5,12 +5,8 @@ description: Execute manually approved Audit improvements or PR comment replies 
 
 # Guardrail improvement
 
-For approved Audit comment handling that requires no improvement, follow Audit policy and
-Git Workflow to reply with reasons and evidence and resolve completed Bot threads, without
-another execution request. Preserve approved targets and explicit limits, keep unfinished
-threads unresolved, and report read-back results. Do not create changes, Task records, empty
-commits, or an improvement cycle solely for this handling. The improvement steps below apply
-only when an actual improvement proposal is approved.
+For approved comment-only handling, follow [Audit’s comment procedure](../../../docs/harness/policies/audit.md#分析後のコメント対応).
+Do not start an improvement cycle. The steps below apply only to an approved improvement proposal.
 
 Apply [エージェント中心の開発](../../../docs/ai-driven-development/workflow.md) and
 [Audit policy](../../../docs/harness/policies/audit.md).
