@@ -206,7 +206,7 @@ variantは操作の意味を固定するために使います。見た目の好�
 | 低優先度操作   | `ghost` / `gray`              | 展開、折りたたみ、編集開始、ナビゲーション、行全体クリック。                         |
 | セッション終了 | `soft` / `gray`               | sign outなど、データを削除しない通常のセッション終了に使う。                         |
 | 危険操作       | `solid`または`soft` / `red`   | delete、removeなど。確定時は強く、導線時はsoftにする。                               |
-| icon-only      | icon button / `ghost`         | メニュー、閉じる、テーマ切替など。必ずaria-labelを付ける。                           |
+| icon-only      | icon button / `ghost`         | メニュー、閉じる、テーマ切替など。aria-labelで操作名を明示する。                     |
 
 配置:
 
@@ -221,8 +221,7 @@ variantは操作の意味を固定するために使います。見た目の好�
 
 - loading中の主操作はspinnerを表示し、disabledにする。
 - loading中に取消できない仕様なら取消もdisabledにする。
-- disabledは見た目だけでなく実際に押せない状態にする。
-- icon-only操作は、視覚アイコンだけに依存せず、aria-labelで操作名を明示する。
+- 操作可否の表現は[状態表現](#状態表現)に従う。
 
 禁止事項:
 

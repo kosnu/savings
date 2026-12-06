@@ -19,7 +19,7 @@ when_to_read:
 
 Webアプリの client-side cache は、サーバーやDBの source of truth を補助するための一時的な読み取り結果として扱います。
 
-React Query cache などの client-side cache を、業務状態そのものの保存先として扱ってはいけません。
+React Query cache などの client-side cache を業務状態の保存先にせず、cache にだけ存在する状態を作りません。
 
 ## 基本方針
 
@@ -28,7 +28,6 @@ React Query cache などの client-side cache を、業務状態そのものの�
 - mutation の成功通知や完了状態は、source of truth の再取得が成功するまで確定させません。invalidation の完了だけを再取得成功とみなさず、再取得に失敗した場合は成功として扱わずエラー状態へ遷移させます。
 - mutation の完了条件として invalidation や refetch を待つ場合は、再取得失敗が呼び出し元へ伝播する設定またはAPIを使います。再取得エラーを成功値へ変換する処理の完了を、source of truth の再取得成功として扱いません。
 - staleTime や refetchOnMount などの設定によって古いデータが残る場合も、まず query の取得・無効化・再取得の責務を見直します。
-- cache の内容にだけ存在する状態を作らないようにします。
 - query key input に default 適用や変換が必要な場合は、query hook の外側で canonical な値へ正規化し、query hook、query key、ErrorBoundary の復帰条件へ同じ値を渡します。それぞれの利用側で同じ正規化処理を重複させません。
 - 同じ query の query key、query function、staleTime などを複数箇所で使う場合は、feature が所有する query options として定義し、利用側で設定を複製しません。
 - 認証ユーザーに依存する query は、ユーザー変更時に query key で cache を分離するか旧 cache を破棄し、旧ユーザーのデータを表示させません。同一ユーザーのトークン更新は、ユーザー切替として扱いません。

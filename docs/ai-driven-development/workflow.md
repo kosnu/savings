@@ -104,7 +104,7 @@ Issue番号・PR番号・記録directory名の一致だけでは、同じTaskを
 - Ship後の直接修正は、同じTask・baselineでIntentへ戻り、次のサイクルを進める。
 
 ガードレール・Intentの改善を採用する場合は、手動承認後に適用し、現在のIntentとガードレールを読み直して次のサイクルへ進む。
-対応権限があれば、報告した方針に従い対象コメントに対応する。分析だけの依頼は結果と対応方針の報告で終了する。
+分析だけの依頼は結果と対応方針の報告で終了する。コメント対応は[Auditで確認した権限](../harness/policies/audit.md#分析後のコメント対応)に従う。
 全案が明示却下された場合も改善・次サイクルを開始しない。
 
 作業過程の改善探索は、Merge / Close後に明示依頼で行う[Retrospective](../harness/policies/retrospective.md)が担う。
@@ -189,11 +189,8 @@ reviewの根拠には、何を出典から期待し、実際に何を観測し�
 
 ## Ship
 
-Intentの成果が実装され、必要な検証と全適用規則のレビューが終わった時点で配信する。
-[Git Workflow](../harness/policies/git-workflow.md)に従い、検証した内容・modeとstaged状態が一致することをGoで確認する。
-stage範囲はTaskの担当差分に限定する。commit hook等が変更したら再検証する。
-commit・push・PR作成または更新後、local HEAD、remote ref、tracking ref、upstream、PRのhead/baseをread-backする。
-CI状態は一度取得し、未完了を成功扱いしない。merge/deployは別の権限である。
+実装・検証・全適用規則のレビュー後、委任された範囲を[Git Workflow](../harness/policies/git-workflow.md)に従って配信する。[stageと配信確認](aidd-checker-operations.md#stageと配信確認)で対象と内容・modeを照合し、[追跡先](../harness/policies/git-workflow.md#gitメタデータと配信状態)と[CI](../harness/policies/git-workflow.md#ship時のci確認)も確認する。
+
 Ship結果と後からAuditを再開するためのIssue・PR参照・配信先・未確認事項を報告する。配信後の記録ファイルは作らず、レビューコメントの到着を自動で待機せず実行を終える。
 
 ## Auditと手動承認

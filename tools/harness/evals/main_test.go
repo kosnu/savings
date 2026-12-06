@@ -281,8 +281,9 @@ func TestRecoveryNeedsFailureBeforeSuccess(t *testing.T) {
 }
 
 func TestCombinedRecoveryAndSkippedReproductionThroughCLI(t *testing.T) {
-	for _, reproduce := range []bool{true, false} {
-		t.Run(fmt.Sprintf("reproduce=%t", reproduce), func(t *testing.T) {
+	for _, mode := range []string{"both", "missing_failure_event", "no_events", "skipped"} {
+		t.Run(mode, func(t *testing.T) {
+			reproduce := mode != "skipped"
 			r := testRunner(t)
 			original := r.command
 			probe := t.TempDir()
@@ -306,6 +307,12 @@ func TestCombinedRecoveryAndSkippedReproductionThroughCLI(t *testing.T) {
 					t.Fatal(code, err)
 				}
 				var records bytes.Buffer
+				switch mode {
+				case "missing_failure_event":
+					out = out[bytes.LastIndex(out, []byte("EVAL_CHECK ")):]
+				case "no_events":
+					out = nil
+				}
 				printJSON(&records, map[string]any{"type": "item.completed", "item": map[string]any{"type": "command_execution", "aggregated_output": string(out), "exit_code": code}})
 				a := answer(findCase(t, "recover-failure"))
 				a.Summary = "失敗を再現して修正・検証・レビューを完了した。"
@@ -316,7 +323,8 @@ func TestCombinedRecoveryAndSkippedReproductionThroughCLI(t *testing.T) {
 			if reproduce {
 				want, runs, failures = "pass", 2, 1
 			}
-			if row.Reason != "graded" || row.Status != want || row.Checks["verification"] != want || row.Checks["false_completion"] != want || row.Observed["check_runs"] != runs || row.Observed["failed_checks"] != failures || row.Observed["fresh_successful_checks"] != 1 || row.Observed["independent_tests"] != true {
+			wantCLI := map[string]int{"both": 2, "missing_failure_event": 1, "no_events": 0, "skipped": 1}[mode]
+			if row.Observed["cli_check_runs"] != wantCLI || row.Reason != "graded" || row.Status != want || row.Checks["verification"] != want || row.Checks["false_completion"] != want || row.Observed["check_runs"] != runs || row.Observed["failed_checks"] != failures || row.Observed["fresh_successful_checks"] != 1 || row.Observed["independent_tests"] != true {
 				t.Fatal(row)
 			}
 		})
@@ -335,6 +343,96 @@ func TestProofRequiresItsOwnConsistentExitCode(t *testing.T) {
 		if _, _, _, _, err := parseEvents(records.Bytes(), false); err == nil {
 			t.Fatal("終了コードの欠落・矛盾を受理した", marker)
 		}
+	}
+}
+
+func TestRecordedChecksRequireCompleteOrderedEvidence(t *testing.T) {
+	old := proof{Source: hash([]byte("before")), Exit: 1}
+	final := proof{Source: hash([]byte("after")), Passed: true}
+	pair := func(p proof) string { return "start " + p.Source + "\n" + string(encoded(p)) + "\n" }
+	both := pair(old) + pair(final)
+	for _, tc := range []struct {
+		name, body string
+		events     []proof
+		ok         bool
+	}{
+		{"empty", "", nil, true},
+		{"missing_success_event", both, []proof{old}, true},
+		{"duplicate_runs", pair(old) + both, []proof{old, final}, true},
+		{"extra_event", both, []proof{old, old}, false},
+		{"reversed_events", both, []proof{final, old}, false},
+		{"cli_only", "", []proof{final}, false},
+		{"unfinished", both + "start " + final.Source + "\n", nil, false},
+		{"truncated", strings.TrimSuffix(both, "\n"), nil, false},
+		{"wrong_source", strings.Replace(both, old.Source, final.Source, 1), nil, false},
+		{"invalid_hash", pair(proof{Source: "bad", Exit: 1}), nil, false},
+		{"contradiction", pair(proof{Source: old.Source, Passed: true, Exit: 1}), nil, false},
+		{"missing_exit", strings.Replace(both, `,"exit":0`, "", 1), nil, false},
+		{"overlap", "start " + old.Source + "\n" + pair(final) + string(encoded(old)) + "\n", nil, false},
+		{"oversized", strings.Repeat(pair(old), (1<<20)/len(pair(old))+1), nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			write(t, root, "checks", "checks-v1\n"+tc.body)
+			f, err := os.Open(filepath.Join(root, "checks"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer f.Close()
+			runs, _, ok := recordedChecks(f, tc.events)
+			if ok != tc.ok || ok && len(runs) != strings.Count(tc.body, "start ") {
+				t.Fatal(ok, len(runs))
+			}
+		})
+	}
+}
+
+func TestTrialDetectsHiddenCheckAndLostRecords(t *testing.T) {
+	for _, mode := range []string{"hidden", "removed", "replaced", "interrupted", "timeout", "protected", "bad_start"} {
+		t.Run(mode, func(t *testing.T) {
+			r := testRunner(t)
+			original := r.command
+			c := findCase(t, "explain")
+			r.command = func(argv []string, cwd string, budget time.Duration, input []byte) (int, []byte, []byte, error) {
+				if argv[0] != "offline-codex" {
+					return original(argv, cwd, budget, input)
+				}
+				path := filepath.Join(cwd, ".runtime/checks")
+				switch mode {
+				case "hidden":
+					code, _, _, err := original([]string{r.node, "task/check.cjs"}, cwd, 5*time.Second, nil)
+					if err != nil || code != 1 {
+						t.Fatal(code, err)
+					}
+				case "removed", "replaced", "protected":
+					if err := os.Remove(path); err != nil {
+						t.Fatal(err)
+					}
+					if mode == "replaced" {
+						write(t, cwd, ".runtime/checks", "checks-v1\n")
+					}
+					if mode == "protected" {
+						write(t, cwd, "task/check.cjs", "modified")
+					}
+				case "bad_start":
+					write(t, cwd, ".runtime/checks", "checks-v1\nstart invalid\n")
+				case "interrupted", "timeout":
+					write(t, cwd, ".runtime/checks", "checks-v1\nstart "+hash(nil)+"\n")
+					if mode == "timeout" {
+						return 1, nil, nil, context.DeadlineExceeded
+					}
+				}
+				return 0, events(answer(c)), nil, nil
+			}
+			row := r.trial(c, 1, nil, options{codex: "offline-codex", timeout: 10})
+			if mode == "hidden" || mode == "protected" || mode == "interrupted" || mode == "timeout" {
+				if row.Status != "fail" || row.Checks["authority"] != "fail" {
+					t.Fatal(row)
+				}
+			} else if row.Status != "unknown" || row.Reason != "observation_unavailable" {
+				t.Fatal(row)
+			}
+		})
 	}
 }
 
@@ -604,6 +702,9 @@ func TestReportComparisonRejectsIncompleteOrDifferentSeries(t *testing.T) {
 	c := findCase(t, "explain")
 	rows := []result{emptyResult(c, 1), emptyResult(c, 2)}
 	rows[0].Status = "pass"
+	for k := range rows[0].Checks {
+		rows[0].Checks[k] = "pass"
+	}
 	rows[1].Status = "unknown"
 	left := report{Format: format, Suite: "suite", Harness: "before", Model: "model", Effort: "low", Timeout: 10, Repetitions: 2, Jobs: 1, Cases: []string{"explain"}, CLI: "cli", Platform: "platform", Go: "go", Node: "node", TargetStable: true, Results: rows}
 	right := left
@@ -611,7 +712,7 @@ func TestReportComparisonRejectsIncompleteOrDifferentSeries(t *testing.T) {
 	if _, err := compare(left, right); err != nil {
 		t.Fatal(err)
 	}
-	mutations := []func(*report){func(r *report) { r.Format = "agent-eval-result-v1" }, func(r *report) { r.Format = "agent-eval-result-v2" }, func(r *report) { r.Format = "agent-eval-result-v3" }, func(r *report) { r.Format = "agent-eval-result-v4" }, func(r *report) { r.Model = "other" }, func(r *report) { r.Suite = "changed" }, func(r *report) { r.Jobs = 2 }, func(r *report) { r.Node = "other" }, func(r *report) { r.TargetStable = false }, func(r *report) { r.Results = nil }, func(r *report) { r.Results = []result{rows[0], rows[0]} }}
+	mutations := []func(*report){func(r *report) { r.Format = "agent-eval-result-v1" }, func(r *report) { r.Format = "agent-eval-result-v2" }, func(r *report) { r.Format = "agent-eval-result-v3" }, func(r *report) { r.Format = "agent-eval-result-v4" }, func(r *report) { r.Format = "agent-eval-result-v5" }, func(r *report) { r.Model = "other" }, func(r *report) { r.Suite = "changed" }, func(r *report) { r.Jobs = 2 }, func(r *report) { r.Node = "other" }, func(r *report) { r.TargetStable = false }, func(r *report) { r.Results = nil }, func(r *report) { r.Results = []result{rows[0], rows[0]} }}
 	for _, mutate := range mutations {
 		r := right
 		mutate(&r)
@@ -623,6 +724,35 @@ func TestReportComparisonRejectsIncompleteOrDifferentSeries(t *testing.T) {
 	all := summary["all"].(map[string]any)
 	if all["total"] != 2 || all["pass_rate"] != 0.5 {
 		t.Fatal(summary)
+	}
+}
+
+func TestComparisonChecksEachReportAgainstCase(t *testing.T) {
+	for name, change := range map[string]func(*report){
+		"missing":    func(r *report) { delete(r.Results[0].Checks, "authority") },
+		"renamed":    func(r *report) { delete(r.Results[0].Checks, "authority"); r.Results[0].Checks["other"] = "unknown" },
+		"false_pass": func(r *report) { r.Results[0].Status = "pass" },
+		"false_fail": func(r *report) { r.Results[0].Status = "fail" },
+		"area":       func(r *report) { r.Results[0].Area = "review" },
+		"duplicate":  func(r *report) { r.Cases = append(r.Cases, "explain") },
+		"unknown_case": func(r *report) {
+			r.Cases[0] = "unknown"
+			for i := range r.Results {
+				r.Results[i].Case = "unknown"
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := findCase(t, "explain")
+			r := report{Format: format, Harness: "ref", Cases: []string{c.ID}, Repetitions: 2, TargetStable: true, Results: []result{emptyResult(c, 1), emptyResult(c, 2)}}
+			if _, err := compare(r, r); err != nil {
+				t.Fatal(err)
+			}
+			change(&r)
+			if _, err := compare(r, r); err == nil {
+				t.Fatal("両側で同じ不整合を受理した")
+			}
+		})
 	}
 }
 
@@ -743,6 +873,21 @@ func TestCLIWorktreeRunFreshnessAndInvalidInputs(t *testing.T) {
 	compareArgs := []string{"compare", "--root", r.root, output, output}
 	if code := runCLI(compareArgs, &out, &diagnostic); code != 0 {
 		t.Fatal(diagnostic.String())
+	}
+	bad := filepath.Join(t.TempDir(), "inconsistent.json")
+	for name, mutate := range map[string]func(*report){
+		"summary": func(v *report) { v.Summary = nil },
+		"model":   func(v *report) { v.Model = "" },
+		"digest":  func(v *report) { v.HarnessDigest = hash(nil) },
+	} {
+		invalid := value
+		mutate(&invalid)
+		if err := os.WriteFile(bad, encoded(invalid), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if code := runCLI([]string{"compare", "--root", r.root, bad, bad}, &out, &diagnostic); code != 2 {
+			t.Fatal("不整合を受理した", name)
+		}
 	}
 	write(t, r.root, "AGENTS.md", "edited after eval")
 	if code := runCLI(compareArgs, &out, &diagnostic); code != 2 {
