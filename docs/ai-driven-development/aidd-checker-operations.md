@@ -51,18 +51,15 @@ rm /tmp/harness-rule-paths.json
 /tmp/harness-checker verify --base HEAD -- tools/harness/checker/
 ```
 
-この例の `HEAD` は最初のcommit前を想定する。commit後や再開時も同じ比較元SHAを使う。`plan` で規約本文の参照先と必須コマンドを確認し、`verify` は実行時の差分から同じ情報を導出する。ADR変更では、実際の配信先ブランチを使って下記のADR履歴検査も実行する。Gitの空白検査は追跡対象を比較するため、新規ファイルの空白はstage後の `ship-check` でも確認する。対象外のpathが出たら変更の出所と委任範囲を確認する。検査を通すために差分一覧をそのまま委任範囲へ渡さない。
+この例の `HEAD` は最初のcommit前を想定する。commit後や再開時も同じ比較元SHAを使う。対象外のpathが出たら出所と委任範囲を確認する。差分一覧をそのまま委任範囲へ渡さない。未追跡ファイルの空白はstage後の `ship-check` で確認する。
+
+[ADRの変更](../harness/policies/documentation-policy.md#adrの変更)では、`plan` と両形式の `verify` に `--base-ref origin/<配信先ブランチ>` を追加する。pathを並べる場合は `--` の前に指定する。`--base` はTaskの比較元のままにする。配信先を指定すると、Task開始前の変更も含めて採択済みADRの履歴検査が入る。`--input` では計画に出たコマンドも含める。
 
 `verify` のJSONでは `context.commands` と `results` のindexが対応する。成否は終了コードと検証中の安定性で判断する。通常の開発は工程ファイルを作らず、PRまたは会話に検証結果と未確認事項を示す。
 
 機械で選べる必須コマンドに加え、Intentや規約が求める実動作、追加テスト、evalを個別に実行する。既存の `verify --base <比較元> --input <一時JSON>` も利用できる。入力は委任範囲の `paths`、実行するargv配列の `commands`、実差分に必要な規約IDの `rules`。既存形式では不足する必須コマンド・規約を拒否し、所定の工程記録の追加・更新を補助差分として扱う。path指定方式では工程記録も明示的に範囲へ含める。
 
-Webの整形は検証batchの前に行う。失敗修正後は開始済みbatchを終えてから必要な検証をやり直す。
-同一差分で確認済みの検証を、記録更新のために再実行しない。
-
-ハーネス変更で必要なevalは[Workflow](workflow.md#ハーネス変更時のeval)と[evalの操作](agent-evals.md#実行と比較)に従い、
-通常検証後、レビュー・commit前に変更前commitと`--worktree`の候補を比較する。
-Coreは意味的な適用要否や評価点による自動gateを追加せず、比較結果と未確認事項を既存の検証・レビュー要約へ含める。
+[検証順序](../../AGENTS.md#verification)と[ハーネス変更時のeval](workflow.md#ハーネス変更時のeval)も適用する。
 
 ## 工程結果の更新
 
@@ -152,16 +149,8 @@ Coreの結果だけで未実施の検証・レビュー・CIを成功にしな�
 
 ## Core・CI・hookの検証
 
-```sh
-go -C tools/harness/checker test ./...
-go -C tools/harness/checker vet ./...
-go -C tools/harness/session-metrics test ./...
-go -C tools/harness/session-metrics vet ./...
-python3 -B -m unittest -v tools.harness.tests.test_shared_gate
-python3 -B docs/harness/scripts/validate_accepted_adrs.py --repo-root . --base-ref origin/main
-```
-
-CIはcandidateの実差分・規約graph・Core test/vet・共有Git gate・ADR履歴を確認する。
+[変更別の検証コマンド](../../tools/harness/checker/internal/core/verification.go)は `plan` で確認する。
+差分のない状態で個別に再現するときは[CIの呼び出し](../../.github/workflows/harness_checker_ci.yaml)を参照する。
 Taskの有無によるgateと、記録だけを理由にした自動依存更新の例外は設けない。
 既存hookはstageに必要な検査を維持し、旧Task/eventを要求しない。旧Codex lifecycle hookは現行の入口ではない。
 

@@ -10,6 +10,9 @@ import (
 
 func (s *Checker) mandatoryCommands(paths []string) [][]string {
 	out := [][]string{{"git", "diff", "--check"}}
+	if s.BaseRef != "" {
+		out = append(out, []string{"python3", "-B", "docs/harness/scripts/validate_accepted_adrs.py", "--repo-root", ".", "--base-ref", s.BaseRef})
+	}
 	for _, module := range []string{"tools/harness/checker", "tools/harness/session-metrics", "tools/harness/evals"} {
 		if slices.ContainsFunc(paths, func(p string) bool { return strings.HasPrefix(p, module+"/") }) {
 			out = append(out, []string{"go", "-C", module, "test", "./..."}, []string{"go", "-C", module, "vet", "./..."})
@@ -39,6 +42,9 @@ func (s *Checker) mandatoryCommands(paths []string) [][]string {
 	}
 	if story {
 		out = append(out, []string{"pnpm", "run", "web:test:storybook"})
+	}
+	if slices.Contains(paths, "tools/harness/tests/test_shared_gate.py") || slices.Contains(paths, "tools/lint/feature-boundaries.mjs") || slices.Contains(paths, "vite.config.ts") || slices.Contains(paths, ".vite-hooks/pre-commit") {
+		out = append(out, []string{"python3", "-B", "-m", "unittest", "-v", "tools.harness.tests.test_shared_gate"})
 	}
 	sharedStoryTool := slices.Contains(paths, "tools/lint/shared-ui-stories.mjs") || slices.Contains(paths, "tools/lint/shared-ui-stories.test.mjs")
 	if sharedStoryTool {

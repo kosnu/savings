@@ -199,6 +199,32 @@ class SharedGateTests(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn(b"public-imports", result.stdout + result.stderr)
 
+    def test_component_entry_lint(self):
+        web = self.root / "apps/web"
+        (web / "node_modules").symlink_to(REPOSITORY / "apps/web/node_modules", target_is_directory=True)
+        for directory, source, allowed in (
+            ("components/inputs/Field", 'export { Field } from "./Field"', True),
+            ("features/example/Field", 'export type { Props } from "./Field.tsx"', True),
+            ("features/example/Shadow", 'export { helper } from "./Shadow.ts"', False),
+            ("features/example/Shadow", 'export { helper } from "./Shadow"', False),
+            ("features/example", 'export { helper } from "./helper"', True),
+            ("features/example/Field", 'export { helper } from "./helper"', False),
+            ("components/inputs/Field", 'export * from "./helper"', False),
+            ("app/Field", 'import { helper } from "./helper"\nexport { helper as Field }', False),
+        ):
+            with self.subTest(directory=directory, source=source):
+                folder = f"apps/web/src/{directory}"
+                entry = f"{folder}/index.ts"
+                self.write(f"{folder}/{Path(directory).name}.tsx", "export type Props = string\nexport const Field = () => null\n")
+                self.write(f"{folder}/helper.ts", "export const helper = 1\n")
+                if Path(directory).name == "Shadow":
+                    self.write(f"{folder}/Shadow.ts", "export const helper = 1\n")
+                self.write(entry, source + "\n")
+                result = self.run_command("vp", "lint", Path(entry).relative_to("apps/web"), cwd=web, success=allowed)
+                if not allowed:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(b"component-entry", result.stdout + result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

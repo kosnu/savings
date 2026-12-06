@@ -78,11 +78,7 @@ when_to_read:
 
 ## 参照ルール
 
-作業対象と判断に必要な文書を、`docs/harness/rule-map.json` と該当領域の front matter（`area`, `applies_to`, `topics`, `when_to_read`, `status`）から選びます。毎回すべてのdocsを走査したり、参照先を一括で読んだりせず、対象・判断・実行段階に応じて必要な本文を読みます。path/surface直接一致、`depends_on`、レビュー必須の参照は省略しません。
-
-`status: deprecated` の文書は、廃止済みの挙動や移行経緯を調べる場合を除き、現在の実装方針の根拠にしません。
-
-front matter は探索用メタデータであり、強制ルールではありません。共通の入口と全作業に適用する制約は `AGENTS.md`、対象別の仕様・ルールは責務ある正本に置きます。複数文書の関係や依存を agent に辿らせる場合は、`docs/harness/rule-map.json` で索引化します。
+[索引](../rule-map.json)の必須参照と[レビュー対象](code-review.md#文脈取得とレビュー権限)を満たしたうえで、判断に不足する資料をfront matterから探します。廃止文書は当時の挙動や移行経緯の確認に使います。
 
 ### 現行ルールの選択
 
@@ -166,20 +162,10 @@ Copilotの `.github/instructions/*.instructions.md` も入口として扱いま�
 
 ## ADRの変更
 
-ADRは意思決定時点の記録です。採択済みADRのDecision、Context、Consequences本文を後から現在方針に合わせて書き換えてはいけません。
+採択時の判断を保存します。補足は末尾に `## Clarification: 件名 (YYYY-MM-DD)` と本文を追記します。判断が変わる場合は新しいADRに置き換え関係を明示します。現行の仕様は責務ある正本に反映し、なければ作成します。正本とADRを相互リンクし、対象作業から正本が選ばれるよう[参照関係](#判断の移動分割置換と適用経路)も確認します。
 
-既存ADRの補足が必要な場合は、日付付きのClarificationとして追記します。意思決定が変わる場合は、既存ADRを改変せず、新しいADRを作成して置き換え関係を明示します。
+履歴の保護は配信先とのmerge-baseを基準にします。開発では[Coreの検証](../../ai-driven-development/aidd-checker-operations.md#検証)に配信先を渡します。読み取り専用レビューなどで履歴だけを確認する場合は、同じ検査を直接実行します。
 
-ADRに含まれる現行の仕様・ルールは責務ある正本へ反映し、正本がなければ作成します。新しいADRで仕様や既存判断を変更するときは、正本への反映と、参照関係・rule-mapの対象path/surface・依存関係の確認を同じ変更で行います。
-
-正本と関連ADRは相互リンクし、ADRへのリンクだけで正本の本文や必須選択を代替しません。通常の開発・レビューでは現行正本を適用し、ADRは判断の理由や経緯を調べるときに参照します。
-
-ADRのレビューでは、履歴保護と現行正本への反映を別々に確認します。過去のADRを参照するだけの作業に、当時の判断を現行ルールとして適用しません。
-
-採択済みADRを含む差分では、PRのbase branchとのmerge-baseを基準に次を実行します。
-
-```bash
+```sh
 python3 -B docs/harness/scripts/validate_accepted_adrs.py --repo-root . --base-ref origin/<base-branch>
 ```
-
-validatorは指定したorigin remote-tracking branchとの単一merge-baseをbaselineにし、shallow historyと任意commit指定を拒否します。baselineで`doc_type: adr`かつ`status: accepted`の全文書を対象に、Context、Decision、Consequences、既存Clarificationのsource変更と文書の削除・移動を拒否します。既存履歴の末尾への日付付きClarification追記と、新しいADRの追加は許可します。

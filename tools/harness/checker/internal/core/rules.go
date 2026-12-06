@@ -57,22 +57,26 @@ func frontMatterWords(data []byte) (map[string][]string, bool) {
 			key = key[1 : len(key)-1]
 		}
 		raw = strings.TrimSpace(raw)
-		if raw == "" {
-			continue
-		}
-		if raw[0] == '\'' || raw[0] == '"' {
+		// 読み取れない値も1件に数え、同じキーの別の値だけで検査を通さない。
+		word := ""
+		if strings.HasPrefix(raw, "'") || strings.HasPrefix(raw, `"`) {
 			value, rest, found := strings.Cut(raw[1:], string(raw[0]))
 			if found && (strings.TrimSpace(rest) == "" || strings.HasPrefix(strings.TrimSpace(rest), "#")) {
-				values[key] = append(values[key], value)
+				word = value
 			}
-			continue
+		} else if !strings.HasPrefix(raw, "*") {
+			fields := strings.Fields(raw)
+			if len(fields) == 1 || len(fields) > 1 && strings.HasPrefix(fields[1], "#") {
+				word = fields[0]
+			}
 		}
-		fields := strings.Fields(raw)
-		if len(fields) == 1 || strings.HasPrefix(fields[1], "#") {
-			values[key] = append(values[key], fields[0])
-		}
+		values[key] = append(values[key], word)
 	}
 	return values, false
+}
+
+func isADR(path string, header map[string][]string) bool {
+	return strings.Contains("/"+path, "/adr/") || slices.Contains(header["doc_type"], "adr")
 }
 
 func glob(pattern, value string) (bool, error) {
@@ -153,7 +157,7 @@ func ResolveRules(root string, paths []string) ([]Rule, error) {
 			return nil, e
 		}
 		header, _ := frontMatterWords(data)
-		if strings.Contains("/"+r.File, "/adr/") || slices.Contains(header["doc_type"], "adr") {
+		if isADR(r.File, header) {
 			return nil, fmt.Errorf("ADR history cannot be a required rule: %s", r.ID)
 		}
 		if slices.Contains(header["status"], "deprecated") {

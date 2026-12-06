@@ -118,7 +118,7 @@ Story は対象コンポーネント自体を `component` に指定し、少な�
 
 Page Story から子コンポーネントが表示されていても、子コンポーネント自身の Story を作成したことにはなりません。各 Story は、対象コンポーネントの責務と状態を単独で確認できる境界にします。
 
-共有UIの新規公開には、CoreとFrontend CIが[同じStory検査](../../../../tools/lint/shared-ui-stories.mjs)を使います。レビューでは、対象コンポーネントの責務に応じた状態を単独で確認できるか判断します。
+[共有UIの差分検査](../../../../tools/lint/shared-ui-stories.mjs)と[既存のStoryを読む統合テスト](../../src/test/storyCoverage.test.tsx)を併用します。検査が通っても、対象となる部品の漏れ、同じファイルで公開する部品の選択、通常状態と主要な状態を単独で確認できるかはレビューで判断します。
 
 ### 非同期状態を所有するコンポーネントの判断
 
@@ -141,11 +141,9 @@ Story の作成条件と Storybook browser test の対象条件は別です。co
 
 ## index.ts の扱い
 
-コンポーネントディレクトリの `index.ts` は、そのコンポーネントの公開口として置きます。
-`index.ts` で再エクスポートしてよいのは、同じディレクトリにある同名のコンポーネント実装ファイルだけです。
+コンポーネントの公開口では、同じディレクトリの同名実装からコンポーネント定義だけを再エクスポートします。[lint](../../../../tools/lint/feature-boundaries.mjs)が追えない参照や、同じ実装にあるprovider、hook、utility、schema、adapterなど別の責務の公開はレビューで確認します。
 
-一方で、feature 直下の `index.ts` は `apps/web/docs/policies/feature-directory.md` で扱う feature の公開面であり、コンポーネントディレクトリの `index.ts` とは別のものです。
-コンポーネントディレクトリの `index.ts` から provider、hook、utility、schema、adapter など、コンポーネント定義以外の実装を再エクスポートしてはいけません。
+feature直下の `index.ts` は[featureの公開面](feature-directory.md)として扱います。
 
 ## 対象外
 

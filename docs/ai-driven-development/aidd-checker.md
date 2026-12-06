@@ -22,7 +22,7 @@ Issue [#1903](https://github.com/kosnu/savings/issues/1903)のIntentに基づき
 ## 検査の責務
 
 - `rules`: path/surface一致と依存closureを解決し、規約索引の不備を拒否する。
-- `check-changes --base`: merge-baseと現在の実差分から適用規約を解決し、[文書規約](../harness/policies/documentation-policy.md)に沿って、変更した `docs/` 直下の文書の配置と、Copilotのレビュー指示でcloud agentを除外しているかを検査する。同じ検査を `plan` と両形式の `verify` にも適用する。
+- `check-changes --base`: merge-baseと現在の実差分から適用規約を解決し、[文書規約](../harness/policies/documentation-policy.md)に沿って、変更した `docs/` 直下の文書配置とCopilotレビュー指示の適用範囲を検査する。同じ検査を `plan` と両形式の `verify` にも適用する。
 - `plan --base <commit/ref> -- <path>...`: 明示された委任範囲内の実差分、固定した比較元SHA、適用規約のID・本文パス、必須コマンドを返す。コマンドは実行しない。
 - `verify --base <commit/ref> -- <path>...`: 同じ計画を現在の差分から組み直して実行する。空差分、範囲外（工程記録を含む）、文書の誤配置はコマンド実行前に拒否する。
 - `verify --base --input`: 有限の対象path・command・ruleを入力として、差分の範囲と必須command・ruleの不足を拒否し、commandを実行する。
@@ -32,7 +32,9 @@ Issue [#1903](https://github.com/kosnu/savings/issues/1903)のIntentに基づき
 - `record-finish`: 短い結果だけを保存する。開始後の対象変更をpassとして保存しない。
 - `record-read`: 現在の対象と照合し、前サイクル・対象変更・runningを現在の成功として返さない。
 
-既存の計画入力（`verify --input`）の対象pathは実際の変更対象を指定する。記録契約の配置に一致する`.aidd/v4/<作業名>/events/<6桁の連番>.json`の追加・更新は工程結果の補助差分として許可し、対象pathへの追加を要求しない。作業名は下記の共通受理条件に従う。工程結果の削除と、この配置に一致しないファイルは通常の対象path検査を受ける。`.aidd/`全体を除外しない。
+[検証の操作](aidd-checker-operations.md#検証)に従い、ADR変更では配信先を指定する。Task差分の変更前後で `docs/`・`apps/` 内のMarkdownが `adr/` 配下または `doc_type: adr` なら指定が必要になる。
+
+`verify --input` の補助差分は、下記の記録契約に合う工程結果の追加・更新に限る。削除やその他の `.aidd/` の変更は委任範囲の明示が必要になる。
 
 snapshotは検査中のメモリ内だけで使用する。検証結果はcommandのindex・終了コードと実行前後の安定性を返す。path指定では実際に使用した計画も返す。
 検証実行中の安定性とShipの内容・mode照合には工程結果も含める。補助差分の許可で、検証commandによるファイル変更やstageとの不一致を許可しない。

@@ -118,7 +118,11 @@ func TestRepositoryReviewRouting(t *testing.T) {
 		required []string
 		excluded []string
 	}{
-		{"tools/lint/feature-boundaries.mjs", []string{"ai-driven.change-coverage", "web.feature-directory"}, nil},
+		{"tools/lint/feature-boundaries.mjs", []string{"ai-driven.change-coverage", "web.feature-directory", "web.component-structure"}, nil},
+		{"apps/web/src/app/AppLayout/index.ts", []string{"web.component-structure"}, nil},
+		{"apps/web/src/app/Sidebar/Sidebar.tsx", []string{"web.component-structure"}, nil},
+		{"apps/web/src/app/routes/HomePage/index.ts", []string{"web.component-structure"}, nil},
+		{"apps/web/src/app/routes/authRedirect.ts", nil, []string{"web.component-structure"}},
 		{"apps/web/src/components/inputs/Field/index.ts", []string{"web.component-structure"}, nil},
 		{"apps/web/src/features/budgets/removeMonthlyBudget/removeMonthlyBudget.ts", []string{"domain.monthly-budget", "policy.transaction-boundaries"}, nil},
 		{"apps/web/src/features/payments/listPayment/RecentPayments/RecentPayments.tsx", []string{"web.query-cache", "web.suspense-boundaries"}, nil},
@@ -134,6 +138,7 @@ func TestRepositoryReviewRouting(t *testing.T) {
 		{"apps/api/supabase/migrations/20260901000000_enforce_monthly_budget_record_write_boundary.sql", []string{"domain.monthly-budget", "policy.temporal-data", "policy.transaction-boundaries", "policy.query-performance"}, []string{"domain.payment"}},
 		{"apps/api/supabase/tests/ensure_authenticated_user.test.sql", []string{"domain.user", "policy.transaction-boundaries"}, []string{"domain.monthly-budget", "domain.payment"}},
 		{"apps/web/src/app/routes/HomePage/HomePage.stories.tsx", []string{"policy.code-review", "web.storybook-browser-tests"}, []string{feedback, audit}},
+		{"apps/web/src/test/storyCoverage.test.tsx", []string{"web.component-structure", "web.test-policy"}, nil},
 		{"docs/architecture.md", []string{"documentation.policy"}, []string{feedback, audit}},
 		{".github/workflows/harness_checker_ci.yaml", []string{"ai-driven.checker"}, []string{feedback, audit}},
 		{"docs/harness/policies/review-feedback-classification.md", []string{feedback, audit, "policy.git-workflow"}, nil},

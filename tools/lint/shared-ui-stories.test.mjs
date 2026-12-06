@@ -7,7 +7,7 @@ import { test } from "node:test"
 
 import { findMissingStories } from "./shared-ui-stories.mjs"
 
-await test("新規公開の共有UIだけに専用Storyを求める", (t) => {
+await test("共有UIの新規公開時の欠落と公開中の専用Storyの削除を検出する", (t) => {
   const root = mkdtempSync(join(tmpdir(), "shared-ui-stories-"))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const git = (...args) => execFileSync("git", args, { cwd: root, stdio: "pipe" })
@@ -16,11 +16,17 @@ await test("新規公開の共有UIだけに専用Storyを求める", (t) => {
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, "index.ts"), entry)
     writeFileSync(join(dir, `${name}.tsx`), `export function ${name}() { return <input /> }\n`)
-    if (story) writeFileSync(join(dir, `${name}.stories.tsx`), "export default {}\n")
+    if (story)
+      writeFileSync(
+        join(dir, `${name}.stories.tsx`),
+        `import { ${name} } from "./${name}"\nexport default { component: ${name} }\nexport const Default = {}\n`,
+      )
   }
 
   git("init", "-q")
   add("Existing", 'export { Existing } from "./Existing"')
+  add("Retained", 'export { Retained } from "./Retained"', true)
+  add("Removed", 'export { Removed } from "./Removed"', true)
   add("PublicLater", 'export type { PublicLaterProps } from "./PublicLater"')
   git("add", ".")
   git("-c", "user.name=Story Test", "-c", "user.email=fixture@example.com", "commit", "-qm", "base")
@@ -31,8 +37,11 @@ await test("新規公開の共有UIだけに専用Storyを求める", (t) => {
   add("FieldTypes", 'export { type FieldTypes } from "./FieldTypes"')
   add("OnlyTypes", 'export type { OnlyTypes } from "./OnlyTypes"')
   add("Outside", 'export { Outside } from "./Outside"', false, "features/payments")
+  rmSync(join(root, "apps/web/src/components/inputs/Retained/Retained.stories.tsx"))
+  rmSync(join(root, "apps/web/src/components/inputs/Removed"), { recursive: true })
   const missing = [
     "apps/web/src/components/inputs/PublicLater/PublicLater.stories.tsx",
+    "apps/web/src/components/inputs/Retained/Retained.stories.tsx",
     "apps/web/src/components/inputs/Select/Select.stories.tsx",
   ]
   assert.deepEqual(findMissingStories(root, "HEAD"), missing)

@@ -7,10 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -37,14 +39,52 @@ func CheckChanges(root, baseRef string) error {
 		return e
 	}
 	paths := changed(before, after)
-	if e = checkDocuments(root, paths, after); e != nil {
+	if e = s.checkDocuments(paths, before, after); e != nil {
 		return e
 	}
 	_, e = ResolveRules(root, paths)
 	return e
 }
 
-func checkDocuments(root string, paths []string, after Snapshot) error {
+// 規約で使う相対リンクのファイル部分だけを扱う。見出しや参照形式はレビューで確認する。
+var (
+	docLink  = regexp.MustCompile(`\[[^\]]*\]\(<?([^<>\s()]+)>?(?:\s+"[^"]*")?\)`)
+	codeSpan = regexp.MustCompile("`+[^`]*`+")
+)
+
+func missingDocuments(source string, data []byte, files Snapshot) []string {
+	var missing []string
+	var fence string
+	for line := range strings.Lines(string(data)) {
+		if strings.HasPrefix(line, "    ") || strings.HasPrefix(line, "\t") {
+			continue
+		}
+		line = strings.TrimSpace(line)
+		if fence != "" {
+			if strings.HasPrefix(line, fence) && strings.Trim(line, fence[:1]) == "" {
+				fence = ""
+			}
+			continue
+		}
+		if strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") {
+			fence = line[:len(line)-len(strings.TrimLeft(line, line[:1]))]
+			continue
+		}
+		for _, match := range docLink.FindAllStringSubmatch(codeSpan.ReplaceAllString(line, ""), -1) {
+			u, err := url.Parse(match[1])
+			if err != nil || u.IsAbs() || u.Host != "" || path.IsAbs(u.Path) || !strings.HasSuffix(u.Path, ".md") {
+				continue
+			}
+			target := path.Join(path.Dir(source), u.Path)
+			if _, ok := files[target]; !ok {
+				missing = append(missing, target)
+			}
+		}
+	}
+	return missing
+}
+
+func (s *Checker) checkDocuments(paths []string, before, after Snapshot) error {
 	for _, p := range paths {
 		if _, present := after[p]; !present {
 			continue
@@ -52,18 +92,46 @@ func checkDocuments(root string, paths []string, after Snapshot) error {
 		if path.Dir(p) == "docs" && strings.EqualFold(path.Ext(p), ".md") && p != "docs/README.md" && p != "docs/architecture.md" {
 			return fmt.Errorf("%s: 文書の責務に合うディレクトリへ配置してください (docs/harness/policies/documentation-policy.md#配置先)", p)
 		}
-		if p == ".github/instructions/code-review.instructions.md" {
-			if after[p].Mode == "120000" {
+		guidance := after[p].adr || path.Base(p) == "AGENTS.md" ||
+			strings.HasPrefix(p, ".agents/skills/") || strings.HasPrefix(p, ".github/skills/") ||
+			strings.HasPrefix(p, ".github/instructions/") || strings.HasPrefix(p, ".github/agents/") ||
+			strings.HasPrefix(p, "docs/ai-driven-development/") || p == "docs/harness/index.md" ||
+			strings.HasPrefix(p, "docs/harness/policies/") || strings.HasPrefix(p, "apps/web/docs/policies/")
+		if !guidance || !strings.HasSuffix(p, ".md") {
+			continue
+		}
+		const copilot = ".github/instructions/code-review.instructions.md"
+		if after[p].Mode == "120000" {
+			if p == copilot {
 				return fmt.Errorf("%s: store the review instructions in a regular file so the verified snapshot includes excludeAgent", p)
 			}
-			data, err := os.ReadFile(filepath.Join(root, p))
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(s.Root, p))
+		if err != nil {
+			return err
+		}
+		if p == copilot {
+			header, closed := frontMatterWords(data)
+			if !closed || !slices.Equal(header["applyTo"], []string{"**"}) || !slices.Equal(header["excludeAgent"], []string{"cloud-agent"}) {
+				return fmt.Errorf("%s: set applyTo: \"**\" and excludeAgent: cloud-agent in the review instructions front matter", p)
+			}
+		}
+		missing := missingDocuments(p, data, after)
+		if len(missing) > 0 && before[p].adr {
+			// 保護履歴に元からある欠落だけを除き、追記した同じ参照は検査する。
+			old, err := git(s.Root, "show", s.Base+":"+p)
 			if err != nil {
 				return err
 			}
-			header, closed := frontMatterWords(data)
-			if !closed || !slices.Equal(header["excludeAgent"], []string{"cloud-agent"}) {
-				return fmt.Errorf("%s: set excludeAgent: cloud-agent in the review instructions front matter", p)
+			for _, prior := range missingDocuments(p, old, before) {
+				if i := slices.Index(missing, prior); i >= 0 {
+					missing = slices.Delete(missing, i, i+1)
+				}
 			}
+		}
+		if len(missing) > 0 {
+			return fmt.Errorf("%s: リンク先 %s がありません。実在する文書への相対リンクに修正してください", p, missing[0])
 		}
 	}
 	return nil
@@ -114,7 +182,8 @@ func (s *Checker) prepare(paths []string, legacy bool) (VerificationContext, err
 	if !legacy && len(v.Changed) == 0 {
 		return v, fmt.Errorf("no changes against baseline")
 	}
-	if err = checkDocuments(s.Root, v.Changed, work); err != nil {
+	pinned := Checker{Root: s.Root, Base: v.Base, BaseRef: s.BaseRef}
+	if err = pinned.checkDocuments(v.Changed, base, work); err != nil {
 		return v, err
 	}
 	rules, err := ResolveRules(s.Root, v.Changed)
@@ -125,7 +194,11 @@ func (s *Checker) prepare(paths []string, legacy bool) (VerificationContext, err
 	for _, r := range rules {
 		v.Rules = append(v.Rules, RuleSource{ID: r.ID, File: r.File})
 	}
-	pinned := Checker{Root: s.Root, Base: v.Base}
+	// 配信先はTaskの比較元SHAから推定できない。削除や種別変更では変更前も調べる。
+	adrChanged := slices.ContainsFunc(v.Changed, func(p string) bool { return base[p].adr || work[p].adr })
+	if (adrChanged || s.BaseRef != "") && !strings.HasPrefix(strings.TrimPrefix(s.BaseRef, "refs/remotes/"), "origin/") {
+		return v, fmt.Errorf("for ADR history supply --base-ref origin/<delivery-branch> in addition to --base")
+	}
 	v.Commands = pinned.mandatoryCommands(v.Changed)
 	if !legacy {
 		// stage済み・commit済みの変更も比較元から検査する。

@@ -27,6 +27,10 @@ func run() error {
 	f := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	var input, base, paths *string
 	var task, cycle, kind, record *string
+	var baseRef string
+	if args[0] == "plan" || args[0] == "verify" {
+		f.StringVar(&baseRef, "base-ref", "", "origin/<delivery branch> for accepted ADR history")
+	}
 	switch args[0] {
 	case "record-begin":
 		task = f.String("task", "", "existing task directory name")
@@ -58,7 +62,7 @@ func run() error {
 	if e != nil {
 		return e
 	}
-	checker := &core.Checker{Root: abs}
+	checker := &core.Checker{Root: abs, BaseRef: baseRef}
 	encode := func(v any) error { return json.NewEncoder(os.Stdout).Encode(v) }
 	switch args[0] {
 	case "record-begin":
