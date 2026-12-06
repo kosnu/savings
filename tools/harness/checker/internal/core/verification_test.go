@@ -1,15 +1,98 @@
 package core
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 )
 
+func TestADRHistoryUsesDeliveryBranch(t *testing.T) {
+	s := fixture(t)
+	const script = "docs/harness/scripts/validate_accepted_adrs.py"
+	data, err := os.ReadFile(filepath.Join("../../../../..", script))
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, s.Root, script, string(data))
+	const path = "apps/web/docs/decisions/choice.md"
+	const accepted = "---\ndoc_type: 'adr' # history\nstatus: accepted\n---\n## Context\nA\n## Decision\nB\n## Consequences\nC\n"
+	put(t, s.Root, path, accepted)
+	command(t, s.Root, "add", ".")
+	command(t, s.Root, "commit", "-m", "accepted")
+	command(t, s.Root, "update-ref", "refs/remotes/origin/release", "HEAD")
+	// Task開始前の追記を、配信先ですでに保護されている履歴と混同しない。
+	put(t, s.Root, path, accepted+"\n## Clarification: Draft (2026-01-01)\nDraft\n")
+	command(t, s.Root, "commit", "-am", "draft")
+	s.Base = command(t, s.Root, "rev-parse", "HEAD")
+	scope := []string{path}
+	var log bytes.Buffer
+	put(t, s.Root, path, accepted+"\n## Clarification: Final (2026-01-02)\nFinal\n")
+	for _, ref := range []string{"", s.Base, "main"} {
+		s.BaseRef = ref
+		if _, err := s.Plan(scope); err == nil || !strings.Contains(err.Error(), "--base-ref") {
+			t.Fatalf("missing delivery branch accepted: %q, %v", ref, err)
+		}
+	}
+	s.BaseRef = "origin/release"
+	v, err := s.VerifyScope(scope, &log)
+	if err != nil || !v.Stable || len(v.Results) != 2 || !strings.Contains(log.String(), "checked=1") {
+		t.Fatalf("valid clarification: %v %v %s", v, err, &log)
+	}
+	plan := VerificationPlan{Paths: scope, Commands: [][]string{{"git", "diff", "--check"}}}
+	if _, err := s.Verify(plan, &log); err == nil || !strings.Contains(err.Error(), script) {
+		t.Fatalf("legacy input skipped ADR check: %v", err)
+	}
+	plan.Commands = append(plan.Commands, v.Context.Commands[1])
+	if _, err := s.Verify(plan, &log); err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range []string{"overwrite", "delete"} {
+		if change == "delete" {
+			command(t, s.Root, "rm", "-f", path)
+		} else {
+			put(t, s.Root, path, "## Context\nA\n## Decision\nChanged\n## Consequences\nC\n")
+		}
+		s.BaseRef = ""
+		if _, err := s.Plan(scope); err == nil || !strings.Contains(err.Error(), "--base-ref") {
+			t.Fatalf("%s lost the original ADR: %v", change, err)
+		}
+		s.BaseRef = "origin/release"
+		log.Reset()
+		if _, err := s.VerifyScope(scope, &log); err == nil || !strings.Contains(log.String(), "accepted ADR") {
+			t.Fatalf("%s: %v %s", change, err, &log)
+		}
+	}
+}
+
+func TestADRSelection(t *testing.T) {
+	s := fixture(t)
+	put(t, s.Root, "docs/guide/note.md", "doc_type: adr in ordinary text")
+	if _, err := s.Plan([]string{"docs/"}); err != nil {
+		t.Fatal(err)
+	}
+	put(t, s.Root, "docs/adr/new.md", "# New decision")
+	if _, err := s.Plan([]string{"docs/"}); err == nil || !strings.Contains(err.Error(), "--base-ref") {
+		t.Fatalf("new ADR did not select history check: %v", err)
+	}
+	s.BaseRef = "origin/next"
+	v, err := s.Plan([]string{"docs/"})
+	if err != nil || len(v.Commands) != 2 || !slices.Contains(v.Commands[1], s.BaseRef) {
+		t.Fatalf("delivery branch missing from plan: %v %v", v, err)
+	}
+}
+
 func TestWorkspaceConfigurationRequiresWebChecks(t *testing.T) {
 	s := fixture(t)
-	want := [][]string{{"git", "diff", "--check"}, {"pnpm", "run", "web:lint"}, {"pnpm", "run", "web:format-check"}, {"pnpm", "run", "web:typecheck"}, {"pnpm", "run", "web:test:unit-integration"}}
+	web := [][]string{{"git", "diff", "--check"}, {"pnpm", "run", "web:lint"}, {"pnpm", "run", "web:format-check"}, {"pnpm", "run", "web:typecheck"}, {"pnpm", "run", "web:test:unit-integration"}}
+	gate := []string{"python3", "-B", "-m", "unittest", "-v", "tools.harness.tests.test_shared_gate"}
 	for _, path := range []string{"pnpm-workspace.yaml", "vite.config.ts", "tools/lint/feature-boundaries.mjs"} {
+		want := web
+		if path != "pnpm-workspace.yaml" {
+			want = append(slices.Clone(web), gate)
+		}
 		got := s.mandatoryCommands([]string{path})
 		if digest(got) != digest(want) {
 			t.Fatalf("workspace verification for %s: %v", path, got)
@@ -23,6 +106,12 @@ func TestWorkspaceConfigurationRequiresWebChecks(t *testing.T) {
 		}
 		if e := requireCommandSet(got, want); e != nil {
 			t.Fatal(e)
+		}
+	}
+	for _, path := range []string{"tools/harness/tests/test_shared_gate.py", ".vite-hooks/pre-commit"} {
+		got := s.mandatoryCommands([]string{path})
+		if len(got) != 2 || !slices.Equal(got[1], gate) {
+			t.Fatalf("shared gate checks for %s: %v", path, got)
 		}
 	}
 	if got := s.mandatoryCommands([]string{"docs/workspace.md"}); len(got) != 1 {
@@ -74,6 +163,35 @@ func TestSharedBrowserConfigurationCommands(t *testing.T) {
 				t.Fatal("unrelated file requires browser suite", path)
 			}
 		}
+	}
+}
+
+func TestSharedStoryChecks(t *testing.T) {
+	s := fixture(t)
+	check := []string{"node", "tools/lint/shared-ui-stories.mjs", "--base", s.Base}
+	test := []string{"node", "--test", "tools/lint/shared-ui-stories.test.mjs"}
+	for _, tc := range []struct {
+		path string
+		want [][]string
+	}{
+		{"apps/web/src/components/inputs/Field/index.ts", [][]string{check}},
+		{"apps/web/src/components/inputs/Field/Field.tsx", [][]string{check}},
+		{"tools/lint/shared-ui-stories.mjs", [][]string{test, check}},
+		{"tools/lint/shared-ui-stories.test.mjs", [][]string{test, check}},
+		{"apps/web/src/features/example/Field/index.ts", nil},
+		{"apps/web/docs/policies/component-structure.md", nil},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			var got [][]string
+			for _, command := range s.mandatoryCommands([]string{tc.path, tc.path}) {
+				if command[0] == "node" {
+					got = append(got, command)
+				}
+			}
+			if digest(got) != digest(tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
 

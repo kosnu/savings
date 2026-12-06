@@ -24,6 +24,16 @@ func git(root string, args ...string) ([]byte, error) {
 	return b, nil
 }
 func hashBytes(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
+
+func snapshotEntry(path, mode string, data []byte) Entry {
+	entry := Entry{Mode: mode, Hash: hashBytes(data)}
+	if strings.HasSuffix(path, ".md") && (strings.HasPrefix(path, "docs/") || strings.HasPrefix(path, "apps/")) {
+		header, _ := frontMatterWords(data)
+		entry.adr = isADR(path, header)
+	}
+	return entry
+}
+
 func (s *Checker) snapshot(ref string) (Snapshot, error) {
 	out := Snapshot{}
 	var b []byte
@@ -64,7 +74,7 @@ func (s *Checker) snapshot(ref string) (Snapshot, error) {
 			} else {
 				return nil, fmt.Errorf("unsupported tracked file type: %s", p)
 			}
-			out[p] = Entry{mode, hashBytes(data)}
+			out[p] = snapshotEntry(p, mode, data)
 		}
 		return out, nil
 	}
@@ -135,7 +145,7 @@ func (s *Checker) snapshot(ref string) (Snapshot, error) {
 		if _, e = reader.ReadByte(); e != nil {
 			return nil, e
 		}
-		out[o.path] = Entry{o.mode, hashBytes(data)}
+		out[o.path] = snapshotEntry(o.path, o.mode, data)
 	}
 
 	return out, nil

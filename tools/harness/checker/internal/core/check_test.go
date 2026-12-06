@@ -320,6 +320,88 @@ func TestScopedVerificationUsesCurrentDiff(t *testing.T) {
 	}
 }
 
+func TestGuidanceLinks(t *testing.T) {
+	s := fixture(t)
+	const adr = "docs/adr/example.md"
+	const guide = "docs/guide/current policy.md"
+	const history = "[旧版](removed.md)\n"
+	put(t, s.Root, adr, history)
+	command(t, s.Root, "add", ".")
+	command(t, s.Root, "commit", "-m", "history")
+	s.Base = command(t, s.Root, "rev-parse", "HEAD")
+	s.BaseRef = "origin/release"
+	put(t, s.Root, guide, "# 記録\n")
+	put(t, s.Root, "docs/design/product.md", "[製品仕様](outside.md)\n")
+	const examples = "[外部](https://example.org/missing.md) [節](#記録) `[例](example.md)`\n" +
+		"~~~~md\n~~~\n[例](missing.md)\n~~~~\n```md\n[例](missing.md)\n```\n    [例](missing.md)\n"
+	put(t, s.Root, adr, history+examples+"[正本](../guide/current%20policy.md#記録)\n")
+	if _, err := s.Plan([]string{"docs/"}); err != nil {
+		t.Fatal(err)
+	}
+	put(t, s.Root, adr, history+history)
+	if _, err := s.Plan([]string{"docs/"}); err == nil || !strings.Contains(err.Error(), "removed.md") {
+		t.Fatalf("new link to a historical missing target: %v", err)
+	}
+	for _, p := range []string{adr, "AGENTS.md", ".agents/skills/example/SKILL.md", "docs/harness/policies/example.md", "apps/web/docs/policies/example.md"} {
+		link := "[正本](wrong.md#記録 \"参照\")\n"
+		if p == adr {
+			link = history + link
+		}
+		put(t, s.Root, p, link)
+		scope := []string{"docs/", p}
+		_, planErr := s.Plan(scope)
+		_, inputErr := s.Verify(VerificationPlan{Paths: scope}, io.Discard)
+		for _, err := range []error{planErr, inputErr, CheckChanges(s.Root, s.Base)} {
+			if err == nil || !strings.Contains(err.Error(), "wrong.md") {
+				t.Fatalf("%s: missing document accepted or wrong diagnostic: %v", p, err)
+			}
+		}
+		if p == adr {
+			put(t, s.Root, adr, history)
+		} else if err := os.Remove(filepath.Join(s.Root, p)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestCopilotReviewScope(t *testing.T) {
+	s := fixture(t)
+	const p = ".github/instructions/code-review.instructions.md"
+	for _, tc := range []struct {
+		body string
+		ok   bool
+	}{
+		{"---\napplyTo: \"**\"\n---\nexcludeAgent: cloud-agent\n", false},
+		{"---\napplyTo: \"**\"\nexcludeAgent: code-review\n---\n", false},
+		{"---\napplyTo: \"**\"\nexcludeAgent: cloud-agent\n", false},
+		{"---\nexcludeAgent: cloud-agent\n---\napplyTo: \"**\"\n", false},
+		{"---\napplyTo: \"apps/**\"\nexcludeAgent: cloud-agent\n---\n", false},
+		{"---\napplyTo: **\nexcludeAgent: cloud-agent\n---\n", false},
+		{"---\napplyTo: '**'\napplyTo:\nexcludeAgent: cloud-agent\n---\n", false},
+		{"---\napplyTo: '**'\napplyTo: apps/web/**, docs/**\nexcludeAgent: cloud-agent\n---\n", false},
+		{"---\napplyTo: '**' # all\nexcludeAgent: cloud-agent\n---\n", true},
+		{"---\napplyTo: \"**\"\nexcludeAgent: \"cloud-agent\"\n---\n", true},
+	} {
+		put(t, s.Root, p, tc.body)
+		_, planErr := s.Plan([]string{p})
+		for _, err := range []error{planErr, CheckChanges(s.Root, s.Base)} {
+			if (err == nil) != tc.ok || (err != nil && !strings.Contains(err.Error(), "excludeAgent")) {
+				t.Fatalf("Copilot instructions %q: %v", tc.body, err)
+			}
+		}
+	}
+	target := filepath.Join(t.TempDir(), "outside.md")
+	if err := os.Rename(filepath.Join(s.Root, p), target); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, filepath.Join(s.Root, p)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Plan([]string{p}); err == nil {
+		t.Fatal("accepted instructions whose contents are outside the verified snapshot")
+	}
+}
+
 func TestScopedPlanShowsRuleSourcesAndEnforcesPlacement(t *testing.T) {
 	s := fixture(t)
 	put(t, s.Root, "rules.md", "policy")
@@ -337,5 +419,19 @@ func TestScopedPlanShowsRuleSourcesAndEnforcesPlacement(t *testing.T) {
 	put(t, s.Root, "docs/stray.md", "wrong placement")
 	if _, err := s.Plan([]string{"docs/", "code.txt"}); err == nil || !strings.Contains(err.Error(), "documentation-policy") {
 		t.Fatalf("misplaced document accepted: %v", err)
+	}
+	input := VerificationPlan{
+		Paths:    []string{"docs/", "code.txt"},
+		Rules:    []string{"policy"},
+		Commands: [][]string{{"git", "diff", "--check"}},
+	}
+	if _, err := s.Verify(input, io.Discard); err == nil || !strings.Contains(err.Error(), "documentation-policy") {
+		t.Fatalf("misplaced document accepted via --input: %v", err)
+	}
+	if err := os.Rename(filepath.Join(s.Root, "docs/stray.md"), filepath.Join(s.Root, "docs/README.md")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Verify(input, io.Discard); err != nil {
+		t.Fatalf("documentation index rejected: %v", err)
 	}
 }

@@ -99,7 +99,7 @@ jobs:
       - name: Oxc lint
         run: pnpm run web:lint
 
-      - name: Check stories for newly published shared UI
+      - name: Check stories for published shared UI
         env:
           PR_BASE_SHA: ${{ needs.context.outputs.base }}
         run: |

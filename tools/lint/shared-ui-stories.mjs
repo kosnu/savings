@@ -29,13 +29,21 @@ function publishesComponent(source, name) {
 
 export function findMissingStories(root, base) {
   const commit = git(root, ["rev-parse", "--verify", "--end-of-options", `${base}^{commit}`]).trim()
-  const changed = git(root, [
+  const tracked = git(root, [
     "diff",
     "--name-only",
     "-z",
     "--no-renames",
-    "--diff-filter=AM",
+    "--diff-filter=AMDT",
     commit,
+    "--",
+    sharedRoot,
+  ]).split("\0")
+  const untracked = git(root, [
+    "ls-files",
+    "-z",
+    "--others",
+    "--exclude-standard",
     "--",
     sharedRoot,
   ]).split("\0")
@@ -43,9 +51,10 @@ export function findMissingStories(root, base) {
     git(root, ["ls-tree", "-rz", "--name-only", commit, "--", sharedRoot]).split("\0"),
   )
   const directories = new Set()
-  for (const path of changed) {
+  for (const path of [...tracked, ...untracked]) {
     const dir = dirname(path)
-    if (basename(path) === "index.ts" || basename(path) === `${basename(dir)}.tsx`) {
+    const name = basename(dir)
+    if (["index.ts", `${name}.tsx`, `${name}.stories.tsx`].includes(basename(path))) {
       directories.add(dir)
     }
   }
@@ -64,6 +73,7 @@ export function findMissingStories(root, base) {
       continue
     if (!publishesComponent(readFileSync(join(root, entry), "utf8"), name)) continue
     if (
+      !baseFiles.has(story) &&
       baseFiles.has(implementation) &&
       baseFiles.has(entry) &&
       publishesComponent(git(root, ["show", `${commit}:${entry}`]), name)
@@ -82,7 +92,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const missing = findMissingStories(fileURLToPath(new URL("../../", import.meta.url)), base)
   if (missing.length > 0) {
     console.error(
-      `新規公開の共有UIに専用Storyがありません（Component Structure / Storyの作成条件）:\n${missing.join("\n")}`,
+      `公開する共有UIの専用Storyを追加または復元してください（Component Structure / Storyの作成条件）:\n${missing.join("\n")}`,
     )
     process.exitCode = 1
   }

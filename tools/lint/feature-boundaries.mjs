@@ -1,4 +1,5 @@
-import { dirname, relative, resolve, sep } from "node:path"
+import { existsSync } from "node:fs"
+import { basename, dirname, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import { definePlugin, defineRule } from "vite-plus/lint/plugins"
@@ -46,7 +47,66 @@ const publicImports = defineRule({
   },
 })
 
+const componentEntry = defineRule({
+  meta: {
+    messages: {
+      useImplementation:
+        "コンポーネントの公開口から再エクスポートできるのは ./{{name}} の定義だけです。",
+    },
+  },
+  create(context) {
+    if (basename(context.filename) !== "index.ts") return {}
+    const dir = dirname(context.filename)
+    const [area, ...parts] = relative(resolve(webRoot, "src"), dir).split(sep)
+    if (!["app", "components", "features"].includes(area)) return {}
+    if (area === "features" && parts.length === 1) return {}
+    const name = basename(dir)
+    const implementation = resolve(dir, name)
+    if (!existsSync(`${implementation}.tsx`)) return {}
+
+    function check(source, node) {
+      if (!source) return
+      const path = source.startsWith("/src/")
+        ? resolve(webRoot, `.${source}`)
+        : resolve(dir, source)
+      if (source.startsWith(".") || source.startsWith("/src/")) {
+        if (path === `${implementation}.tsx`) return
+        if (
+          [implementation, `${implementation}.js`, `${implementation}.jsx`].includes(path) &&
+          !existsSync(`${implementation}.ts`) &&
+          !existsSync(`${implementation}.js`) &&
+          !existsSync(`${implementation}.jsx`)
+        )
+          return
+      }
+      context.report({ node, messageId: "useImplementation", data: { name } })
+    }
+
+    return {
+      Program({ body }) {
+        const imports = new Map()
+        for (const node of body) {
+          if (node.type !== "ImportDeclaration") continue
+          for (const spec of node.specifiers) imports.set(spec.local.name, node.source.value)
+        }
+        for (const node of body) {
+          if (node.type === "ExportDefaultDeclaration" && node.declaration.type === "Identifier") {
+            check(imports.get(node.declaration.name), node)
+          }
+          if (node.type !== "ExportNamedDeclaration" && node.type !== "ExportAllDeclaration")
+            continue
+          if (node.source) {
+            check(node.source.value, node.source)
+            continue
+          }
+          for (const spec of node.specifiers) check(imports.get(spec.local.name), spec)
+        }
+      },
+    }
+  },
+})
+
 export default definePlugin({
   meta: { name: "feature-boundaries" },
-  rules: { "public-imports": publicImports },
+  rules: { "public-imports": publicImports, "component-entry": componentEntry },
 })

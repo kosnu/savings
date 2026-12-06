@@ -5,24 +5,8 @@ description: Execute manually approved Audit improvements or PR comment replies 
 
 # Guardrail improvement
 
-For approved Audit comment handling that requires no improvement, follow Audit policy and
-Git Workflow to reply with reasons and evidence and resolve completed Bot threads, without
-another execution request. Preserve approved targets and explicit limits, keep unfinished
-threads unresolved, and report read-back results. Do not create changes, Task records, empty
-commits, or an improvement cycle solely for this handling. The improvement steps below apply
-only when an actual improvement proposal is approved.
+Match each operation and target to the user's [approval or existing delegation](../../../docs/harness/policies/audit.md#手動承認).
+An Audit finding alone grants no permission.
 
-Apply [エージェント中心の開発](../../../docs/ai-driven-development/workflow.md) and
-[Audit policy](../../../docs/harness/policies/audit.md).
-Read the existing Issue, PR, conversation summaries, and exact Audit proposals. Require a user approval source bound to
-these proposals and finite targets before any implementation. An Audit request or original
-development authority does not satisfy this boundary. Do not create a separate Task.
-Confirm approval against the original user source; an audit result never supplies execution authority. Summarize the adopted decision only as needed and follow the Core phase-result contract. Do not create approval/decision event files or persist command stdout/stderr.
-Change only approved targets and verify their scope. Re-read the Intent and improved guardrails
-before the next cycle in the same Task. Follow the [workflow recording conditions](../../../docs/ai-driven-development/workflow.md#intentと実行権限)
-to decide whether a design record is needed. When recording, preserve previous cycles.
-Perform the necessary design and implementation, verify and review the diff, and Ship. Start the next Audit under the
-[Audit entry conditions](../../../docs/harness/policies/audit.md#audit). The cycle boundary
-does not expand approval scope. Proposal changes require renewed approval.
-Complete any approved PR comment handling after verification and Ship, following Audit policy
-and Git Workflow; improvement approval does not authorize unpresented replies or resolution.
+- For approved [improvements](../../../docs/harness/policies/audit.md#改善), stay in the same Task, apply only the approved scope and resume the [development cycle](../../../docs/ai-driven-development/workflow.md#サイクル) with the updated Intent and guardrails.
+- For authorized [comment handling](../../../docs/harness/policies/audit.md#分析後のコメント対応), follow [Git Workflow](../../../docs/harness/policies/git-workflow.md#prレビュー対応) through read-back. Reply and resolve completed Bot threads within scope even when no code change is needed. Leave unfinished threads open.

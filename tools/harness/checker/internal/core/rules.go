@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -35,37 +36,47 @@ type RuleMap struct {
 	} `json:"review_routing"`
 }
 
-func isADRDocument(data []byte) bool {
+// このリポジトリで検査する最上位の単語値と、ヘッダーが閉じているかを返す。
+func frontMatterWords(data []byte) (map[string][]string, bool) {
 	lines := strings.Split(strings.TrimPrefix(string(data), "\ufeff"), "\n")
 	if strings.TrimSuffix(lines[0], "\r") != "---" {
-		return false
+		return nil, false
 	}
+	values := map[string][]string{}
 	for _, line := range lines[1:] {
 		line = strings.TrimSuffix(line, "\r")
 		if line == "---" {
-			break
+			return values, true
 		}
 		key, raw, ok := strings.Cut(line, ":")
-		if !ok || strings.TrimRight(key, " \t") != "doc_type" {
+		if !ok {
 			continue
+		}
+		key = strings.TrimRight(key, " \t")
+		if len(key) >= 2 && (key[0] == '\'' || key[0] == '"') && key[len(key)-1] == key[0] {
+			key = key[1 : len(key)-1]
 		}
 		raw = strings.TrimSpace(raw)
-		if raw == "" {
-			continue
-		}
-		if raw[0] == '\'' || raw[0] == '"' {
+		// 読み取れない値も1件に数え、同じキーの別の値だけで検査を通さない。
+		word := ""
+		if strings.HasPrefix(raw, "'") || strings.HasPrefix(raw, `"`) {
 			value, rest, found := strings.Cut(raw[1:], string(raw[0]))
-			if found && value == "adr" && (strings.TrimSpace(rest) == "" || strings.HasPrefix(strings.TrimSpace(rest), "#")) {
-				return true
+			if found && (strings.TrimSpace(rest) == "" || strings.HasPrefix(strings.TrimSpace(rest), "#")) {
+				word = value
 			}
-			continue
+		} else if !strings.HasPrefix(raw, "*") {
+			fields := strings.Fields(raw)
+			if len(fields) == 1 || len(fields) > 1 && strings.HasPrefix(fields[1], "#") {
+				word = fields[0]
+			}
 		}
-		fields := strings.Fields(raw)
-		if fields[0] == "adr" && (len(fields) == 1 || strings.HasPrefix(fields[1], "#")) {
-			return true
-		}
+		values[key] = append(values[key], word)
 	}
-	return false
+	return values, false
+}
+
+func isADR(path string, header map[string][]string) bool {
+	return strings.Contains("/"+path, "/adr/") || slices.Contains(header["doc_type"], "adr")
 }
 
 func glob(pattern, value string) (bool, error) {
@@ -131,15 +142,26 @@ func ResolveRules(root string, paths []string) ([]Rule, error) {
 	}
 	byID := map[string]Rule{}
 	for _, r := range rm.Rules {
-		if r.ID == "" || !validPath(r.File) || !strings.HasSuffix(r.File, ".md") {
+		if r.ID == "" || !validPath(r.File) {
 			return nil, fmt.Errorf("invalid rule")
+		}
+		if !strings.HasSuffix(r.File, ".md") {
+			return nil, fmt.Errorf("rule %s: use the owning Markdown document instead of %s", r.ID, r.File)
+		}
+		if strings.HasPrefix(r.File, ".agents/skills/") || strings.HasPrefix(r.File, ".github/skills/") ||
+			(strings.HasPrefix(r.File, ".github/instructions/") && strings.HasSuffix(r.File, ".instructions.md")) {
+			return nil, fmt.Errorf("rule %s: use the owning document as file and put the instruction path in applies_to.paths: %s", r.ID, r.File)
 		}
 		data, e := os.ReadFile(filepath.Join(root, r.File))
 		if e != nil {
 			return nil, e
 		}
-		if strings.Contains("/"+r.File, "/adr/") || isADRDocument(data) {
+		header, _ := frontMatterWords(data)
+		if isADR(r.File, header) {
 			return nil, fmt.Errorf("ADR history cannot be a required rule: %s", r.ID)
+		}
+		if slices.Contains(header["status"], "deprecated") {
+			return nil, fmt.Errorf("rule %s: replace deprecated source with the current policy: %s", r.ID, r.File)
 		}
 		if _, ok := byID[r.ID]; ok {
 			return nil, fmt.Errorf("duplicate rule %s", r.ID)

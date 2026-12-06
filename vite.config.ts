@@ -113,6 +113,7 @@ export default defineConfig({
       ],
       "typescript/no-non-null-assertion": "error",
       "feature-boundaries/public-imports": "error",
+      "feature-boundaries/component-entry": "error",
     },
     settings: {
       "jsx-a11y": {

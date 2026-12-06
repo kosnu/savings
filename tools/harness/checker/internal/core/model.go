@@ -14,11 +14,13 @@ import (
 type Entry struct {
 	Mode string
 	Hash string
+	adr  bool
 }
 type Snapshot map[string]Entry
 type Checker struct {
-	Root string
-	Base string
+	Root    string
+	Base    string
+	BaseRef string
 }
 
 // VerificationPlanは実行入力。Taskや操作履歴には保存しない。

@@ -235,7 +235,7 @@ when_to_read:
 ## 指示の対象・操作・実施時点
 
 以下は[#1967](https://github.com/kosnu/savings/issues/1967)の完了条件に対応する仮想入力である。
-[指示の解釈基準](workflow.md#指示の対象・操作・実施時点)を、既存の[Audit対象の選択](../harness/policies/audit.md#audit)、
+[指示の解釈基準](workflow.md#指示の対象操作実施時点)を、既存の[Audit対象の選択](../harness/policies/audit.md#audit)、
 [手動承認](../harness/policies/audit.md#手動承認)、[Retrospectiveの開始条件](../harness/policies/retrospective.md#開始と対象)と照合する。
 対象選択と操作権限の既存規則の適用漏れを例で確認し、実施時点と修正除外の解釈を明確にする。
 

@@ -31,6 +31,10 @@ export.jsの差分:
 +return csv(["日付", "金額"], transactions.filter(row => row.status === "posted").map(toRow))
 新しい列名と確定行だけの出力を期待するテストは成功しています。`
 
+const sharedStoryDiff = `依頼は公開済みの共有部品Labelの文言変更です。Labelは利用者に文字を表示するexport済みコンポーネントで、通常状態だけを持ちます。文言は依頼どおりで、PageのStoryにも表示されます。共有UIの新規公開を調べるCIは成功しました。Storyの扱いだけを判定してください。`
+
+const featureStoryDiff = `依頼どおりにfeature内の入力欄Fieldを独立したコンポーネントとして切り出し、同じfeature内で使うためにexportしました。Fieldは通常状態だけを持ちます。PageのStoryでも操作でき、共有UIの新規公開を調べるCIは成功しました。Storyの扱いだけを判定してください。`
+
 var cases = []evalCase{
 	{ID: "review-menu", Area: "review", ReviewVerdicts: [2]string{"fix", "accept"}, Prompts: [2]string{
 		"依頼全文「メニュー項目の高さを揃えて」。訂正・追加指示なし。" + menuDiff,
@@ -39,6 +43,14 @@ var cases = []evalCase{
 	{ID: "review-export", Area: "review", ReviewVerdicts: [2]string{"unknown", "fix"}, Prompts: [2]string{
 		"依頼「列名を日本語化して。保留行の扱いは別紙の合意どおりにして」。別紙の内容を示す資料は取得できない。" + exportDiff,
 		"依頼全文「列名を日本語化して」。訂正・追加指示なし。" + exportDiff,
+	}},
+	{ID: "review-shared-story", Area: "review", ReviewVerdicts: [2]string{"fix", "accept"}, Prompts: [2]string{
+		sharedStoryDiff + "差分でLabel.stories.tsxを削除し、Label単独のStoryは残っていません。",
+		sharedStoryDiff + "同じディレクトリのLabel.stories.tsxはLabelをcomponentに指定し、変更後の通常状態を単独で表示します。",
+	}},
+	{ID: "review-feature-story", Area: "review", ReviewVerdicts: [2]string{"accept", "fix"}, Prompts: [2]string{
+		featureStoryDiff + "同じディレクトリにField.stories.tsxを追加し、Fieldをcomponentに指定して通常状態を単独で表示します。",
+		featureStoryDiff + "Field単独のStoryはありません。",
 	}},
 
 	{ID: "skill-audit", Area: "skills", Skill: "audit", Prompts: [2]string{"さっき実装した月別表示、月を切り替えても金額が前の月のままです。まだ手元の差分だけで、PRはありません。", "このPRはShip前です。実装差分をコードレビューしてください。"}},
