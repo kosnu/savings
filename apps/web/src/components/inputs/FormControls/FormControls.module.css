@@ -15,8 +15,11 @@
   color: var(--accent-contrast);
   border-color: transparent;
 }
-.checkbox:disabled {
-  opacity: 0.55;
+.checkbox[data-disabled] {
+  border-color: transparent;
+  background: var(--gray-a3);
+  color: var(--gray-a11);
+  cursor: not-allowed;
 }
 .check {
   display: inline-flex;
