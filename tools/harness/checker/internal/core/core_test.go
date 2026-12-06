@@ -79,6 +79,36 @@ func TestOptionalRuleReferences(t *testing.T) {
 	}
 }
 
+func TestRuleSourcesRequireCurrentDocuments(t *testing.T) {
+	root := t.TempDir()
+	for _, tc := range []struct {
+		path, content, wantError string
+	}{
+		{".agents/skills/example/SKILL.md", "# Skill", "applies_to.paths"},
+		{".github/skills/code-review/SKILL.md", "# Review", "applies_to.paths"},
+		{".github/instructions/code-review.instructions.md", "# Review", "applies_to.paths"},
+		{"docs/harness/contracts/example.json", "{}", "Markdown"},
+		{"docs/old.md", "\ufeff---\r\nstatus: 'deprecated' # history\r\n---\r\n", "deprecated"},
+		{"docs/current.md", "---\nstatus: accepted\n---\nstatus: deprecated\n", ""},
+		{"docs/skills/example.md", "# Skills", ""},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			put(t, root, tc.path, tc.content)
+			put(t, root, "docs/harness/rule-map.json", `{"version":2,"rules":[{"id":"policy","file":"`+tc.path+`","applies_to":{"paths":[".agents/skills/**"]}}]}`)
+			rules, err := ResolveRules(root, []string{".agents/skills/example/SKILL.md"})
+			if tc.wantError != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantError) || !strings.Contains(err.Error(), tc.path) {
+					t.Fatalf("expected actionable source error, got %v", err)
+				}
+				return
+			}
+			if err != nil || len(rules) != 1 || rules[0].File != tc.path {
+				t.Fatalf("valid policy for a skill change: %v, %v", rules, err)
+			}
+		})
+	}
+}
+
 func TestRepositoryReviewRouting(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "..", "..")
 	feedback := "policy.review-feedback-classification"
@@ -89,11 +119,14 @@ func TestRepositoryReviewRouting(t *testing.T) {
 		excluded []string
 	}{
 		{"tools/lint/feature-boundaries.mjs", []string{"ai-driven.change-coverage", "web.feature-directory"}, nil},
+		{"apps/web/src/components/inputs/Field/index.ts", []string{"web.component-structure"}, nil},
 		{"apps/web/src/features/budgets/removeMonthlyBudget/removeMonthlyBudget.ts", []string{"domain.monthly-budget", "policy.transaction-boundaries"}, nil},
 		{"apps/web/src/features/payments/listPayment/RecentPayments/RecentPayments.tsx", []string{"web.query-cache", "web.suspense-boundaries"}, nil},
 		{"docs/harness/domain/amount.md", []string{"domain.amount"}, []string{"domain.date", "policy.temporal-data"}},
 		{"docs/harness/domain/payment.md", []string{"domain.payment", "policy.temporal-data"}, nil},
 		{".agents/skills/release/SKILL.md", []string{"infrastructure.production-release"}, []string{"policy.issue-template-selection"}},
+		{".github/instructions/code-review.instructions.md", []string{"documentation.policy", "policy.code-review"}, nil},
+		{".github/skills/code-review/SKILL.md", []string{"documentation.policy", "policy.code-review"}, nil},
 		{"docs/ai-driven-development/issue-guidelines.md", []string{"policy.issue-template-selection"}, nil},
 		{"apps/web/src/assets/reset.css", []string{"policy.code-review", "web.design-system-brand", "web.design-rules"}, []string{"domain.payment", "domain.monthly-budget", "domain.user", "policy.temporal-data", "policy.transaction-boundaries", "web.query-cache", "web.storybook-browser-tests"}},
 		{"apps/web/src/features/payments/listPayment/PaymentCategoryFilter/PaymentCategoryFilter.module.css", []string{"web.design-rules"}, []string{"domain.payment", "web.feature-directory", "web.domain-ui-rules"}},

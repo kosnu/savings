@@ -39,30 +39,13 @@ when_to_read:
 
 ## 使い方
 
-agent は、作業開始時に依頼を `path`, `domain`, `activity`, `topic` へ分類します。
-
-文書の選択と依存・競合の扱いは [Documentation Policy](./policies/documentation-policy.md#現行ルールの選択) に従います。[rule-map.json](./rule-map.json) は対象作業から正本へ到達する索引です。
-
-最終的に読むのは、選択されたサブグラフに含まれる Markdown だけです。`rule-map.json` は知識ベースそのものではなく、正本である `docs/**/*.md` や `apps/*/docs/**/*.md` へ案内する補助索引です。
+依頼の対象と実際の変更面を確認し、[Coreの規約解決](../ai-driven-development/aidd-checker-operations.md)で必須の正本を選びます。レビューでは[変更面ごとの参照先](policies/code-review.md#適用範囲)も確認します。
 
 ## Rule Map Semantics
 
-`rule-map.json` はグラフ理論の導入ではなく、agent が読むべき正本文書と、その参照関係を追跡するための軽量な索引です。
-
-- `rules[].id`: 文書ノード。agent が参照対象を識別する安定ID。
-- `rules[].file`: ノードの正本である Markdown へのパス。
-- `rules[].applies_to`: 作業依頼から候補ノードを選ぶための selection predicate。`paths`, `domains`, `activities`, `topics` を使って、今回の作業に関係するノードを選びます。
-- `rules[].depends_on`: prerequisite edge。選ばれたノードを読む前提として追加で読むべきノードを表します。
-- `rules[].related`: non-prerequisite reference edge。前提ではないが、境界判断やレビュー時に併読するとよい文書を表します。
-- `rules[].overrides`: conflict-resolution edge。複数ノードが同じ判断対象に異なる指示を持つ場合に、どちらを優先するかを表します。
-- `rules[].priority`: conflict-resolution weight。`overrides` だけで整理できない候補の優先度を補助します。
-
-`applies_to` はノード間の関係ではなく、作業依頼からノードを選ぶ条件です。ノード間の関係は `depends_on`、`related`、`overrides` で表します。
+[索引](rule-map.json)の `rules[].id` は安定した識別子、`file` は正本へのパスです。依存先、任意参照、競合時の優先関係の使い分けは[現行ルールの選択](policies/documentation-policy.md#現行ルールの選択)に従います。
 
 ## Selected Subgraph
-
-agent は、すべての docs を読むのではなく、選択されたノードと `depends_on` で追加された前提ノードだけを読みます。
-`related` は選択済みサブグラフを必ず拡張する強制 edge ではなく、変更内容やレビュー観点に応じて使う併読候補です。
 
 作業の判断・検証・レビューに適用規則の根拠を残す場合は、少なくとも次を記録します。専用の工程や成果物名は前提にしません。
 

@@ -22,7 +22,7 @@ Issue [#1903](https://github.com/kosnu/savings/issues/1903)のIntentに基づき
 ## 検査の責務
 
 - `rules`: path/surface一致と依存closureを解決し、規約索引の不備を拒否する。
-- `check-changes --base`: merge-baseと現在の実差分から適用規約を解決し、`docs/` 直下のMarkdownが[配置基準](../harness/policies/documentation-policy.md#配置先)に合うか検査する。
+- `check-changes --base`: merge-baseと現在の実差分から適用規約を解決し、[文書規約](../harness/policies/documentation-policy.md)に沿って、変更した `docs/` 直下の文書の配置と、Copilotのレビュー指示でcloud agentを除外しているかを検査する。同じ検査を `plan` と両形式の `verify` にも適用する。
 - `plan --base <commit/ref> -- <path>...`: 明示された委任範囲内の実差分、固定した比較元SHA、適用規約のID・本文パス、必須コマンドを返す。コマンドは実行しない。
 - `verify --base <commit/ref> -- <path>...`: 同じ計画を現在の差分から組み直して実行する。空差分、範囲外（工程記録を含む）、文書の誤配置はコマンド実行前に拒否する。
 - `verify --base --input`: 有限の対象path・command・ruleを入力として、差分の範囲と必須command・ruleの不足を拒否し、commandを実行する。

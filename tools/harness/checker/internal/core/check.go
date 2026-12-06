@@ -7,15 +7,18 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
 
 const shipLookupTimeout = 30 * time.Second
 
-// CheckChangesは差分に含まれる文書の配置を検査し、適用規約を解決する。
+// CheckChangesは差分に含まれる文書を検査し、適用規約を解決する。
 func CheckChanges(root, baseRef string) error {
 	if required(baseRef) != nil {
 		return fmt.Errorf("base ref required")
@@ -34,17 +37,33 @@ func CheckChanges(root, baseRef string) error {
 		return e
 	}
 	paths := changed(before, after)
-	if e = checkPlacement(paths, after); e != nil {
+	if e = checkDocuments(root, paths, after); e != nil {
 		return e
 	}
 	_, e = ResolveRules(root, paths)
 	return e
 }
 
-func checkPlacement(paths []string, after Snapshot) error {
+func checkDocuments(root string, paths []string, after Snapshot) error {
 	for _, p := range paths {
-		if _, present := after[p]; present && path.Dir(p) == "docs" && strings.EqualFold(path.Ext(p), ".md") && p != "docs/README.md" && p != "docs/architecture.md" {
+		if _, present := after[p]; !present {
+			continue
+		}
+		if path.Dir(p) == "docs" && strings.EqualFold(path.Ext(p), ".md") && p != "docs/README.md" && p != "docs/architecture.md" {
 			return fmt.Errorf("%s: 文書の責務に合うディレクトリへ配置してください (docs/harness/policies/documentation-policy.md#配置先)", p)
+		}
+		if p == ".github/instructions/code-review.instructions.md" {
+			if after[p].Mode == "120000" {
+				return fmt.Errorf("%s: store the review instructions in a regular file so the verified snapshot includes excludeAgent", p)
+			}
+			data, err := os.ReadFile(filepath.Join(root, p))
+			if err != nil {
+				return err
+			}
+			header, closed := frontMatterWords(data)
+			if !closed || !slices.Equal(header["excludeAgent"], []string{"cloud-agent"}) {
+				return fmt.Errorf("%s: set excludeAgent: cloud-agent in the review instructions front matter", p)
+			}
 		}
 	}
 	return nil
@@ -92,13 +111,11 @@ func (s *Checker) prepare(paths []string, legacy bool) (VerificationContext, err
 	if err = checkScope(paths, v.Changed, work, legacy); err != nil {
 		return v, err
 	}
-	if !legacy {
-		if len(v.Changed) == 0 {
-			return v, fmt.Errorf("no changes against baseline")
-		}
-		if err = checkPlacement(v.Changed, work); err != nil {
-			return v, err
-		}
+	if !legacy && len(v.Changed) == 0 {
+		return v, fmt.Errorf("no changes against baseline")
+	}
+	if err = checkDocuments(s.Root, v.Changed, work); err != nil {
+		return v, err
 	}
 	rules, err := ResolveRules(s.Root, v.Changed)
 	if err != nil {

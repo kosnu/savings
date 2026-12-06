@@ -320,6 +320,38 @@ func TestScopedVerificationUsesCurrentDiff(t *testing.T) {
 	}
 }
 
+func TestCopilotReviewExclusion(t *testing.T) {
+	s := fixture(t)
+	const p = ".github/instructions/code-review.instructions.md"
+	for _, tc := range []struct {
+		body string
+		ok   bool
+	}{
+		{"---\napplyTo: \"**\"\n---\nexcludeAgent: cloud-agent\n", false},
+		{"---\nexcludeAgent: code-review\n---\n", false},
+		{"---\nexcludeAgent: cloud-agent\n", false},
+		{"---\napplyTo: \"**\"\nexcludeAgent: \"cloud-agent\"\n---\n", true},
+	} {
+		put(t, s.Root, p, tc.body)
+		_, planErr := s.Plan([]string{p})
+		for _, err := range []error{planErr, CheckChanges(s.Root, s.Base)} {
+			if (err == nil) != tc.ok || (err != nil && !strings.Contains(err.Error(), "excludeAgent")) {
+				t.Fatalf("Copilot instructions %q: %v", tc.body, err)
+			}
+		}
+	}
+	target := filepath.Join(t.TempDir(), "outside.md")
+	if err := os.Rename(filepath.Join(s.Root, p), target); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, filepath.Join(s.Root, p)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Plan([]string{p}); err == nil {
+		t.Fatal("accepted instructions whose contents are outside the verified snapshot")
+	}
+}
+
 func TestScopedPlanShowsRuleSourcesAndEnforcesPlacement(t *testing.T) {
 	s := fixture(t)
 	put(t, s.Root, "rules.md", "policy")
@@ -337,5 +369,19 @@ func TestScopedPlanShowsRuleSourcesAndEnforcesPlacement(t *testing.T) {
 	put(t, s.Root, "docs/stray.md", "wrong placement")
 	if _, err := s.Plan([]string{"docs/", "code.txt"}); err == nil || !strings.Contains(err.Error(), "documentation-policy") {
 		t.Fatalf("misplaced document accepted: %v", err)
+	}
+	input := VerificationPlan{
+		Paths:    []string{"docs/", "code.txt"},
+		Rules:    []string{"policy"},
+		Commands: [][]string{{"git", "diff", "--check"}},
+	}
+	if _, err := s.Verify(input, io.Discard); err == nil || !strings.Contains(err.Error(), "documentation-policy") {
+		t.Fatalf("misplaced document accepted via --input: %v", err)
+	}
+	if err := os.Rename(filepath.Join(s.Root, "docs/stray.md"), filepath.Join(s.Root, "docs/README.md")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Verify(input, io.Discard); err != nil {
+		t.Fatalf("documentation index rejected: %v", err)
 	}
 }

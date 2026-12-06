@@ -40,6 +40,15 @@ func (s *Checker) mandatoryCommands(paths []string) [][]string {
 	if story {
 		out = append(out, []string{"pnpm", "run", "web:test:storybook"})
 	}
+	sharedStoryTool := slices.Contains(paths, "tools/lint/shared-ui-stories.mjs") || slices.Contains(paths, "tools/lint/shared-ui-stories.test.mjs")
+	if sharedStoryTool {
+		out = append(out, []string{"node", "--test", "tools/lint/shared-ui-stories.test.mjs"})
+	}
+	if sharedStoryTool || slices.ContainsFunc(paths, func(p string) bool {
+		return strings.HasPrefix(p, "apps/web/src/components/") && (strings.HasSuffix(p, "/index.ts") || strings.HasSuffix(p, ".tsx"))
+	}) {
+		out = append(out, []string{"node", "tools/lint/shared-ui-stories.mjs", "--base", s.Base})
+	}
 	return out
 }
 func requireCommandSet(required, commands [][]string) error {

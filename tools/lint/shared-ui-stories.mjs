@@ -29,7 +29,7 @@ function publishesComponent(source, name) {
 
 export function findMissingStories(root, base) {
   const commit = git(root, ["rev-parse", "--verify", "--end-of-options", `${base}^{commit}`]).trim()
-  const changed = git(root, [
+  const tracked = git(root, [
     "diff",
     "--name-only",
     "-z",
@@ -39,11 +39,19 @@ export function findMissingStories(root, base) {
     "--",
     sharedRoot,
   ]).split("\0")
+  const untracked = git(root, [
+    "ls-files",
+    "-z",
+    "--others",
+    "--exclude-standard",
+    "--",
+    sharedRoot,
+  ]).split("\0")
   const baseFiles = new Set(
     git(root, ["ls-tree", "-rz", "--name-only", commit, "--", sharedRoot]).split("\0"),
   )
   const directories = new Set()
-  for (const path of changed) {
+  for (const path of [...tracked, ...untracked]) {
     const dir = dirname(path)
     if (basename(path) === "index.ts" || basename(path) === `${basename(dir)}.tsx`) {
       directories.add(dir)

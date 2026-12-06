@@ -37,7 +37,7 @@ when_to_read:
 | エージェント中心の開発工程・ツールの契約 | `docs/ai-driven-development/`                                                                        |
 | 開発時のガードレールと参照方法           | `docs/harness/`。横断規約は `policies/`、業務制約は `domain/`、対応する機械可読な契約は `contracts/` |
 
-既存の分類で扱えない恒常文書には、その責務を表すディレクトリを選びます。CIの `check-changes` は `docs/` 直下に置かれた案内・構成以外のMarkdownを検出します。各ディレクトリと本文の責務の一致はレビューで確認します。
+既存の分類で扱えない恒常文書には、その責務を表すディレクトリを選びます。各ディレクトリと本文の責務の一致はレビューで確認します。
 
 ## 対象
 
@@ -47,10 +47,9 @@ README、`AGENTS.md`、ローカルメモ、作業途中の一時ファイル、
 
 `docs/**` 配下のJSONやTOMLなど、Markdown正本から参照される機械可読contractもfront matterの対象外です。
 機械可読contractはformat自身に`schema_version`と`kind`を持ち、その責務、更新条件、参照関係を
-所有するMarkdown正本で定義します。機械可読contractをrule-mapの`rules[].file`へ直接登録して、
-ルール本文の代わりにしてはいけません。
+所有するMarkdown正本で定義します。
 
-skill定義は正本ドキュメントではありません。workflow、policy、domain docs などの現行正本を作業時に適用し、必要ならADRの履歴へ案内するagent instructionとして扱います。正本ドキュメント本文からskill定義を参照しません。`rule-map.json` で `.agents/skills/**` を扱う場合は、`rules[].file` ではなく `applies_to.paths` の作業対象 trigger に限定します。
+skillは作業時に現行正本へ案内する入口です。正本の本文からskill定義へ参照を戻しません。
 
 ## 標準項目
 
@@ -89,8 +88,8 @@ front matter は探索用メタデータであり、強制ルールではあり�
 
 [ADR 0002](../../adr/0002-adopt-agent-rule-graph.md)で採用したルールグラフの現行仕様は次のとおりです。
 
-- `rule-map.json`の`rules[].file`は現行のMarkdown正本を指す。ADRは意思決定履歴であり、必須rule nodeに登録しない。ADRの理由や変更経緯が必要なときは、正本からのリンクやfront matterを手掛かりに参照する。
-- `applies_to.paths`と`review_routing.surfaces`の一致を和集合し、選ばれたnodeの`depends_on`を必須参照として追加する。`domains`、`activities`、`topics`は追加探索用であり、必須集合を減らさない。`related`は任意の併読候補で、`depends_on`の代替にしない。
+- 必須規約の選択と参照先の検査は[Core](../../ai-driven-development/aidd-checker-operations.md)で行います。現行の判断を所有するMarkdown正本を選び、変更対象から到達できるようにします。判断の理由や経緯が必要なときは、正本のリンクやfront matterからADRを参照します。
+- `depends_on` は常に必要な参照、`related` は任意の併読候補に使います。`domains`、`activities`、`topics` は追加探索用です。
 - `overrides`は現行正本間に実際の競合がある場合の優先関係を示し、`priority`はその補助値とする。履歴上のADR同士の置換だけを現行rule graphへ写さない。priorityだけで選択ruleを除外しない。解消できない競合は人間に確認する。
 - rule本文の意味はMarkdown正本が所有し、索引は選択と依存関係を所有する。どの検証・reviewで確認したかは既存Issue・PR・会話に必要な要約を示すが、正本の代わりにはしない。
 
@@ -156,7 +155,7 @@ Issue本文への進捗・調査ログ・作業履歴の記録は禁止し、[In
 
 `AGENTS.md` は共通の制約と作業別の入口、skillは特定の依頼を扱うためのadapter、正本文書は継続的な判断と契約を所有します。正本の手順を各入口へ複製せず、参照先と読む条件を示します。
 
-Copilotの `.github/instructions/*.instructions.md` も入口として扱います。`applyTo` で対象pathを指定し、レビュー用の指示は `excludeAgent: "cloud-agent"` でCopilot cloud agentから除外します。Copilot Chatへの適用を除外する指定ではないため、本文でレビュー契約を適用する依頼条件を明示し、通常の実装・修正・質問にレビューの読み取り専用制約を課しません。継続的な判断は正本へ置き、入口のpathから必要な正本と依存closureへ到達するようrule-mapを同期します。
+Copilotの `.github/instructions/*.instructions.md` も入口として扱います。`applyTo` で対象pathを指定します。レビュー専用の指示はcloud agentを対象から外します。Copilot Chatでは参照されるため、本文でレビュー契約を適用する依頼条件を明示し、通常の実装・修正・質問にレビューの読み取り専用制約を課しません。継続的な判断は正本へ置き、入口のpathから必要な正本と依存closureへ到達するようrule-mapを同期します。
 
 - skillのdescriptionは主要な用途と発火条件を先頭に短く書きます。非発火条件は隣接skillとの誤選択を防ぐものに絞り、本文の手順や能力一覧を詰め込みません。
 - 本文には成果、非自明な制約、判断に必要な情報を残します。複数modeの詳細は該当時に参照し、短い自己完結したskillに不要なrouterや別文書を増やしません。

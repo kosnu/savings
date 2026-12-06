@@ -32,7 +32,7 @@ Personal savings management app: `apps/web/` is React + TypeScript + Vite;
 Start with the named files and the smallest repository evidence that can answer the task.
 Read further when a required fact or decision remains unsupported; avoid searches solely for more examples or wording.
 
-- Use [rule-map.json](docs/harness/rule-map.json) to select current specifications and rules. Apply matching path/surface rules and their `depends_on` closure; use front matter (`area`, `applies_to`, `topics`, `when_to_read`, `status`) for additional targeted discovery. ADRs record decision history and are read when its reasons or changes are needed, not as current rules.
+- Use the [Core resolver](docs/ai-driven-development/aidd-checker-operations.md) and [rule map](docs/harness/rule-map.json) to select mandatory sources. Include additional rules needed for the actual behavior and their dependencies. Use front matter for discovery and ADRs for decision history.
 - Read the selected documents when their decision or operation is needed. Do not scan all docs or load every linked reference for each edit. Required routing and review coverage still apply. Use deprecated docs only for deprecated behavior or history.
 - Documentation or agent-definition changes: [Documentation Policy](docs/harness/policies/documentation-policy.md). Repository docs live in `docs/`, app docs in `apps/*/docs/`, Web decisions in `apps/web/docs/adr/`.
 - Harness structure and rule graph: apply the [Documentation Policy](docs/harness/policies/documentation-policy.md). The [harness ADR](docs/adr/0001-adopt-harness-engineering.md) and [rule graph ADR](docs/adr/0002-adopt-agent-rule-graph.md) preserve the reasons for those decisions.
@@ -41,8 +41,7 @@ Read further when a required fact or decision remains unsupported; avoid searche
 
 ## Code Review Rules
 
-- Read [Code Review Policy](docs/harness/policies/code-review.md) for every review. Apply every changed surface's required rules, path matches, and dependencies from the rule map. Do not exclude rules by priority or stop at the first finding.
-- Check actual behavior and the final diff against the selected sources; report coverage and unresolved conflicts in the policy's format.
+- Apply the [Code Review Policy](docs/harness/policies/code-review.md) to every review. Check the final diff and actual behavior, then report findings, coverage, and unresolved conflicts in the policy's format.
 
 ## Command Rules
 
@@ -65,15 +64,12 @@ Read further when a required fact or decision remains unsupported; avoid searche
 
 When explicitly asked to reproduce a failure before fixing it, use the [Codex reproduction entrypoint](docs/ai-driven-development/codex-adapter.md#再現を依頼された修正) with the named check and its expected symptom. If it already confirmed reproduction and started the current editor, complete the delegated fix here. On hosts without the entrypoint, run the named check before editing and rerun it after the fix. Report the original failure and the result on the final implementation. Ordinary fixes use the usual development entrypoint.
 
-Run the affected app's verification commands from the repository root
-when the change includes application code,
-or any changes to build/type configuration or DB migrations
-that can affect runtime behavior, build output, or type safety.
+Use the [Core verification plan](docs/ai-driven-development/aidd-checker-operations.md#検証) for the concrete commands to run from the repository root in one batch. Include checks required by the Intent and by indirect effects. Use the [app commands](tools/harness/checker/internal/core/verification.go) even when those effects fall outside the selected paths. Verify affected apps for application code and for configuration or migration changes that can affect runtime behavior, build output, or type safety.
 
-Documentation-only and non-runtime skill changes do not require app verification.
-Run any document, skill, or Core checks required by their applicable contract.
+For Web application code, run `pnpm run web:format` before the batch. Include `pnpm run web:test:storybook` when a change affects `browser-test` stories, `apps/web/.storybook-test/`, or browser-test configuration, including indirect changes the plan misses.
 
-- Define verification as the concrete commands for each app, not a `verify` wrapper task.
+Documentation-only and non-runtime skill changes need their applicable document, skill, and Core checks. API has no separate verification command.
+
 - If the current diff is exactly identical to the diff for the most recent run of the same verification commands, you may skip rerunning them.
 - Run the listed independent verification commands in parallel when practical.
 - Do not start multiple instances of the same verification command at the same time.
@@ -81,18 +77,3 @@ Run any document, skill, or Core checks required by their applicable contract.
   wait for all already-started verification commands to finish before making fixes or rerunning checks.
 - After fixing a failure, start any required reruns as a new verification batch only after the previous batch has fully completed.
 - Fix failures caused by the requested change and rerun required checks within the authorized scope. Report unrelated failures and their impact; do not broaden the task to repair them.
-
-- **Web** (`apps/web/`)
-  Before starting the verification batch for application code changes, run:
-  `pnpm run web:format`
-
-  Run these commands in the same verification batch:
-  `pnpm run web:lint`
-  `pnpm run web:format-check`
-  `pnpm run web:typecheck`
-  `pnpm run web:test:unit-integration`
-
-  Run `pnpm run web:test:storybook` only when the change affects `browser-test` tagged stories, `apps/web/.storybook-test/`, or Storybook browser-test configuration.
-
-- **API** (`apps/api`)
-  No dedicated verification commands are currently defined. If verification commands are added later, define the concrete commands here.

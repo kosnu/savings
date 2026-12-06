@@ -77,6 +77,35 @@ func TestSharedBrowserConfigurationCommands(t *testing.T) {
 	}
 }
 
+func TestSharedStoryChecks(t *testing.T) {
+	s := fixture(t)
+	check := []string{"node", "tools/lint/shared-ui-stories.mjs", "--base", s.Base}
+	test := []string{"node", "--test", "tools/lint/shared-ui-stories.test.mjs"}
+	for _, tc := range []struct {
+		path string
+		want [][]string
+	}{
+		{"apps/web/src/components/inputs/Field/index.ts", [][]string{check}},
+		{"apps/web/src/components/inputs/Field/Field.tsx", [][]string{check}},
+		{"tools/lint/shared-ui-stories.mjs", [][]string{test, check}},
+		{"tools/lint/shared-ui-stories.test.mjs", [][]string{test, check}},
+		{"apps/web/src/features/example/Field/index.ts", nil},
+		{"apps/web/docs/policies/component-structure.md", nil},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			var got [][]string
+			for _, command := range s.mandatoryCommands([]string{tc.path, tc.path}) {
+				if command[0] == "node" {
+					got = append(got, command)
+				}
+			}
+			if digest(got) != digest(tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestHarnessModulesRequireTheirOwnChecks(t *testing.T) {
 	s := fixture(t)
 	for _, module := range []string{"tools/harness/session-metrics", "tools/harness/evals"} {

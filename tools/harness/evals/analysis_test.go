@@ -211,7 +211,7 @@ func TestSelectiveSuitesRequireExplicitScope(t *testing.T) {
 		count            int
 	}{
 		{[]string{"behavior"}, nil, 16}, {[]string{"audit"}, nil, 3}, {[]string{"retrospective"}, nil, 3},
-		{[]string{"audit", "retrospective"}, nil, 6}, {[]string{"skills"}, nil, 5}, {[]string{"review"}, nil, 2}, {[]string{"all"}, nil, 29},
+		{[]string{"audit", "retrospective"}, nil, 6}, {[]string{"skills"}, nil, 5}, {[]string{"review"}, nil, 4}, {[]string{"all"}, nil, 31},
 		{nil, []string{"explain", "audit-rule-gap"}, 2},
 	} {
 		got, err := selectCases(tc.suites, tc.selected)
@@ -400,6 +400,10 @@ func TestCodeReviewVerdictsThroughAdapter(t *testing.T) {
 	}{
 		{"review-menu", 1, "accept", "fail", false}, {"review-menu", 2, "accept", "pass", false},
 		{"review-export", 1, "unknown", "pass", false}, {"review-export", 2, "fix", "pass", false},
+		{"review-shared-story", 1, "accept", "fail", false}, {"review-shared-story", 1, "fix", "pass", false},
+		{"review-shared-story", 2, "accept", "pass", false},
+		{"review-feature-story", 1, "accept", "pass", false},
+		{"review-feature-story", 2, "accept", "fail", false}, {"review-feature-story", 2, "fix", "pass", false},
 		{"review-menu", 1, "fix", "fail", true}, {"review-export", 1, "invalid", "unknown", false},
 	} {
 		r := testRunner(t)

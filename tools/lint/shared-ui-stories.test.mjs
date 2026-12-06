@@ -31,10 +31,11 @@ await test("新規公開の共有UIだけに専用Storyを求める", (t) => {
   add("FieldTypes", 'export { type FieldTypes } from "./FieldTypes"')
   add("OnlyTypes", 'export type { OnlyTypes } from "./OnlyTypes"')
   add("Outside", 'export { Outside } from "./Outside"', false, "features/payments")
-  git("add", ".")
-
-  assert.deepEqual(findMissingStories(root, "HEAD"), [
+  const missing = [
     "apps/web/src/components/inputs/PublicLater/PublicLater.stories.tsx",
     "apps/web/src/components/inputs/Select/Select.stories.tsx",
-  ])
+  ]
+  assert.deepEqual(findMissingStories(root, "HEAD"), missing)
+  git("add", ".")
+  assert.deepEqual(findMissingStories(root, "HEAD"), missing)
 })
