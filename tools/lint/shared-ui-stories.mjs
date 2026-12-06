@@ -42,8 +42,16 @@ export function findMissingStories(root, base) {
   const baseFiles = new Set(
     git(root, ["ls-tree", "-rz", "--name-only", commit, "--", sharedRoot]).split("\0"),
   )
+  const untracked = git(root, [
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+    "-z",
+    "--",
+    sharedRoot,
+  ]).split("\0")
   const directories = new Set()
-  for (const path of changed) {
+  for (const path of [...changed, ...untracked]) {
     const dir = dirname(path)
     if (basename(path) === "index.ts" || basename(path) === `${basename(dir)}.tsx`) {
       directories.add(dir)
