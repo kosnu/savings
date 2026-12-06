@@ -1,6 +1,7 @@
-import { Flex, Heading } from "@radix-ui/themes"
 import { useTranslation } from "react-i18next"
 
+import { Flex } from "../../../../components/layout/Layout"
+import { Heading } from "../../../../components/misc/Typography"
 import { LanguageSelect } from "../LanguageSelect"
 import { ThemeSelect } from "../ThemeSelect"
 

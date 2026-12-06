@@ -1,11 +1,12 @@
 import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
-import { Callout, Flex } from "@radix-ui/themes"
 import { useForm } from "@tanstack/react-form"
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { CancelButton } from "../../../../components/buttons/CancelButton"
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
+import { Flex } from "../../../../components/layout/Layout"
+import { Callout } from "../../../../components/misc/Surface"
 import { translateMessage } from "../../../../i18n/translateMessage"
 import { CATEGORY_PIN_LIMIT, categoryPinLimitErrorMessage } from "../../categoryPinLimitError"
 import { CategoryFormFields } from "../../components/CategoryFormFields"

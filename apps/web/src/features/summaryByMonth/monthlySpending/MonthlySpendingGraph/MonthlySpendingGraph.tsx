@@ -1,7 +1,8 @@
-import { Flex, Grid, Text } from "@radix-ui/themes"
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Flex, Grid } from "../../../../components/layout/Layout"
+import { Text } from "../../../../components/misc/Typography"
 import { toCurrency } from "../../../../utils/toCurrency"
 import type { MonthlyBudgetState } from "../../../budgets"
 import { buildSpendingSeries, type SpendingMonth } from "../buildSpendingSeries"

@@ -47,7 +47,9 @@ export const DismissMonth: Story = {
 
 export const Filtered: Story = {
   play: async ({ canvas }) => {
-    await canvas.findByText("Food")
+    await waitFor(async () =>
+      expect(canvas.getByRole("combobox", { name: "Category filter" })).toHaveTextContent("Food"),
+    )
   },
   decorators: [createStoryRouter("/payments?year=2025&month=6&category=10", paymentsRouteBuilder)],
 }

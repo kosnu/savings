@@ -1,7 +1,7 @@
-import { Theme } from "@radix-ui/themes"
 import { composeStories } from "@storybook/react-vite"
 import { describe, expect, test, vi } from "vite-plus/test"
 
+import { Theme } from "../../../../providers/theme/ThemeProvider"
 import { render, screen } from "../../../../test/test-utils"
 import type { Category } from "../../../../types/category"
 import { CategoryOption, CategorySelect } from "./CategorySelect"
@@ -53,7 +53,7 @@ describe("CategorySelect", () => {
 
     await user.click(screen.getByRole("combobox"))
 
-    const noneOptions = screen.getAllByRole("option", { name: /^none$/i })
+    const noneOptions = await screen.findAllByRole("option", { name: /^none$/i })
     expect(noneOptions).toHaveLength(2)
     expect(noneOptions[0]).toHaveClass(styles.systemLabel)
     expect(noneOptions[1]).not.toHaveClass(styles.systemLabel)
@@ -65,7 +65,7 @@ describe("CategorySelect", () => {
 
     await user.click(screen.getByRole("combobox"))
 
-    expect(screen.getByRole("option", { name: /food/i })).toBeInTheDocument()
+    expect(await screen.findByRole("option", { name: /food/i })).toBeInTheDocument()
   })
 
   test("Filled story では選択済みラベルが表示される", () => {
@@ -85,7 +85,7 @@ describe("CategorySelect", () => {
 
     await user.click(screen.getByRole("combobox"))
 
-    expect(screen.getByRole("option", { name: /loading/i })).toHaveAttribute(
+    expect(await screen.findByRole("option", { name: /loading/i })).toHaveAttribute(
       "aria-disabled",
       "true",
     )
@@ -96,6 +96,9 @@ describe("CategorySelect", () => {
 
     await user.click(screen.getByRole("combobox"))
 
-    expect(screen.getByRole("option", { name: /error/i })).toHaveAttribute("aria-disabled", "true")
+    expect(await screen.findByRole("option", { name: /error/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
   })
 })

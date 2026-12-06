@@ -1,9 +1,11 @@
-import { Flex, Heading, Skeleton, Text } from "@radix-ui/themes"
 import { useQueryClient } from "@tanstack/react-query"
 import { Suspense, useEffect, useRef, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import { Flex } from "../../../../components/layout/Layout"
+import { Skeleton } from "../../../../components/misc/Surface"
+import { Heading, Text } from "../../../../components/misc/Typography"
 import { useSupabaseSession } from "../../../../providers/supabase/useSupabaseSession"
 import { AccountInformationForm } from "../AccountInformationForm"
 import { ProfileLoadError } from "../ProfileLoadError"

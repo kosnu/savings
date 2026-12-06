@@ -1,8 +1,9 @@
-import { memo, Suspense, useEffect, useId, useState } from "react"
+import { memo, Suspense, useCallback, useId, useRef, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
+import type { SelectOpenChange } from "../../../../components/inputs/Select"
 import {
   CategoryOption,
   CategorySelect,
@@ -12,11 +13,10 @@ import {
   usePrefetchCategories,
 } from "../../../categories"
 
-const VIEWPORT_SETTLE_MS = 100
-const VIEWPORT_RESIZE_FALLBACK_MS = 500
+const KEYBOARD_RESIZE_FALLBACK_MS = 600
 
-function isViewportReduced(viewport: VisualViewport | null) {
-  return viewport?.scale === 1 && viewport.height < window.innerHeight
+function isViewportReduced(viewport: VisualViewport) {
+  return viewport.scale === 1 && viewport.height + 1 < window.innerHeight
 }
 
 interface CategoryFieldProps {
@@ -24,6 +24,7 @@ interface CategoryFieldProps {
   messages?: string[]
   value?: string
   onChange?: (category: string) => void
+  onOpenChange?: (open: boolean) => void
 }
 
 export const CategoryField = memo(function CategoryField({
@@ -31,76 +32,111 @@ export const CategoryField = memo(function CategoryField({
   messages,
   value,
   onChange,
+  onOpenChange,
 }: CategoryFieldProps) {
   const id = useId()
-  const [selectState, setSelectState] = useState<"closed" | "waiting" | "open">("closed")
   const { t } = useTranslation()
-  usePrefetchCategories()
+  const categories = usePrefetchCategories()
+  const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const cancelPending = useRef<(() => void) | null>(null)
 
-  useEffect(() => {
-    if (selectState !== "waiting") return
+  const attachTrigger = useCallback((trigger: HTMLButtonElement | null) => {
+    triggerRef.current = trigger
+    return () => {
+      cancelPending.current?.()
+      triggerRef.current = null
+    }
+  }, [])
+
+  const handleOpenChange: SelectOpenChange = (next, details) => {
+    if (cancelPending.current) {
+      details.cancel()
+      cancelPending.current()
+      return
+    }
 
     const viewport = window.visualViewport
-    const trigger = document.getElementById(id)
-    let timer: number
-    const cancel = () => {
-      window.clearTimeout(timer)
-      setSelectState("closed")
-    }
-    const scheduleOpen = () => {
-      window.clearTimeout(timer)
-      // キーボード収納後の window.resize が終わってから一覧を開く。
-      // リサイズが来ない環境でも、待機が続かないようにする。
-      const delay = isViewportReduced(viewport) ? VIEWPORT_RESIZE_FALLBACK_MS : VIEWPORT_SETTLE_MS
-      timer = window.setTimeout(() => {
-        setSelectState(document.activeElement === trigger ? "open" : "closed")
-      }, delay)
-    }
-
-    viewport?.addEventListener("resize", scheduleOpen)
-    window.addEventListener("resize", scheduleOpen)
-    window.addEventListener("blur", cancel)
-    trigger?.addEventListener("blur", cancel)
-    scheduleOpen()
-
-    return () => {
-      window.clearTimeout(timer)
-      viewport?.removeEventListener("resize", scheduleOpen)
-      window.removeEventListener("resize", scheduleOpen)
-      window.removeEventListener("blur", cancel)
-      trigger?.removeEventListener("blur", cancel)
-    }
-  }, [id, selectState])
-
-  const handleOpenChange = (open: boolean) => {
-    if (!open) {
-      setSelectState("closed")
+    const trigger = triggerRef.current
+    if (!next || !viewport || !trigger || !isViewportReduced(viewport)) {
+      setOpen(next)
+      onOpenChange?.(next)
       return
     }
 
-    if (selectState === "waiting") return
+    // キーボードが閉じる前の表示領域で、一覧の位置を決めない。
+    details.cancel()
+    trigger.focus({ preventScroll: true })
+    const listeners = new AbortController()
+    const options = { signal: listeners.signal }
+    let frame = 0
+    const fallback = window.setTimeout(finish, KEYBOARD_RESIZE_FALLBACK_MS)
 
-    if (isViewportReduced(window.visualViewport)) {
-      document.getElementById(id)?.focus()
-      setSelectState("waiting")
-      return
+    function cleanup() {
+      listeners.abort()
+      window.cancelAnimationFrame(frame)
+      window.clearTimeout(fallback)
+      cancelPending.current = null
     }
 
-    setSelectState("open")
+    function cancel() {
+      cleanup()
+      onOpenChange?.(false)
+    }
+
+    function finish() {
+      if (document.activeElement !== trigger || !trigger?.isConnected) {
+        cancel()
+        return
+      }
+      cleanup()
+      setOpen(true)
+      onOpenChange?.(true)
+    }
+
+    function afterResize() {
+      window.cancelAnimationFrame(frame)
+      if (!viewport || isViewportReduced(viewport)) return
+      frame = window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => {
+          if (!isViewportReduced(viewport)) finish()
+        })
+      })
+    }
+
+    cancelPending.current = cancel
+    onOpenChange?.(true)
+    viewport.addEventListener("resize", afterResize, options)
+    window.addEventListener("resize", afterResize, options)
+    window.addEventListener("blur", cancel, options)
+    trigger.addEventListener("blur", cancel, options)
+    trigger.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Escape") return
+        event.preventDefault()
+        event.stopPropagation()
+        cancel()
+      },
+      options,
+    )
+    afterResize()
   }
 
   return (
     <BaseField width="300px" maxWidth="100%">
       <FieldLabel htmlFor={id}>{t("payments.category.label")}</FieldLabel>
       <CategorySelect
+        items={categories}
         size={{ initial: "3", sm: "2" }}
         width="100%"
-        open={selectState === "open"}
         position="popper"
         id={id}
         value={value}
         onChange={onChange}
+        open={open}
         onOpenChange={handleOpenChange}
+        triggerRef={attachTrigger}
       >
         <ErrorBoundary fallback={<ErrorCategoryOption />}>
           <Suspense fallback={<LoadingCategoryOption />}>

@@ -1,8 +1,8 @@
-import { Text } from "@radix-ui/themes"
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { DatePicker } from "../../../../components/inputs/DatePicker"
+import { Text } from "../../../../components/misc/Typography"
 import { toDateOnlyString } from "../../../../domain/date"
 import { getDateFormat } from "../../../../i18n"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"

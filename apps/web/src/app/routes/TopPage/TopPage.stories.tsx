@@ -1,10 +1,10 @@
-import { Theme } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { createRoute } from "@tanstack/react-router"
 import { I18nextProvider } from "react-i18next"
 import { expect, within } from "storybook/test"
 
 import { i18next } from "../../../i18n"
+import { Theme } from "../../../providers/theme/ThemeProvider"
 import { createStoryRouter } from "../../../test/helpers/routerDecorator"
 import { AuthPage } from "../AuthPage"
 import { TopPage } from "./TopPage"

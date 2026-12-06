@@ -1,19 +1,12 @@
 import { ArrowRightIcon, BarChartIcon, Pencil1Icon, TargetIcon } from "@radix-ui/react-icons"
-import {
-  Box,
-  Button,
-  Container,
-  Flex,
-  Grid,
-  Heading,
-  Link as ThemeLink,
-  Separator,
-  Text,
-} from "@radix-ui/themes"
 import { Link } from "@tanstack/react-router"
 import { Trans, useTranslation } from "react-i18next"
 
+import { Button } from "../../../components/buttons/ActionButton"
+import { Box, Container, Flex, Grid } from "../../../components/layout/Layout"
 import { Logo } from "../../../components/misc/Logo"
+import { Separator } from "../../../components/misc/Surface"
+import { Heading, Link as ThemeLink, Text } from "../../../components/misc/Typography"
 import { BudgetProgress } from "../../../features/budgets"
 import { toCurrency } from "../../../utils/toCurrency"
 

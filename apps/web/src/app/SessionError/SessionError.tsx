@@ -1,8 +1,11 @@
 import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
-import { Button, Callout, Container, Flex, Heading } from "@radix-ui/themes"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../components/buttons/ActionButton"
+import { Container, Flex } from "../../components/layout/Layout"
+import { Callout } from "../../components/misc/Surface"
+import { Heading } from "../../components/misc/Typography"
 import { startExplicitLogin } from "../../lib/explicitLogin"
 
 interface SessionErrorProps {

@@ -1,6 +1,8 @@
-import { Container, Flex, Heading, Link as ThemeLink, Text } from "@radix-ui/themes"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
+
+import { Container, Flex } from "../../../components/layout/Layout"
+import { Heading, Link as ThemeLink, Text } from "../../../components/misc/Typography"
 
 const contactEmail = "support@burneto.com"
 

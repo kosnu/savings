@@ -1,11 +1,9 @@
-import { Theme as RadixUiTheme } from "@radix-ui/themes"
 import { createContext, type ReactNode, useContext } from "react"
 
 import type { TTheme, TThemePreference } from "./types"
 import { usePreferredTheme } from "./usePreferredTheme"
 
-import "@radix-ui/themes/styles.css"
-import "./radixTheme.css"
+import "./theme.css"
 
 // NOTE: 外部公開してはいけない
 const ThemeContext = createContext<
@@ -18,10 +16,6 @@ const ThemeContext = createContext<
   | undefined
 >(undefined)
 
-const accentColor = "violet"
-const panelBackground = "solid"
-const radius = "medium"
-
 interface ThemeProviderProps {
   children: ReactNode
 }
@@ -31,14 +25,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
 
   return (
     <ThemeContext.Provider value={{ theme, themePreference, toggleTheme, changeTheme }}>
-      <RadixUiTheme
-        accentColor={accentColor}
-        panelBackground={panelBackground}
-        radius={radius}
-        appearance={theme}
-      >
-        {children}
-      </RadixUiTheme>
+      <Theme appearance={theme}>{children}</Theme>
     </ThemeContext.Provider>
   )
 }
@@ -49,4 +36,8 @@ export function useTheme() {
     throw new Error("useChangeTheme must be used within ThemeProvider")
   }
   return ctx
+}
+
+export function Theme({ appearance, children }: { appearance?: TTheme; children: ReactNode }) {
+  return <div className={`burneto-theme ${appearance ?? ""}`}>{children}</div>
 }

@@ -1,0 +1,166 @@
+.align-items {
+  align-items: var(--layout-align-items-initial, unset);
+}
+.align-content {
+  align-content: var(--layout-align-content-initial, unset);
+}
+.grid-template-columns {
+  grid-template-columns: var(--layout-grid-template-columns-initial, unset);
+}
+.flex-direction {
+  flex-direction: var(--layout-flex-direction-initial, unset);
+}
+.display {
+  display: var(--layout-display-initial, unset);
+}
+.flex-grow {
+  flex-grow: var(--layout-flex-grow-initial, unset);
+}
+.flex-shrink {
+  flex-shrink: var(--layout-flex-shrink-initial, unset);
+}
+.gap {
+  gap: var(--layout-gap-initial, unset);
+}
+.justify-content {
+  justify-content: var(--layout-justify-content-initial, unset);
+}
+.min-height {
+  min-height: var(--layout-min-height-initial, unset);
+}
+.min-width {
+  min-width: var(--layout-min-width-initial, unset);
+}
+.max-width {
+  max-width: var(--layout-max-width-initial, unset);
+}
+.width {
+  width: var(--layout-width-initial, unset);
+}
+.flex-wrap {
+  flex-wrap: var(--layout-flex-wrap-initial, unset);
+}
+.margin {
+  margin: var(--layout-margin-initial, unset);
+}
+.margin-bottom {
+  margin-bottom: var(--layout-margin-bottom-initial, unset);
+}
+.margin-left {
+  margin-left: var(--layout-margin-left-initial, unset);
+}
+.margin-right {
+  margin-right: var(--layout-margin-right-initial, unset);
+}
+.margin-top {
+  margin-top: var(--layout-margin-top-initial, unset);
+}
+.padding {
+  padding: var(--layout-padding-initial, unset);
+}
+.padding-bottom {
+  padding-bottom: var(--layout-padding-bottom-initial, unset);
+}
+.padding-top {
+  padding-top: var(--layout-padding-top-initial, unset);
+}
+.padding-inline {
+  padding-inline: var(--layout-padding-inline-initial, unset);
+}
+.padding-block {
+  padding-block: var(--layout-padding-block-initial, unset);
+}
+@media (width >= 768px) {
+  .align-items {
+    align-items: var(--layout-align-items-sm, var(--layout-align-items-initial, unset));
+  }
+  .grid-template-columns {
+    grid-template-columns: var(
+      --layout-grid-template-columns-sm,
+      var(--layout-grid-template-columns-initial, unset)
+    );
+  }
+  .flex-direction {
+    flex-direction: var(--layout-flex-direction-sm, var(--layout-flex-direction-initial, unset));
+  }
+  .display {
+    display: var(--layout-display-sm, var(--layout-display-initial, unset));
+  }
+  .gap {
+    gap: var(--layout-gap-sm, var(--layout-gap-initial, unset));
+  }
+  .min-height {
+    min-height: var(--layout-min-height-sm, var(--layout-min-height-initial, unset));
+  }
+  .margin-top {
+    margin-top: var(--layout-margin-top-sm, var(--layout-margin-top-initial, unset));
+  }
+  .padding {
+    padding: var(--layout-padding-sm, var(--layout-padding-initial, unset));
+  }
+  .padding-inline {
+    padding-inline: var(--layout-padding-inline-sm, var(--layout-padding-inline-initial, unset));
+  }
+  .padding-block {
+    padding-block: var(--layout-padding-block-sm, var(--layout-padding-block-initial, unset));
+  }
+}
+@media (width >= 1024px) {
+  .align-items {
+    align-items: var(
+      --layout-align-items-md,
+      var(--layout-align-items-sm, var(--layout-align-items-initial, unset))
+    );
+  }
+  .grid-template-columns {
+    grid-template-columns: var(
+      --layout-grid-template-columns-md,
+      var(--layout-grid-template-columns-sm, var(--layout-grid-template-columns-initial, unset))
+    );
+  }
+  .flex-direction {
+    flex-direction: var(
+      --layout-flex-direction-md,
+      var(--layout-flex-direction-sm, var(--layout-flex-direction-initial, unset))
+    );
+  }
+  .display {
+    display: var(
+      --layout-display-md,
+      var(--layout-display-sm, var(--layout-display-initial, unset))
+    );
+  }
+  .gap {
+    gap: var(--layout-gap-md, var(--layout-gap-sm, var(--layout-gap-initial, unset)));
+  }
+  .min-height {
+    min-height: var(
+      --layout-min-height-md,
+      var(--layout-min-height-sm, var(--layout-min-height-initial, unset))
+    );
+  }
+  .margin-top {
+    margin-top: var(
+      --layout-margin-top-md,
+      var(--layout-margin-top-sm, var(--layout-margin-top-initial, unset))
+    );
+  }
+  .padding {
+    padding: var(
+      --layout-padding-md,
+      var(--layout-padding-sm, var(--layout-padding-initial, unset))
+    );
+  }
+  .padding-inline {
+    padding-inline: var(
+      --layout-padding-inline-md,
+      var(--layout-padding-inline-sm, var(--layout-padding-inline-initial, unset))
+    );
+  }
+  .padding-block {
+    padding-block: var(
+      --layout-padding-block-md,
+      var(--layout-padding-block-sm, var(--layout-padding-block-initial, unset))
+    );
+  }
+}

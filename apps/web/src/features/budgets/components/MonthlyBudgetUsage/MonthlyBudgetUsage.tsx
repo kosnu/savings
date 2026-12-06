@@ -1,9 +1,11 @@
-import { Flex, Link as ThemeLink, Skeleton, Text } from "@radix-ui/themes"
 import { Link } from "@tanstack/react-router"
 import { memo, Suspense, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import { Flex } from "../../../../components/layout/Layout"
+import { Skeleton } from "../../../../components/misc/Surface"
+import { Link as ThemeLink, Text } from "../../../../components/misc/Typography"
 import { formatTargetMonthKey, toTargetMonth } from "../../../../domain/date"
 import { toCurrency } from "../../../../utils/toCurrency"
 import { useEffectiveMonthlyBudget } from "../../getMonthlyBudget/useEffectiveMonthlyBudget"

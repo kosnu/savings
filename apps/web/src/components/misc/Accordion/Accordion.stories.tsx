@@ -1,6 +1,6 @@
-import { Card } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
+import { Card } from "../Surface"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./Accordion"
 
 const meta = {
@@ -21,8 +21,7 @@ type Story = StoryObj<typeof Accordion>
 
 export const Default: Story = {
   args: {
-    type: "single",
-    collapsible: true,
+    multiple: false,
     children: (
       <>
         <AccordionItem value="item-1">
@@ -42,7 +41,7 @@ export const Default: Story = {
 
 export const Multiple: Story = {
   args: {
-    type: "multiple",
+    multiple: true,
     children: (
       <>
         <AccordionItem value="item-1">

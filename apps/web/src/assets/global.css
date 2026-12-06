@@ -1,4 +1,4 @@
-@import "../providers/theme/radixTheme.css";
+@import "../providers/theme/theme.css";
 
 :root {
   background-color: var(--color-background);

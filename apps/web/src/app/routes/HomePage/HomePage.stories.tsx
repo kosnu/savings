@@ -1,8 +1,8 @@
-import { Button } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { createRoute } from "@tanstack/react-router"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
+import { Button } from "../../../components/buttons/ActionButton"
 import { paymentsSearchSchema } from "../../../features/payments"
 import { AppearanceSettings } from "../../../features/preferences"
 import { i18next } from "../../../i18n"
@@ -104,7 +104,7 @@ export const Default: Story = {
     const recent = await canvas.findByLabelText(
       t("payments.recent", { targetDate: new Date(2025, 5, 1) }),
     )
-    const category = canvas.getByRole("progressbar", {
+    const category = await canvas.findByRole("progressbar", {
       name: t("summary.categoryBudgetProgress", { category: "Food" }),
     })
     expect(total.compareDocumentPosition(graph) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -243,7 +243,7 @@ export const LoadingToPayments: Story = {
 }
 
 const waitForHome: NonNullable<Story["play"]> = async ({ canvas }) => {
-  await canvas.findByRole("figure")
+  await canvas.findByRole("figure", {}, { timeout: 5000 })
   await within(canvas.getByLabelText(i18next.t("payments.total.label"))).findByText("¥25,000")
   await canvas.findByRole("progressbar", {
     name: i18next.t("summary.categoryBudgetProgress", { category: "Food" }),

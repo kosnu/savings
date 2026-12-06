@@ -1,9 +1,10 @@
-import { Dialog, Flex } from "@radix-ui/themes"
 import { useCallback } from "react"
 import { useTranslation } from "react-i18next"
 
 import { CancelButton } from "../../../../components/buttons/CancelButton"
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
+import { Flex } from "../../../../components/layout/Layout"
+import { Dialog } from "../../../../components/overlay/Dialog"
 import { getDateFormat } from "../../../../i18n"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"
 import type { Payment } from "../../../../types/payment"
@@ -60,9 +61,7 @@ export function DeletePaymentModal({
         <Dialog.Title>{t("payments.delete.title")}</Dialog.Title>
         <Dialog.Description>{paymentInfo}</Dialog.Description>
         <Flex gap="3" mt="4" justify="end">
-          <Dialog.Close>
-            <CancelButton disabled={isPending} />
-          </Dialog.Close>
+          <Dialog.Close render={<CancelButton disabled={isPending} />} />
           <SubmitButton
             type="button"
             color="red"

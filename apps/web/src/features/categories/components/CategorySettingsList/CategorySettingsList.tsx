@@ -1,8 +1,10 @@
-import { Badge, Box, Flex, Separator, Skeleton, Text } from "@radix-ui/themes"
 import { Fragment, Suspense } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import { Box, Flex } from "../../../../components/layout/Layout"
+import { Badge, Separator, Skeleton } from "../../../../components/misc/Surface"
+import { Text } from "../../../../components/misc/Typography"
 import { i18next } from "../../../../i18n"
 import { toCurrency } from "../../../../utils/toCurrency"
 import { CreateCategoryModal } from "../../createCategory/CreateCategoryModal"

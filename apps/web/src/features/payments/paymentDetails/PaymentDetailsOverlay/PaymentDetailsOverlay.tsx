@@ -1,7 +1,10 @@
-import { Button, Flex, Separator, Skeleton, Text } from "@radix-ui/themes"
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../../components/buttons/ActionButton"
+import { Flex } from "../../../../components/layout/Layout"
+import { Separator, Skeleton } from "../../../../components/misc/Surface"
+import { Text } from "../../../../components/misc/Typography"
 import { ResponsiveOverlay } from "../../../../components/overlay/ResponsiveOverlay"
 import type { Payment, PaymentDetails, PaymentId } from "../../../../types/payment"
 import { AmountField } from "../AmountField"

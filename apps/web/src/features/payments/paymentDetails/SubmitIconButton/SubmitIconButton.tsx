@@ -1,7 +1,7 @@
 import { CheckIcon } from "@radix-ui/react-icons"
-import { Button, IconButton, Spinner } from "@radix-ui/themes"
 import { useTranslation } from "react-i18next"
 
+import { Button, IconButton, Spinner } from "../../../../components/buttons/ActionButton"
 import { MOBILE_OVERLAY_MEDIA_QUERY } from "../../../../components/overlay/constants"
 import { useMediaQuery } from "../../../../utils/useMediaQuery"
 

@@ -1,9 +1,10 @@
 import { GearIcon, HomeIcon, ListBulletIcon } from "@radix-ui/react-icons"
-import { Flex, Separator } from "@radix-ui/themes"
 import { Outlet } from "@tanstack/react-router"
 import { useCallback, useEffect, useId, useRef, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Flex } from "../../components/layout/Layout"
+import { Separator } from "../../components/misc/Surface"
 import { useMediaQuery } from "../../utils/useMediaQuery"
 import { Header } from "../Header"
 import { Sidebar } from "../Sidebar"
@@ -12,7 +13,7 @@ import { useSidebar } from "../Sidebar/useSidebar"
 
 import styles from "./AppLayout.module.css"
 
-// Radix Themes の md から、本文と並べてメニューを表示する。
+// レイアウトの md から、本文と並べてメニューを表示する。
 const DESKTOP_SIDEBAR_MEDIA_QUERY = "(min-width: 1024px)"
 const DESKTOP_SIDEBAR_STORAGE_KEY = "desktopSidebarOpen"
 

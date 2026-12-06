@@ -1,7 +1,7 @@
-import { Theme } from "@radix-ui/themes"
 import { composeStories } from "@storybook/react-vite"
 import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 
+import { Theme } from "../../../providers/theme/ThemeProvider"
 import { render, screen } from "../../../test/test-utils"
 import * as stories from "./MonthPicker.stories"
 
@@ -24,8 +24,8 @@ describe("MonthPicker", () => {
   test("年月が選択されている場合、選択された値が表示される", () => {
     renderWithTheme(<WithValue />)
 
-    expect(screen.getByText("May")).toBeInTheDocument()
-    expect(screen.getByText("2025")).toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: "Month" })).toHaveTextContent("May")
+    expect(screen.getByRole("combobox", { name: "Year" })).toHaveTextContent("2025")
   })
 
   test("月を選択するとonChangeが呼ばれる", async () => {
@@ -47,12 +47,12 @@ describe("MonthPicker", () => {
   test("月を選択すると表示も更新される", async () => {
     const { user } = renderWithTheme(<WithValue value={new Date(2025, 2, 1)} />)
 
-    expect(screen.getByText("March")).toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: "Month" })).toHaveTextContent("March")
 
     await user.click(screen.getByRole("combobox", { name: "Month" }))
     await user.click(await screen.findByRole("option", { name: "May" }))
 
-    expect(await screen.findByText("May")).toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: "Month" })).toHaveTextContent("May")
   })
 
   test("年を選択するとonChangeが呼ばれる", async () => {

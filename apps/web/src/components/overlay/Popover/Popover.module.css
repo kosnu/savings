@@ -1,0 +1,16 @@
+.positioner {
+  /* ポータルのカレンダーは親ダイアログより前面に出す。 */
+  z-index: 22;
+}
+.popup {
+  box-sizing: border-box;
+  outline: none;
+  max-width: var(--available-width);
+  max-height: var(--available-height);
+  overflow: auto;
+  padding: var(--space-4);
+  background: var(--color-panel-solid);
+  border-radius: var(--radius-4);
+  box-shadow: var(--shadow-5);
+  color: var(--gray-12);
+}

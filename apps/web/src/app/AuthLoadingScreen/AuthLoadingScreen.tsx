@@ -1,7 +1,8 @@
-import { Flex, Text } from "@radix-ui/themes"
 import { useTranslation } from "react-i18next"
 
+import { Flex } from "../../components/layout/Layout"
 import { Logo } from "../../components/misc/Logo"
+import { Text } from "../../components/misc/Typography"
 
 export function AuthLoadingScreen() {
   const { t } = useTranslation()

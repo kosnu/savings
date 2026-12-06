@@ -1,9 +1,9 @@
-import { Select } from "@radix-ui/themes"
 import { useLocation, useNavigate } from "@tanstack/react-router"
 import { memo, Suspense, useCallback } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import { Select } from "../../../../components/inputs/Select"
 import {
   CategoryOption,
   ErrorCategoryOption,
@@ -23,7 +23,7 @@ export const PaymentCategoryFilter = memo(function PaymentCategoryFilter({ id }:
     select: (location) => location.search.category,
   })
   const navigate = useNavigate({ from: "/payments" })
-  usePrefetchCategories()
+  const categories = usePrefetchCategories()
   const categoryId = toPaymentCategoryId(categorySearch)
   const value = toPaymentCategoryFilterValue(categorySearch)
   const selectedCategoryValue = typeof categoryId === "number" ? String(categoryId) : undefined
@@ -44,7 +44,23 @@ export const PaymentCategoryFilter = memo(function PaymentCategoryFilter({ id }:
   )
 
   return (
-    <Select.Root name="category-filter" value={value} onValueChange={handleChange}>
+    <Select.Root
+      items={{
+        [PAYMENT_SEARCH_CATEGORY_ALL_VALUE]: t("payments.category.all"),
+        [PAYMENT_SEARCH_CATEGORY_NONE_VALUE]: t("payments.category.uncategorized"),
+        ...(selectedCategoryValue
+          ? {
+              [selectedCategoryValue]: categories
+                ? t("payments.category.unknown")
+                : t("payments.category.loading"),
+            }
+          : {}),
+        ...Object.fromEntries(categories?.map((category) => [category.id, category.name]) ?? []),
+      }}
+      name="category-filter"
+      value={value}
+      onValueChange={handleChange}
+    >
       <Select.Trigger
         id={id}
         aria-label={t("payments.category.filter")}

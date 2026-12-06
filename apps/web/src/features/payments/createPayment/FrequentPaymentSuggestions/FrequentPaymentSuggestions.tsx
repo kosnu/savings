@@ -1,7 +1,9 @@
-import { Card, Flex, Heading, Text } from "@radix-ui/themes"
 import { memo, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Flex } from "../../../../components/layout/Layout"
+import { Card } from "../../../../components/misc/Surface"
+import { Heading, Text } from "../../../../components/misc/Typography"
 import { toCurrency } from "../../../../utils/toCurrency"
 import type { FrequentPayment } from "../frequentPayment"
 import { useFrequentPayments } from "../useFrequentPayments"

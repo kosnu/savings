@@ -1,7 +1,10 @@
 import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
-import { Button, Callout, Flex, Spinner } from "@radix-ui/themes"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+
+import { Button, Spinner } from "../../../../components/buttons/ActionButton"
+import { Flex } from "../../../../components/layout/Layout"
+import { Callout } from "../../../../components/misc/Surface"
 
 interface ProfileLoadErrorProps {
   onRetry: () => Promise<void> | void

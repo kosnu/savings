@@ -1,36 +1,15 @@
-import { Cross1Icon } from "@radix-ui/react-icons"
-import * as Toast from "@radix-ui/react-toast"
-import { IconButton } from "@radix-ui/themes"
-import { type ReactNode, useCallback, useEffect, useRef } from "react"
+import { Toast } from "@base-ui/react/toast"
+import { Cross1Icon as X } from "@radix-ui/react-icons"
+import { type ReactNode, useEffect, useId } from "react"
 import { useTranslation } from "react-i18next"
 
-import { useTheme } from "../../../providers/theme/ThemeProvider"
-import type { TTheme } from "../../../providers/theme/types"
+import { IconButton } from "../../buttons/ActionButton"
 
 import styles from "./Snackbar.module.css"
 
 type SnackbarType = "info" | "success" | "warning" | "error"
 
-type SnackbarAccentColor = "gray" | "green" | "yellow" | "red"
-
-const infoAccentColorByTheme = {
-  light: "gray",
-  dark: "gray",
-} satisfies Record<TTheme, SnackbarAccentColor>
-
-const accentColorMap = {
-  success: "green",
-  warning: "yellow",
-  error: "red",
-} satisfies Record<Exclude<SnackbarType, "info">, SnackbarAccentColor>
-
-function getAccentColor(type: SnackbarType, theme: TTheme): SnackbarAccentColor {
-  if (type === "info") {
-    return infoAccentColorByTheme[theme]
-  }
-
-  return accentColorMap[type]
-}
+const accentColor = { info: "gray", success: "green", warning: "yellow", error: "red" } as const
 
 type SnackbarProps = {
   message: ReactNode
@@ -40,56 +19,53 @@ type SnackbarProps = {
   onClose: () => void
 }
 
-export function Snackbar({
-  message,
-  type = "info",
-  open,
-  duration = 3000,
-  onClose,
-}: SnackbarProps) {
-  const timerRef = useRef(0)
-  const { theme } = useTheme()
-  const { t } = useTranslation()
-
-  const handleToastAction = useCallback(() => {
-    window.clearTimeout(timerRef.current)
-    onClose()
-  }, [onClose])
-
-  useEffect(() => {
-    if (open) {
-      window.clearTimeout(timerRef.current)
-      timerRef.current = window.setTimeout(onClose, duration)
-    }
-    return () => clearTimeout(timerRef.current)
-  }, [open, duration, onClose])
-
+export function Snackbar(props: SnackbarProps) {
   return (
-    <Toast.Provider swipeDirection="right">
-      <Toast.Root
-        className={styles.toastRoot}
-        data-accent-color={getAccentColor(type, theme)}
-        open={open}
-      >
-        <Toast.Description className={styles.toastDescription}>{message}</Toast.Description>
-        <Toast.Action
-          asChild
-          className={styles.toastAction}
-          onClick={handleToastAction}
-          altText={t("common.close", { target: "snackbar" })}
-        >
-          <CloseButton />
-        </Toast.Action>
-      </Toast.Root>
-      <Toast.Viewport className={styles.toastViewport} />
+    <Toast.Provider limit={1}>
+      <SnackbarToast {...props} />
     </Toast.Provider>
   )
 }
 
-function CloseButton() {
+function SnackbarToast({ message, type = "info", open, duration = 3000, onClose }: SnackbarProps) {
+  const id = useId()
+  const { add, close, toasts } = Toast.useToastManager()
+  const { t } = useTranslation()
+  useEffect(() => {
+    if (open) add({ id, description: message, type, timeout: duration, onClose })
+    else close(id)
+  }, [add, close, duration, id, message, onClose, open, type])
+
   return (
-    <IconButton size="2" radius="full" variant="soft">
-      <Cross1Icon />
-    </IconButton>
+    <Toast.Portal>
+      <Toast.Viewport className={styles.toastViewport}>
+        {toasts.map((toast) => (
+          <Toast.Root
+            key={toast.id}
+            toast={toast}
+            className={styles.toastRoot}
+            data-accent-color={accentColor[type]}
+            swipeDirection="right"
+          >
+            <Toast.Content className={styles.toastContent}>
+              <Toast.Description className={styles.toastDescription} />
+              <Toast.Close
+                render={
+                  <IconButton
+                    aria-label={t("common.close", { target: "snackbar" })}
+                    className={styles.toastAction}
+                    size="2"
+                    radius="full"
+                    variant="soft"
+                  >
+                    <X />
+                  </IconButton>
+                }
+              />
+            </Toast.Content>
+          </Toast.Root>
+        ))}
+      </Toast.Viewport>
+    </Toast.Portal>
   )
 }

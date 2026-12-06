@@ -50,7 +50,7 @@ UI判断は、まず `DESIGN.md` でブランド文脈を確認したうえで�
 1. この文書のルール。
 2. ドメイン固有ルール。
 3. 既存の同種画面の実装。
-4. UIライブラリの公式props、tokens、responsive API。
+4. 共有コンポーネントのprops、共通のCSS変数、レスポンシブ指定。
 5. CSS Modulesによる局所調整。
 
 上位のルールで表現できるものを、下位の方法で上書きしてはいけません。ブランド文脈は、詳細ルールの置き換えではなく判断の背景として扱います。特に、直接style、固定px、独自色、独自の角丸、独自のshadow、独自のフォントサイズは、上位ルールでは表現できない局所的な制約がある場合だけ許可します。
@@ -77,7 +77,7 @@ UI判断は、まず `DESIGN.md` でブランド文脈を確認したうえで�
 - 余白は関係性を表す。近い要素ほど小さく、別グループほど大きくする。
 - レイアウトはモバイルを1列の読み順として成立させ、PCで必要なときだけ列を増やす。
 - ページコンテンツは、十分な高さがあっても上端（start）から配置する。短い内容を縦中央に寄せてはいけない。
-- 実装ではUIライブラリのpropsとtokensを優先し、CSSは補助に限定する。
+- 操作にはBase UIのプリミティブを優先し、見た目は共有部品と共通のCSS変数で揃える。画面固有の表示はCSS Modulesで指定する。
 
 ## テーマとトークン
 
@@ -395,9 +395,7 @@ AI agent はUI実装前に次を確認します。
 
 ## 参照
 
-- [Radix Themes Typography](https://www.radix-ui.com/themes/docs/theme/typography)
-- [Radix Themes Spacing](https://www.radix-ui.com/themes/docs/theme/spacing)
-- [Radix Themes Breakpoints](https://www.radix-ui.com/themes/docs/theme/breakpoints)
-- [Radix Themes Button](https://www.radix-ui.com/themes/docs/components/button)
+- [Base UI Styling](https://base-ui.com/react/handbook/styling)
+
 - [GOV.UK Design System Spacing](https://design-system.service.gov.uk/styles/spacing/)
 - [Atlassian Design System Spacing](https://design-system-docs-proxy.services.atlassian.com/foundations/spacing/)

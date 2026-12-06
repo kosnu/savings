@@ -1,7 +1,7 @@
-import { Select } from "@radix-ui/themes"
 import { type ComponentProps, type ReactNode, useCallback } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Select, type SelectOpenChange } from "../../../../components/inputs/Select"
 import type { Category } from "../../../../types/category"
 
 import styles from "./CategorySelect.module.css"
@@ -14,10 +14,12 @@ interface CategorySelectProps {
   width?: string
   value?: string
   children?: ReactNode
+  items?: Category[]
   onChange?: (category: string) => void
   open?: boolean
   position?: ComponentProps<typeof Select.Content>["position"]
-  onOpenChange?: (open: boolean) => void
+  onOpenChange?: SelectOpenChange
+  triggerRef?: ComponentProps<typeof Select.Trigger>["ref"]
 }
 
 const NONE_CATEGORY_VALUE = "none"
@@ -30,10 +32,12 @@ export function CategorySelect({
   width,
   value,
   children,
+  items,
   onChange,
   open,
   position,
   onOpenChange,
+  triggerRef,
 }: CategorySelectProps) {
   const { t } = useTranslation()
   const selectValue = value === undefined || value === "" ? NONE_CATEGORY_VALUE : value
@@ -52,6 +56,10 @@ export function CategorySelect({
 
   return (
     <Select.Root
+      items={{
+        [NONE_CATEGORY_VALUE]: t("payments.category.none"),
+        ...Object.fromEntries(items?.map((category) => [category.id, category.name]) ?? []),
+      }}
       disabled={disabled}
       name="category"
       size={size}
@@ -61,6 +69,7 @@ export function CategorySelect({
       onValueChange={handleChange}
     >
       <Select.Trigger
+        ref={triggerRef}
         autoFocus={autoFocus}
         className={isNoneSelected ? styles.systemLabel : undefined}
         id={id}

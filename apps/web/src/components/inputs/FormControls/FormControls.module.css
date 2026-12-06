@@ -1,0 +1,50 @@
+.checkbox {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 1px solid var(--gray-a7);
+  border-radius: var(--radius-1);
+  background: var(--color-surface);
+  vertical-align: middle;
+}
+.checkbox[data-checked] {
+  background: var(--accent-9);
+  color: var(--accent-contrast);
+  border-color: transparent;
+}
+.checkbox[data-disabled] {
+  border-color: transparent;
+  background: var(--gray-a3);
+  color: var(--gray-a11);
+  cursor: not-allowed;
+}
+.check {
+  display: inline-flex;
+}
+.progress {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-3);
+}
+.progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--gray-a4);
+  pointer-events: none;
+}
+.track {
+  height: var(--progress-height);
+  border-radius: inherit;
+  background: var(--gray-a3);
+}
+.progressIndicator {
+  height: 100%;
+  background: var(--progress-color);
+  transform: scaleX(var(--progress-fraction));
+  transform-origin: left center;
+}

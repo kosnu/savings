@@ -1,9 +1,11 @@
 import { PlusIcon } from "@radix-ui/react-icons"
-import { Box, Button, Container, Flex, Heading, Text } from "@radix-ui/themes"
 import { useQuery } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../components/buttons/ActionButton"
+import { Box, Container, Flex } from "../../../components/layout/Layout"
+import { Heading, Text } from "../../../components/misc/Typography"
 import { selectedBookQueryOptions } from "../../../features/books"
 import { CreatePaymentModal, PaymentList, PaymentSearchForm } from "../../../features/payments"
 import { useSupabaseSession } from "../../../providers/supabase/useSupabaseSession"

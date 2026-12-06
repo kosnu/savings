@@ -1,12 +1,13 @@
-import { TextField } from "@radix-ui/themes"
 import type { ComponentProps } from "react"
 import { useTranslation } from "react-i18next"
+
+import { TextField } from "../../../../components/inputs/TextField"
 
 interface Props {
   autoFocus?: boolean
   disabled?: boolean
   id?: string
-  size?: ComponentProps<typeof TextField.Root>["size"]
+  size?: ComponentProps<typeof TextField>["size"]
   value?: string
   onChange?: (note: string) => void
 }
@@ -18,7 +19,7 @@ export function NoteInput({ autoFocus, disabled, id, size, value, onChange }: Pr
     onChange?.(e.target.value)
   }
   return (
-    <TextField.Root
+    <TextField
       autoFocus={autoFocus}
       disabled={disabled}
       id={id}

@@ -64,7 +64,7 @@ export const Checking: Story = {
       <>
         {import.meta.env.VITE_STORYBOOK_VISUAL_BROWSER && (
           <style>{`
-            output .rt-SpinnerLeaf {
+            output [data-spinner] {
               animation-delay: 0s !important;
               animation-direction: reverse !important;
               animation-play-state: paused !important;

@@ -1,8 +1,11 @@
-import { Flex, Skeleton, Table, Text } from "@radix-ui/themes"
 import { Suspense } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import { Flex } from "../../../../components/layout/Layout"
+import { Skeleton } from "../../../../components/misc/Surface"
+import { Table } from "../../../../components/misc/Table"
+import { Text } from "../../../../components/misc/Typography"
 import { toCurrency } from "../../../../utils/toCurrency"
 import type { MonthlyBudget } from "../../types"
 import { useMonthlyBudgets } from "../useMonthlyBudgets"

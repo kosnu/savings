@@ -1,9 +1,9 @@
 import { GearIcon, HomeIcon, ListBulletIcon } from "@radix-ui/react-icons"
-import { Separator } from "@radix-ui/themes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { AuthError } from "@supabase/supabase-js"
 import { expect, fn, spyOn, userEvent, waitFor, within } from "storybook/test"
 
+import { Separator } from "../../components/misc/Surface"
 import { i18next } from "../../i18n"
 import { getSupabaseClient } from "../../lib/supabase"
 import { createStoryRouter } from "../../test/helpers/routerDecorator"
