@@ -39,54 +39,21 @@ when_to_read:
 
 ## 使い方
 
-agent は、作業開始時に依頼を `path`, `domain`, `activity`, `topic` へ分類します。
-
-文書の選択と依存・競合の扱いは [Documentation Policy](./policies/documentation-policy.md#現行ルールの選択) に従います。[rule-map.json](./rule-map.json) は対象作業から正本へ到達する索引です。
-
-最終的に読むのは、選択されたサブグラフに含まれる Markdown だけです。`rule-map.json` は知識ベースそのものではなく、正本である `docs/**/*.md` や `apps/*/docs/**/*.md` へ案内する補助索引です。
+[rule-map.json](./rule-map.json) は、作業対象から読むべき正本へ案内する索引です。
+[文書の選択と依存・競合の扱い](./policies/documentation-policy.md#現行ルールの選択)に従います。
+レビューでは[必須参照と追加探索](./policies/code-review.md#文脈取得とレビュー権限)も適用します。
 
 ## Rule Map Semantics
 
-`rule-map.json` はグラフ理論の導入ではなく、agent が読むべき正本文書と、その参照関係を追跡するための軽量な索引です。
-
-- `rules[].id`: 文書ノード。agent が参照対象を識別する安定ID。
-- `rules[].file`: ノードの正本である Markdown へのパス。
-- `rules[].applies_to`: 作業依頼から候補ノードを選ぶための selection predicate。`paths`, `domains`, `activities`, `topics` を使って、今回の作業に関係するノードを選びます。
-- `rules[].depends_on`: prerequisite edge。選ばれたノードを読む前提として追加で読むべきノードを表します。
-- `rules[].related`: non-prerequisite reference edge。前提ではないが、境界判断やレビュー時に併読するとよい文書を表します。
-- `rules[].overrides`: conflict-resolution edge。複数ノードが同じ判断対象に異なる指示を持つ場合に、どちらを優先するかを表します。
-- `rules[].priority`: conflict-resolution weight。`overrides` だけで整理できない候補の優先度を補助します。
-
-`applies_to` はノード間の関係ではなく、作業依頼からノードを選ぶ条件です。ノード間の関係は `depends_on`、`related`、`overrides` で表します。
+フィールドの用途、必須の依存、任意の併読、競合の扱いは[現行ルールの選択](./policies/documentation-policy.md#現行ルールの選択)が正本です。
 
 ## Selected Subgraph
 
-agent は、すべての docs を読むのではなく、選択されたノードと `depends_on` で追加された前提ノードだけを読みます。
-`related` は選択済みサブグラフを必ず拡張する強制 edge ではなく、変更内容やレビュー観点に応じて使う併読候補です。
-
-作業の判断・検証・レビューに適用規則の根拠を残す場合は、少なくとも次を記録します。専用の工程や成果物名は前提にしません。
-
-- 作業分類: `path`, `domain`, `activity`, `topic`
-- 選択されたノードIDと `file`
-- 各ノードを選んだ理由
-- `depends_on` で追加された前提ノード
-- `related` を併読した場合の参照先と理由
-- `overrides` や `priority` で競合を整理した場合の判断
-
-選択結果の不足は、対象の判断に必要な文書を追加取得して確認します。意図・権限を変える不明点や、正本間の解消できない競合が残る場合は、その根拠と確認事項を示します。
+索引の選択結果だけで、追加の正本・関連コードの確認が不要とは判断しません。[変更範囲とレビュー](../ai-driven-development/change-coverage.md)に従います。
 
 ## Provenance
 
-provenance は、ルールがどの作業成果物や検証に効いているかを追跡するための記録です。まずは `rule-map.json` の schema へ新しい構造を追加せず、要求、設計判断、検証・レビューの記録、PR本文、review response などで必要最小限を記録します。
-
-記録する最小単位は次です。
-
-- rule node: 根拠になった `rules[].id`
-- artifact: そのルールが効いた成果物や変更箇所
-- enforcement: 完了条件の照合、検証、test、lint、reviewのどれで確認したか
-- result: 確認結果、未確認事項、または停止した理由
-
-この記録は正本 Markdown を置き換えません。ルール本文は引き続き各 Markdown に置き、provenance は agent が参照漏れ、逸脱、検証不足を見つけるための補助情報として扱います。
+適用した規則と確認結果は、[レビュー結果](./policies/code-review.md#レビュー結果)の形式で既存のPR・Issue・会話に示します。専用の台帳は作りません。
 
 ## 他のdocsとの関係
 
