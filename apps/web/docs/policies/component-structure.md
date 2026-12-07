@@ -141,7 +141,7 @@ Story の作成条件と Storybook browser test の対象条件は別です。co
 
 コンポーネントの公開口では、同じディレクトリの同名実装からコンポーネント定義だけを再エクスポートします。[lint](../../../../tools/lint/feature-boundaries.mjs)が追えない参照や、同じ実装にあるprovider、hook、utility、schema、adapterなど別の責務の公開はレビューで確認します。
 
-feature直下の `index.ts` は[featureの公開面](feature-directory.md)として扱います。
+feature直下の `index.ts` には[Feature Directory](feature-directory.md)を適用します。
 
 ## 対象外
 

@@ -14,7 +14,7 @@ when_to_read:
 
 # Harness Checkerの操作
 
-repository rootで現在sourceから実行する。Go versionは`tools/harness/checker/go.mod`に従い、Core変更後はbinaryを作り直す。commandのstdout/stderrをファイルへredirectしたり、結果の要約へ貼り付けたりしない。
+repository rootで現在sourceから実行する。Go versionは`tools/harness/checker/go.mod`に従い、Core変更後はbinaryを作り直す。出力の扱いは[Coreの検査契約](aidd-checker.md#検査の責務)に従う。
 
 ```sh
 go -C tools/harness/checker build -o /tmp/harness-checker ./cmd/harness-checker
@@ -35,7 +35,7 @@ rm /tmp/harness-rule-paths.json
 
 配列の各要素はrepository rootからの相対pathで指定する。この例では`ai-driven.checker`や`documentation.policy`など、
 対象pathに直接一致する規約・surface必須規約と、その依存closureが選ばれる。
-結果は実行中の表示だけで確認し、確認後は一時入力ファイルを削除する。stdout/stderrをファイルへ保存しない。
+確認後は一時入力ファイルを削除する。
 
 全規約graphの検査は`rules`、実差分の選択は`check-changes`で行う。
 これらの成功はテスト・レビューの完了ではない。
@@ -55,7 +55,7 @@ rm /tmp/harness-rule-paths.json
 
 [ADRの変更](../harness/policies/documentation-policy.md#adrの変更)では、`plan` と両形式の `verify` に `--base-ref origin/<配信先ブランチ>` を追加する。pathを並べる場合は `--` の前に指定する。`--base` はTaskの比較元のままにする。配信先を指定すると、Task開始前の変更も含めて採択済みADRの履歴検査が入る。`--input` では計画に出たコマンドも含める。
 
-`verify` のJSONでは `context.commands` と `results` のindexが対応する。成否は終了コードと検証中の安定性で判断する。通常の開発は工程ファイルを作らず、PRまたは会話に検証結果と未確認事項を示す。
+`verify` のJSONでは `context.commands` と `results` のindexが対応する。成否は終了コードと検証中の安定性で判断する。検証結果と未確認事項は[Workflowの記録方針](workflow.md#intentと実行権限)に従って報告する。
 
 機械で選べる必須コマンドに加え、Intentや規約が求める実動作、追加テスト、evalを個別に実行する。既存の `verify --base <比較元> --input <一時JSON>` も利用できる。入力は委任範囲の `paths`、実行するargv配列の `commands`、実差分に必要な規約IDの `rules`。既存形式では不足する必須コマンド・規約を拒否し、所定の工程記録の追加・更新を補助差分として扱う。path指定方式では工程記録も明示的に範囲へ含める。
 
@@ -109,7 +109,7 @@ Taskの判断をCoreの成功で代替せず、既存結果の再利用には`re
 /tmp/harness-checker --root . record-begin --task issue-1903 --cycle 000001.json --kind verify --input /tmp/phase-start.json
 ```
 
-実際の起点・返されたrecord pathへ置き換える。工程の開始前にrunningへ更新し、検証・レビューは従来の実行手順で行う。失敗・中断時は成功へ更新しない。完了入力には生出力・argvを渡さない。
+実際の起点と返されたrecord pathを指定する。[記録契約](aidd-checker.md#記録)に従って工程の開始・実行・完了を扱う。
 
 ```json
 {
@@ -125,8 +125,7 @@ Taskの判断をCoreの成功で代替せず、既存結果の再利用には`re
 /tmp/harness-checker --root . record-read --record .aidd/v4/issue-1903/events/000002.json
 ```
 
-失敗はfailと短い原因・残る問題、証拠不足はunknownにする。`record-read`がunknownなら以前のpassを現在の成功にしない。同じcycle・kindの再試行は同じファイルへbegin/finishする。次サイクルは新designを作り、前cycleは変更できない。
-入力JSONは実行後に削除する。工程結果を更新するたびのcommit、Shipの結果ファイル、配信確認の記録だけを目的とした追加commitは作らない。Audit記録から実行許可を推論しない。
+失敗はfailと短い原因・残る問題、証拠不足はunknownにする。入力JSONは実行後に削除する。
 
 ## stageと配信確認
 
@@ -145,7 +144,7 @@ commit・push・PR作成後、次の配信入力を`ship --input <一時JSON>`�
 ```
 
 tracking ref・upstream・CIの確認は[Git Workflow](../harness/policies/git-workflow.md)に従う。
-Coreの結果だけで未実施の検証・レビュー・CIを成功にしない。配信後に記録ファイルを追加しない。
+結果は[Shipの報告範囲](workflow.md#ship)に従って示す。
 
 ## Core・CI・hookの検証
 

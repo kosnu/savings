@@ -96,7 +96,7 @@ when_to_read:
 複数の責務にまたがる内容は、1つの文書にまとめず、責務ごとに文書を分けて相互リンクします。
 
 個別タスクの実環境調査で得た観測結果、未承認の設定案、その時点の未確認事項は、既存Issueのコメント、PRの本文やコメントに保持します。
-Issue本文への進捗・調査ログ・作業履歴の記録は禁止し、[Intentの記述](../../ai-driven-development/issue-guidelines.md#issue本文とコメントの責務)に従います。
+Issueに残す情報は[本文とコメントの責務](../../ai-driven-development/issue-guidelines.md#issue本文とコメントの責務)に従って記載します。
 これらを調査記録として恒常ドキュメントへ追加せず、恒常ドキュメントには確定した構成と再利用する運用手順を残します。
 採択済み ADR の履歴は[ADRの変更](#adrの変更)、工程結果は[Coreの記録契約](../../ai-driven-development/aidd-checker.md#記録)に従います。
 
