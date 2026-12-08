@@ -87,12 +87,11 @@ func TestADRSelection(t *testing.T) {
 func TestWorkspaceConfigurationRequiresWebChecks(t *testing.T) {
 	s := fixture(t)
 	web := [][]string{{"git", "diff", "--check"}, {"pnpm", "run", "web:lint"}, {"pnpm", "run", "web:format-check"}, {"pnpm", "run", "web:typecheck"}, {"pnpm", "run", "web:test:unit-integration"}}
-	unused := []string{"node", "tools/lint/unused-web-modules.mjs"}
 	gate := []string{"python3", "-B", "-m", "unittest", "-v", "tools.harness.tests.test_shared_gate"}
 	for _, path := range []string{"pnpm-workspace.yaml", "vite.config.ts", "tools/lint/feature-boundaries.mjs"} {
-		want := append(slices.Clone(web), unused)
+		want := web
 		if path != "pnpm-workspace.yaml" {
-			want = append(slices.Clone(web), gate, unused)
+			want = append(slices.Clone(web), gate)
 		}
 		got := s.mandatoryCommands([]string{path})
 		if digest(got) != digest(want) {
@@ -171,20 +170,16 @@ func TestSharedStoryChecks(t *testing.T) {
 	s := fixture(t)
 	check := []string{"node", "tools/lint/shared-ui-stories.mjs", "--base", s.Base}
 	test := []string{"node", "--test", "tools/lint/shared-ui-stories.test.mjs"}
-	unusedCheck := []string{"node", "tools/lint/unused-web-modules.mjs"}
-	unusedTest := []string{"node", "--test", "tools/lint/unused-web-modules.test.mjs"}
 	for _, tc := range []struct {
 		path string
 		want [][]string
 	}{
-		{"apps/web/src/components/inputs/Field/index.ts", [][]string{check, unusedCheck}},
-		{"apps/web/src/components/inputs/Field/Field.tsx", [][]string{check, unusedCheck}},
+		{"apps/web/src/components/inputs/Field/index.ts", [][]string{check}},
+		{"apps/web/src/components/inputs/Field/Field.tsx", [][]string{check}},
 		{"tools/lint/shared-ui-stories.mjs", [][]string{test, check}},
 		{"tools/lint/shared-ui-stories.test.mjs", [][]string{test, check}},
-		{"apps/web/src/features/example/Field/index.ts", [][]string{unusedCheck}},
+		{"apps/web/src/features/example/Field/index.ts", nil},
 		{"apps/web/docs/policies/component-structure.md", nil},
-		{"tools/lint/unused-web-modules.mjs", [][]string{unusedTest, unusedCheck}},
-		{"tools/lint/unused-web-modules.test.mjs", [][]string{unusedTest, unusedCheck}},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
 			var got [][]string

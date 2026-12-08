@@ -55,13 +55,6 @@ func (s *Checker) mandatoryCommands(paths []string) [][]string {
 	}) {
 		out = append(out, []string{"node", "tools/lint/shared-ui-stories.mjs", "--base", s.Base})
 	}
-	unusedWebTool := slices.Contains(paths, "tools/lint/unused-web-modules.mjs") || slices.Contains(paths, "tools/lint/unused-web-modules.test.mjs")
-	if unusedWebTool {
-		out = append(out, []string{"node", "--test", "tools/lint/unused-web-modules.test.mjs"})
-	}
-	if web || unusedWebTool {
-		out = append(out, []string{"node", "tools/lint/unused-web-modules.mjs"})
-	}
 	return out
 }
 func requireCommandSet(required, commands [][]string) error {

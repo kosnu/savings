@@ -798,7 +798,6 @@
           "apps/web/src/app/routes/AuthPage/**/*.tsx",
           "apps/web/src/lib/accountDeletion*.ts",
           "apps/web/src/utils/auth/**",
-          "apps/web/src/types/user.ts",
           "apps/web/src/test/msw/handlers/auth.ts",
           "apps/api/supabase/config.toml",
           "docs/harness/contracts/user-account-attributes.json",

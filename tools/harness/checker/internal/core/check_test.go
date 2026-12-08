@@ -296,7 +296,7 @@ func TestScopedVerificationUsesCurrentDiff(t *testing.T) {
 	}
 	put(t, s.Root, "apps/web/new.ts", "export {}\n")
 	p, err = s.Plan(scope)
-	if err != nil || len(p.Commands) != 6 || len(p.Changed) != 2 {
+	if err != nil || len(p.Commands) != 5 || len(p.Changed) != 2 {
 		t.Fatalf("untracked Web change: %+v: %v", p, err)
 	}
 	for _, paths := range [][]string{nil, {"code.txt"}, {"."}, {"../"}, {".git/"}} {
