@@ -9,6 +9,7 @@ on:
       - "vite.config.ts"
       - "tools/lint/feature-boundaries.mjs"
       - "tools/lint/shared-ui-stories*.mjs"
+      - "tools/lint/unused-web-modules*.mjs"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -105,6 +106,11 @@ jobs:
         run: |
           node --test tools/lint/shared-ui-stories.test.mjs
           node tools/lint/shared-ui-stories.mjs --base "$PR_BASE_SHA"
+
+      - name: Check unused web production modules
+        run: |
+          node --test tools/lint/unused-web-modules.test.mjs
+          node tools/lint/unused-web-modules.mjs
 
       - name: Oxc format check
         run: pnpm run web:format-check
