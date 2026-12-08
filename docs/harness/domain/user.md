@@ -6,7 +6,6 @@ area: repository
 applies_to:
   - apps/api/supabase/migrations
   - apps/web/src/features/profile
-  - apps/web/src/types/user.ts
   - apps/web/src/providers/supabase
   - docs/harness/contracts/user-account-attributes.json
 topics:
