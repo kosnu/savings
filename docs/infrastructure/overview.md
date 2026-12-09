@@ -75,10 +75,7 @@ when_to_read:
 - Cloudflare Vite plugin が既存の Web ビルドから `.cloudflare/output/v1/` を作成する。
   [deploy_production.yaml](../../.github/workflows/deploy_production.yaml) は cf を使い、
   `--prebuilt --mode production` で同じ成果物を検証・配信する。
-- 旧 Pages project `burneto`、既存 deployment、`savings-dyo.pages.dev` は切り戻し用に保持する。
-  本番切替後も旧 hostname は旧 Pages を配信し、Workers への転送先にはしない。
-- 本番切替と旧 Pages 削除は別の承認対象とする。準備・切替・確認・切り戻しは
-  [移管手順](workers-migration.md)を参照する。
+- 本番切替と旧 Pages 削除の承認、旧配信の保持、切り戻しは[移管手順](workers-migration.md)を参照する。
 - 静的応答のセキュリティヘッダーは [public/_headers](../../apps/web/public/_headers) で管理する。
   HTML・静的ファイルは標準の再検証キャッシュを維持する。セキュリティ・キャッシュ方針、
   測定・Web配信・切り戻しの手順は [Cloudflare のWeb配信と運用](cloudflare-delivery.md)を参照する。
@@ -239,7 +236,7 @@ CloudからもPRのpreviewラベルでGitHub Actionsを起動する。配信経�
 development Environment のRequired reviewersは未設定とし、Preview配信・削除、共有Dev DB更新、Supabase CIのDev照合を人手承認なしで進める。
 Prodの `deploy-web` / `deploy-api` を基準に、PR確認・固定SHAのcheckoutから配信までを各job内で行う。
 DBとWebの個別実行、起動条件、concurrencyは維持し、productionの承認・保護は変更しない。
-プレビュー配信は migration、seed、reset、Auth 設定の変更を行わない。
+DB・Authに関するWeb配信の制約は[フロントエンドを配信する](development-preview.md#フロントエンドを配信する)を参照する。
 DB 変更は選択PRのSQLを確認してから別の dev-db ラベルで専用 CI を起動し、固定 SHA のmigrationを適用する。
 FE/DB とも development Environment を使い、DB stepだけへ管理tokenを渡す。共有DBの更新は全 branch を直列化する。履歴競合は CLI 標準の version 検査に従い、適用済み SQL の内容変更を独自検知しない。
 マージ前に新 table を適用してから、同じ PR head の FE を配信できる。

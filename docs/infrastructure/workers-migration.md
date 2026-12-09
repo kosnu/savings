@@ -40,8 +40,8 @@ when_to_read:
   Wrangler の直接依存と wrangler-action は使用しない。
 - Sentry は本番ビルド時に配信物へ Debug ID を注入し、同じ出力内の source map をアップロード・削除する。
   cf の `--prebuilt` により再ビルドせず、その配信物をデプロイする。
-- 旧 Pages project `burneto` と `savings-dyo.pages.dev` は切り戻し先として保持する。
-  旧 hostname は移管しない。Supabase の redirect allow list に追加せず、新しい認証入口にも使用しない。
+- 旧 Pages project `burneto`、既存 deployment、`savings-dyo.pages.dev` は切り戻し先として保持する。
+  旧 hostname は切替後も旧配信を返す。Workers へ転送せず、Supabase の redirect allow list や新しい認証入口には使用しない。
 
 ## 切替前の準備
 
@@ -81,7 +81,7 @@ Worker `burneto` への同一ドメインの紐付け、および本番動作確
 
 1. 対象 commit の CI と事前検証を確認する。切替前に既存のログイン済みブラウザを維持しておく。
 2. Cloudflare Dashboard の Pages project `burneto` から `burneto.com` の Custom Domain を解除する。
-   旧 Pages project、deployment、`savings-dyo.pages.dev` は保持する。
+   対象の Custom Domain だけを解除し、[旧配信の保持条件](#配信構成)に従う。
 3. [本番リリース手順](../production-release/index.md)に従い、承認された commit の正式 Release を公開する。
    `Deploy Production` が同じ commit の DB migration と Web を順に反映するため、DB 適用も承認対象に含める。
    API 側に未承認の migration が含まれない commit を選ぶ。
