@@ -283,8 +283,8 @@ importers:
         specifier: 2.0.0-rc.8
         version: 2.0.0-rc.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2))(workerd@1.20261129.1)
       '@sentry/vite-plugin':
-        specifier: 11.22.0
-        version: 11.22.0
+        specifier: 11.23.0
+        version: 11.23.0
       '@storybook/addon-vitest':
         specifier: 10.6.10
         version: 10.6.10(@vitest/browser-playwright@5.1.1)(@vitest/browser@5.1.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@10.6.10(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite-plus@1.8.0(@types/node@26.6.11)(@vitest/browser-playwright@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(esbuild@0.28.2)(jsdom@31.0.1(@noble/hashes@1.8.0))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2))(supports-color@10.2.2)(typescript@7.0.2))(playwright@1.65.2)(typescript@7.0.2)))(vitest@5.1.1)
@@ -316,8 +316,8 @@ importers:
         specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
-        specifier: 6.3.0
-        version: 6.3.0(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2))
+        specifier: 6.3.1
+        version: 6.3.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2))
       '@vitest/browser-playwright':
         specifier: 'catalog:'
         version: 5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2))(supports-color@10.2.2)(typescript@7.0.2))(playwright@1.65.2)(vitest@5.1.1)
@@ -1895,8 +1895,8 @@ packages:
     peerDependencies:
       react: ^16.x || ^17.x || ^18.x || ^19.0.0 || ^19.0.0-rc
 
-  '@rolldown/pluginutils@1.0.1':
-    resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
+  '@rolldown/pluginutils@1.1.1':
+    resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
   '@rollup/pluginutils@5.4.0':
     resolution: {integrity: sha512-MfPp06CjRLfXQ3wY0R8vJDYBy/MvVcc9OulEfR0B8Iv9ko+GCNaRZ+EpJYFl27LhKsZK0o420sYCRHCjfCgeUg==}
@@ -1915,8 +1915,8 @@ packages:
     resolution: {integrity: sha512-17XYuWpWDQbgnenhk3Hj/CLw4q4L9BVjHv0YXyc2zp5xFWKu1CShKO4Ox+GBCFsz2d9IKc+9uHzBeQIyWm8jfw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/bundler-plugins@11.22.0':
-    resolution: {integrity: sha512-r9S8uZpjscs+rBZYWjlbVbKkrN/mUV/8SFKYHX2A+nyv1foLmBrjFrMhMh+Ode+rQGKqrYoVlfESKmXV0K3dvQ==}
+  '@sentry/bundler-plugins@11.23.0':
+    resolution: {integrity: sha512-nlEcNMEtHKV22xj+NyRKGqV9TZd0fTpjOPzzjPsRMaCFtFsgajyOHswkp6a9w4GN16EAomggaBPAG4ii9sthxw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
       rollup: '>=3.2.0'
@@ -1930,10 +1930,6 @@ packages:
   '@sentry/conventions@0.37.0':
     resolution: {integrity: sha512-5bJK79u1g3ATUn9pbv7v5DrBSBjc30Ae9NkjSj6YhR6PlZO80gHyppXnl7O6hsujwuRHhb9hVWIUA1dlkD1YFQ==}
     engines: {node: '>=14'}
-
-  '@sentry/core@11.22.0':
-    resolution: {integrity: sha512-geC4ZSe/hcSTZ1VhxOVjzny/zDOyHWBy55pr1RqYTufVdw5RNxtyA4SJoRV0ADZmTU+StF9gvkC9v1wXagL1ow==}
-    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@sentry/core@11.23.0':
     resolution: {integrity: sha512-P3n6gGJXkTWvymroIVaQjk5O9yMngLONxHT8kn9B2ehgLytgCi1R0wgy2EVVfVnrCSFI9OPkaxX4ZwZYGMrz0w==}
@@ -1961,8 +1957,8 @@ packages:
     resolution: {integrity: sha512-47KlYa22h8H2SDfxW9oZj/pwa3/L1i53bZvZ2oYo1Zl8P7LxtWYJeMfV4JXduZw77aer4vZmOoYtnBnPFJCAuA==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/vite-plugin@11.22.0':
-    resolution: {integrity: sha512-EQP7wbROhfAzkoGGHZj+gAXBL0FV8SnchCWhepsafoCj38/wAi+JNTz0OO01udMnuIExFsIFleA0D1X3gk3WzQ==}
+  '@sentry/vite-plugin@11.23.0':
+    resolution: {integrity: sha512-7nBEhJANpqWZc32wcPpYCTH4W47khlOVxoHiu9X8UM0G//AJfEIuJCCoIPc5vvfBDJhBEO/1sCNcYXW8xtdT/A==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@sindresorhus/is@7.2.0':
@@ -2642,8 +2638,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@vitejs/plugin-react@6.3.0':
-    resolution: {integrity: sha512-H9E955aVvD2F4zNHCw4eIZbIfF6xKldlh7MNu+hSU7xwQzh65lI/N+CJWqmfhi0PEjDXIt/H7T7J/4wU63KJiw==}
+  '@vitejs/plugin-react@6.3.1':
+    resolution: {integrity: sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       '@rolldown/plugin-babel': ^0.1.7 || ^0.2.0 || ^0.3.0
@@ -5414,7 +5410,7 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@rolldown/pluginutils@1.0.1': {}
+  '@rolldown/pluginutils@1.1.1': {}
 
   '@rollup/pluginutils@5.4.0':
     dependencies:
@@ -5437,9 +5433,9 @@ snapshots:
       '@sentry/replay': 11.23.0
       '@sentry/replay-canvas': 11.23.0
 
-  '@sentry/bundler-plugins@11.22.0':
+  '@sentry/bundler-plugins@11.23.0':
     dependencies:
-      '@sentry/core': 11.22.0
+      '@sentry/core': 11.23.0
       dotenv: 17.4.2
       glob: 14.0.7
       magic-string: 1.4.5
@@ -5447,10 +5443,6 @@ snapshots:
       sentry: 0.50.0
 
   '@sentry/conventions@0.37.0': {}
-
-  '@sentry/core@11.22.0':
-    dependencies:
-      '@sentry/conventions': 0.37.0
 
   '@sentry/core@11.23.0':
     dependencies:
@@ -5477,9 +5469,9 @@ snapshots:
       '@sentry/browser-utils': 11.23.0
       '@sentry/core': 11.23.0
 
-  '@sentry/vite-plugin@11.22.0':
+  '@sentry/vite-plugin@11.23.0':
     dependencies:
-      '@sentry/bundler-plugins': 11.22.0
+      '@sentry/bundler-plugins': 11.23.0
     transitivePeerDependencies:
       - rollup
       - webpack
@@ -6106,9 +6098,9 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@vitejs/plugin-react@6.3.0(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2))':
+  '@vitejs/plugin-react@6.3.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2))':
     dependencies:
-      '@rolldown/pluginutils': 1.0.1
+      '@rolldown/pluginutils': 1.1.1
       vite: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2)'
 
   '@vitest/browser-playwright@5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2))(supports-color@10.2.2)(typescript@7.0.2))(playwright@1.65.2)(vitest@5.1.1)':

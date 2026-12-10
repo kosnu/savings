@@ -44,7 +44,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.0-rc.8",
-    "@sentry/vite-plugin": "11.22.0",
+    "@sentry/vite-plugin": "11.23.0",
     "@storybook/addon-vitest": "10.6.10",
     "@storybook/builder-vite": "10.6.10",
     "@storybook/react-vite": "10.6.10",
@@ -55,7 +55,7 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "cf": "1.0.0-rc.7",
