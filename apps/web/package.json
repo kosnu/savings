@@ -63,7 +63,7 @@
     "msw": "3.0.8",
     "msw-storybook-addon": "3.0.3",
     "playwright": "1.65.2",
-    "react-docgen": "8.0.3",
+    "react-docgen": "8.0.4",
     "storybook": "11.0.2",
     "storybook-addon-mock-date": "4.0.0",
     "typescript": "7.0.2",
