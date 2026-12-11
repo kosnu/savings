@@ -70,7 +70,7 @@ export const DisplayNameTooLong: Story = {
 
 export const Saving: Story = {
   args: {
-    onSaveDisplayName: fn(async () => new Promise<void>(() => undefined)),
+    onSaveDisplayName: fn(async () => new Promise<undefined>(() => undefined)),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

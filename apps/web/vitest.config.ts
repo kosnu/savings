@@ -64,6 +64,8 @@ export default defineConfig({
         ],
         test: {
           name: "storybook",
+          // スクショ比較時だけ、ローカルのテストサーバーへの書き込みを許可する。
+          api: { host: "127.0.0.1", allowWrite: Boolean(visualBrowser) },
           browser: {
             enabled: true,
             headless: true,

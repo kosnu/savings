@@ -8,6 +8,12 @@ const meta = {
   title: "Features/SummaryByMonth/MonthSelector",
   component: MonthSelector,
   tags: ["visual-test"],
+  async afterEach({ tags }) {
+    if (!import.meta.env.VITE_STORYBOOK_VISUAL_BROWSER || !tags.includes("visual-test")) return
+    // 既存の基準画像が含む前月ボタンのホバー状態を明示する。
+    const { page } = await import("vitest/browser")
+    await page.getByRole("button", { name: "Previous month" }).hover()
+  },
   parameters: {
     layout: "centered",
     mockingDate: new Date(2025, 4, 15),
