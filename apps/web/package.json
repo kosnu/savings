@@ -35,7 +35,7 @@
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-router-devtools": "1.167.4",
     "date-fns": "4.4.0",
-    "i18next": "27.2.10",
+    "i18next": "27.2.11",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-error-boundary": "6.1.6",
