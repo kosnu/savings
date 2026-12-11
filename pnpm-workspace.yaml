@@ -16,7 +16,7 @@ catalog:
 minimumReleaseAge: 10080
 overrides:
   cross-spawn@>=7.0.0 <7.1.0: "7.1.2"
-  glob@>=9.0.0 <14.0.6: "14.0.9"
+  glob@>=9.0.0 <14.0.6: "15.0.0"
   eslint: "10.16.0"
   undici@>=7.0.0 <7.24.0: "^8.0.0"
   vite@*: "catalog:"
