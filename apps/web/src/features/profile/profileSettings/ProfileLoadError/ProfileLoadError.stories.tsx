@@ -26,7 +26,7 @@ export const Default: Story = {}
 
 export const Retrying: Story = {
   args: {
-    onRetry: fn(async () => await new Promise<void>(() => undefined)),
+    onRetry: fn(async () => await new Promise<undefined>(() => undefined)),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

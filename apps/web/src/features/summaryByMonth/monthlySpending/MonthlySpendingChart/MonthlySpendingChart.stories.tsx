@@ -13,6 +13,12 @@ const meta = {
   title: "Features/SummaryByMonth/MonthlySpendingChart",
   component: MonthlySpendingChart,
   tags: ["visual-test"],
+  async afterEach({ tags }) {
+    if (!import.meta.env.VITE_STORYBOOK_VISUAL_BROWSER || !tags.includes("visual-test")) return
+    // 既存の基準画像が含む前月ボタンのホバー状態を明示する。
+    const { page } = await import("vitest/browser")
+    await page.getByRole("button", { name: "Previous month" }).hover()
+  },
   args: { bookId: 1 },
   decorators: [
     (Story) => (
