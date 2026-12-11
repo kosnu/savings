@@ -16,7 +16,7 @@ catalog:
 minimumReleaseAge: 10080
 overrides:
   cross-spawn@>=7.0.0 <7.1.0: "7.1.2"
-  glob@>=9.0.0 <14.0.6: "14.0.7"
+  glob@>=9.0.0 <14.0.6: "14.0.9"
   eslint: "10.16.0"
   undici@>=7.0.0 <7.24.0: "^8.0.0"
   vite@*: "catalog:"
@@ -37,3 +37,5 @@ minimumReleaseAgeExclude:
   - esbuild@0.28.1
   # Security update: GHSA-3924-r96c-gp9w
   - minimatch@11.0.10
+  # Security update: GHSA-hp5p-9wvv-f553
+  - glob@14.0.9
