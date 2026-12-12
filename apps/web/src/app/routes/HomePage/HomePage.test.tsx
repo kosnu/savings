@@ -22,6 +22,7 @@ import { createPaymentHandlers } from "../../../test/msw/handlers/payments"
 import { server } from "../../../test/msw/server"
 import {
   act,
+  cleanup,
   createTestQueryClient,
   render,
   screen,
@@ -89,6 +90,8 @@ function renderAuthenticatedHome() {
 describe("HomePage", () => {
   beforeEach(resetHandlers)
   afterEach(() => {
+    // 時計を戻すと月次集計のキャッシュが期限切れになり、再取得が次のテストに漏れるため先にアンマウントする。
+    cleanup()
     vi.useRealTimers()
     vi.restoreAllMocks()
     server.resetHandlers()
