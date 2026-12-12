@@ -61,6 +61,16 @@ select ok(not(public.prepare_account_deletion() ? 'session_fresh'),'予約previe
 select throws_ok($$select public.request_account_deletion('20870000-0000-0000-0002-000000000001', repeat('a',64), '2026-11-06')$$, '55000', 'Account deletion requests are unavailable.', '受付停止中はDBも拒否する');
 reset role;
 update private.account_deletion_control set accepting_requests = true;
+-- 合成JWTの期限は将来のまま、本人sessionの期限だけを切り替える。
+select set_config('request.jwt.claims', (auth.jwt() || jsonb_build_object('exp', extract(epoch from now() + interval '1 hour')::bigint))::text, true);
+update auth.sessions set not_after = clock_timestamp() - interval '1 minute'
+  where id = '20870000-0000-0000-0001-000000000001';
+set local role authenticated;
+select throws_ok($$select public.request_account_deletion('20870000-0000-0000-0002-000000000001', repeat('a',64), '2026-11-06')$$, '42501', 'Valid account session required.', '本人でも期限切れのsessionからの予約を拒否する');
+reset role;
+select is((select count(*) from private.account_deletion_requests where auth_user_id = '20870000-0000-0000-0000-000000000001'), 0::bigint, '拒否後も予約は作成されない');
+update auth.sessions set not_after = clock_timestamp() + interval '1 hour'
+  where id = '20870000-0000-0000-0001-000000000001';
 set local role authenticated;
 select throws_ok($$select public.request_account_deletion('20870000-0000-0000-0002-000000000001', 'short', '2026-11-06')$$, '22023', 'Invalid deletion request.', '短いキーを拒否する');
 select throws_ok($$select public.request_account_deletion('20870000-0000-0000-0002-000000000001', repeat('a',64), 'old')$$, '22023', 'Refresh the deletion explanation.', '説明version不一致を拒否する');
