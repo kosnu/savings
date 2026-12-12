@@ -128,17 +128,25 @@ func matches(patterns []string, path string) (bool, error) {
 	}
 	return yes, nil
 }
-func ResolveRules(root string, paths []string) ([]Rule, error) {
-	b, e := os.ReadFile(filepath.Join(root, "docs/harness/rule-map.json"))
-	if e != nil {
-		return nil, e
-	}
+func readRuleMap(root string) (RuleMap, error) {
 	var rm RuleMap
-	if e = json.Unmarshal(b, &rm); e != nil {
-		return nil, e
+	b, err := os.ReadFile(filepath.Join(root, "docs/harness/rule-map.json"))
+	if err != nil {
+		return rm, err
+	}
+	if err = json.Unmarshal(b, &rm); err != nil {
+		return rm, err
 	}
 	if rm.Version != 2 {
-		return nil, fmt.Errorf("unsupported rule-map version")
+		return rm, fmt.Errorf("unsupported rule-map version")
+	}
+	return rm, nil
+}
+
+func ResolveRules(root string, paths []string) ([]Rule, error) {
+	rm, e := readRuleMap(root)
+	if e != nil {
+		return nil, e
 	}
 	byID := map[string]Rule{}
 	for _, r := range rm.Rules {

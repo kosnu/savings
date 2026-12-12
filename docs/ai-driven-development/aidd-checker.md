@@ -22,7 +22,7 @@ Issue [#1903](https://github.com/kosnu/savings/issues/1903)のIntentに基づき
 ## 検査の責務
 
 - `rules`: path/surface一致と依存closureを解決し、規約索引の不備を拒否する。
-- `check-changes --base`: merge-baseと現在の実差分から適用規約を解決し、[文書規約](../harness/policies/documentation-policy.md)に沿って、変更した `docs/` 直下の文書配置とCopilotレビュー指示の適用範囲を検査する。現行の案内文書からの相対Markdownリンクは、変更した案内文書に加え、未変更の案内文書でも今回の移動・削除で切れたリンクを検出する。未変更のADRと既存のリンク切れは、この追加検査では扱わない。同じ検査を `plan` と両形式の `verify` にも適用する。
+- `check-changes --base`: merge-baseと現在の実差分から適用規約を解決し、[文書規約](../harness/policies/documentation-policy.md)に沿って、変更した `docs/` 直下の文書配置とCopilotレビュー指示の適用範囲を検査する。案内文書の相対Markdownリンクを検査する。未変更の文書では、エージェント指示・スキルの入口、ハーネス索引、ルール索引に登録した正本から今回の移動・削除で切れたリンクだけを検出する。履歴文書をディレクトリ単位で検査対象に含めず、既存のリンク切れはこの追加検査で扱わない。同じ検査を `plan` と両形式の `verify` にも適用する。
 - `plan --base <commit/ref> -- <path>...`: 明示された委任範囲内の実差分、固定した比較元SHA、適用規約のID・本文パス、必須コマンドを返す。コマンドは実行しない。
 - `verify --base <commit/ref> -- <path>...`: 同じ計画を現在の差分から組み直して実行する。空差分、範囲外（工程記録を含む）、文書の誤配置はコマンド実行前に拒否する。
 - `verify --base --input`: 有限の対象path・command・ruleを入力として、差分の範囲と必須command・ruleの不足を拒否し、commandを実行する。

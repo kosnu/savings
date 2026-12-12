@@ -444,6 +444,12 @@ func TestCheckChangesRejectsNewDanglingLinksFromUnchangedGuidance(t *testing.T) 
 	put(t, s.Root, oldDoc, "# Existing guide\n")
 	put(t, s.Root, agent, "[Guide](docs/infrastructure/old.md#details)\n[Existing broken link](docs/infrastructure/already-missing.md)\n")
 	put(t, s.Root, "docs/adr/0001-example.md", "[Historical link](../infrastructure/old.md)\n")
+	put(t, s.Root, "docs/ai-driven-development/migrations/vnext.md", "---\nstatus: accepted\n---\n[Historical link](../../infrastructure/old.md)\n")
+	put(t, s.Root, "docs/ai-driven-development/workspaces/example/design-doc.md", "[Historical link](../../../infrastructure/old.md)\n")
+	put(t, s.Root, "docs/ai-driven-development/compact-protocol.md", "---\nstatus: deprecated\n---\n[Historical link](../infrastructure/old.md)\n")
+	const current = "docs/ai-driven-development/current.md"
+	put(t, s.Root, current, "[Rule link](../infrastructure/old.md)\n")
+	put(t, s.Root, "docs/harness/rule-map.json", `{"version":2,"rules":[{"id":"current","file":"docs/ai-driven-development/current.md","applies_to":{"paths":["code.txt"]}}],"review_routing":{}}`)
 	command(t, s.Root, "add", ".")
 	command(t, s.Root, "commit", "-m", "add guidance")
 	s.Base = command(t, s.Root, "rev-parse", "HEAD")
@@ -457,7 +463,11 @@ func TestCheckChangesRejectsNewDanglingLinksFromUnchangedGuidance(t *testing.T) 
 		t.Fatalf("移動で切れた未変更の入口を検出できない: %v", err)
 	}
 	put(t, s.Root, agent, "[Guide](docs/infrastructure/new.md#details)\n")
+	if err := CheckChanges(s.Root, s.Base); err == nil || !strings.Contains(err.Error(), current+": リンク先 "+oldDoc) {
+		t.Fatalf("索引に登録された現行規約も検出する: %v", err)
+	}
+	put(t, s.Root, current, "[Rule link](../infrastructure/new.md)\n")
 	if err := CheckChanges(s.Root, s.Base); err != nil {
-		t.Fatalf("入口の更新後は変更していないADR履歴を止めない: %v", err)
+		t.Fatalf("現行入口の更新後は未変更の履歴だけを理由に止めない: %v", err)
 	}
 }

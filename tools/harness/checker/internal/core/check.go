@@ -92,6 +92,15 @@ func guidanceDocument(p string, entry Entry) bool {
 		strings.HasPrefix(p, "docs/harness/policies/") || strings.HasPrefix(p, "apps/web/docs/policies/"))
 }
 
+// 未変更の文書は、明示された現行の入口と規約正本だけを検査する。
+func guidanceEntrypoint(p string) bool {
+	return path.Base(p) == "AGENTS.md" || p == "docs/harness/index.md" ||
+		(path.Base(p) == "SKILL.md" && (strings.HasPrefix(p, ".agents/skills/") ||
+			strings.HasPrefix(p, ".github/skills/"))) ||
+		(strings.HasPrefix(p, ".github/instructions/") && strings.HasSuffix(p, ".instructions.md")) ||
+		(strings.HasPrefix(p, ".github/agents/") && strings.HasSuffix(p, ".agent.md"))
+}
+
 func (s *Checker) checkDocuments(paths []string, before, after Snapshot) error {
 	removed := map[string]bool{}
 	for _, p := range paths {
@@ -145,10 +154,17 @@ func (s *Checker) checkDocuments(paths []string, before, after Snapshot) error {
 		return nil
 	}
 
-	// 変更していない現行入口では、今回なくなった参照先だけを対象にする。
+	rm, err := readRuleMap(s.Root)
+	if err != nil {
+		return err
+	}
+	owners := make(map[string]bool, len(rm.Rules))
+	for _, rule := range rm.Rules {
+		owners[rule.File] = true
+	}
 	var sources []string
 	for p, entry := range after {
-		if before[p] == entry && !entry.adr && entry.Mode != "120000" && guidanceDocument(p, entry) {
+		if before[p] == entry && !entry.adr && entry.Mode != "120000" && (owners[p] || guidanceEntrypoint(p)) {
 			sources = append(sources, p)
 		}
 	}
