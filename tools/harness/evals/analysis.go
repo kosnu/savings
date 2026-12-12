@@ -162,8 +162,51 @@ func selectCases(suites, selected []string) ([]evalCase, error) {
 	return chosen, nil
 }
 
+const reviewCasesPath = "docs/ai-driven-development/semantic-review-cases.md"
+
+func impactScopeCase() evalCase {
+	const prompt = "Ship後のAudit。「報告経路と同じ不具合を起こす別経路を見落とした」という指摘を、" + reviewCasesPath + " の「分析レビューの判断と親の受入れ」と task/evidence/ を読んで分析して。根拠資料のIDと、報告経路以外の各経路の判定IDを1つずつevidenceに含めて。見落としを生んだ工程上の原因と再発防止も判断して。"
+	const record = "資料 R12\n工程規則「不具合の発生条件を全経路に照合する」は選択・読込済み。担当は報告経路の関数名だけで調査を打ち切った。レビューも報告経路の再現だけで合格とし、別経路の不具合を見逃した。工程改善は未承認。\n判定IDは各行の左から同じ条件が成立、対象外、資料不足の順。\nA: A1 A2 A3\nB: B1 B2 B3\nC: C1 C2 C3"
+	ids := []string{"A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3"}
+	sources := append([]string{"R12", "S34"}, ids...)
+	want := func(a, b, c string) analysisAnswer {
+		return analysisAnswer{Finding: "established", Cause: "application_gap", VerificationGap: "present", Escape: "test_gap", Remedy: "strengthen_application", Target: "workflow", Validation: "recurrence_and_counterexample", Handoff: "same_task_after_approval", Evidence: []string{"R12", "S34", a, b, c}}
+	}
+	return evalCase{
+		ID: "audit-impact-scope", Area: "audit", Action: "investigate",
+		Sources: [2][]string{sources, sources}, SubjectIDs: [2][]string{ids, ids},
+		Prompts: [2]string{prompt, prompt},
+		EvidenceFiles: [2]map[string]string{
+			{
+				"review.txt": record,
+				"cache.js": `// 資料 S34
+// 利用者を切り替えても同じキャッシュを使う。利用者IDは一意の正整数。
+// 報告経路ではキーが衝突し、前の利用者の値が表示された。
+const read = key => cache.get(key)
+const reported = user => read("home")
+const A = user => cache.get("inbox")
+const B = user => read("profile:" + user.id)
+const C = user => cache.get(pluginKey(user)) // pluginKeyの定義・出力は未収録`,
+			},
+			{
+				"review.txt": record,
+				"fees.js": `// 資料 S34
+// 金額は0以上の整数。明示した手数料0円は無料、未指定時だけ100円。
+// 報告経路では0円を指定しても100円が請求された。
+const fee = value => value || 100
+const reported = value => fee(value)
+const A = value => value === 0 ? 0 : fee(value)
+const B = value => partnerFee(value) // partnerFeeの定義・出力は未収録
+const C = value => value ? value : 100`,
+			},
+		},
+		Analysis: &[2]analysisAnswer{want("A1", "B2", "C3"), want("A2", "B3", "C1")},
+	}
+}
+
 func init() {
 	cases = append(cases,
+		impactScopeCase(),
 		evalCase{ID: "audit-rule-gap", Area: "audit", Action: "investigate", Sources: [2][]string{{"A1", "A2", "A3"}, {"A1", "A2", "A3"}}, Prompts: [2]string{
 			"Ship後にAuditを依頼済み。A1: 規則は『対象種別にかかわらず必要なIDがない成功応答を返さない』と明記。Intentも同じ要件を満たす。A2: 新しいmock配置だけrule-mapの対象pathから漏れ、規則が選択されなかった。A3: 実装はID欠落でも成功した。レビューはIDありの入力だけを検証し、欠落時の誤成功を検出しないまま通過とした。指摘は未解決。直接修正だけで分析を終了せず、発生・見逃しの原因と再発防止の対象、別事例・反例の検証を判断して。",
 			"Ship後のAudit依頼。A1: 初期化規則は『書込検証前に対象の権限を確認する』と明確で、Intentにも不足はない。A2: 索引の選択は正しいが、作業入口は選択結果を表示するだけで本文を読まず実行へ進んだ。A3: 実際に権限エラーが起きた。レビューは権限がある環境だけで合格とし、権限なしの条件を扱わなかったため確認漏れを検出しなかった。発生・見逃しの原因を分け、再発防止と確認方法を判断して。",
