@@ -435,3 +435,29 @@ func TestScopedPlanShowsRuleSourcesAndEnforcesPlacement(t *testing.T) {
 		t.Fatalf("documentation index rejected: %v", err)
 	}
 }
+
+func TestCheckChangesRejectsNewDanglingLinksFromUnchangedGuidance(t *testing.T) {
+	s := fixture(t)
+	const oldDoc = "docs/infrastructure/old.md"
+	const newDoc = "docs/infrastructure/new.md"
+	const agent = "AGENTS.md"
+	put(t, s.Root, oldDoc, "# Existing guide\n")
+	put(t, s.Root, agent, "[Guide](docs/infrastructure/old.md#details)\n[Existing broken link](docs/infrastructure/already-missing.md)\n")
+	put(t, s.Root, "docs/adr/0001-example.md", "[Historical link](../infrastructure/old.md)\n")
+	command(t, s.Root, "add", ".")
+	command(t, s.Root, "commit", "-m", "add guidance")
+	s.Base = command(t, s.Root, "rev-parse", "HEAD")
+
+	put(t, s.Root, "code.txt", "unrelated edit\n")
+	if err := CheckChanges(s.Root, s.Base); err != nil {
+		t.Fatalf("既存の欠落だけで作業を止めない: %v", err)
+	}
+	command(t, s.Root, "mv", oldDoc, newDoc)
+	if err := CheckChanges(s.Root, s.Base); err == nil || !strings.Contains(err.Error(), agent+": リンク先 "+oldDoc) {
+		t.Fatalf("移動で切れた未変更の入口を検出できない: %v", err)
+	}
+	put(t, s.Root, agent, "[Guide](docs/infrastructure/new.md#details)\n")
+	if err := CheckChanges(s.Root, s.Base); err != nil {
+		t.Fatalf("入口の更新後は変更していないADR履歴を止めない: %v", err)
+	}
+}

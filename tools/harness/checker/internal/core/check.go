@@ -84,20 +84,27 @@ func missingDocuments(source string, data []byte, files Snapshot) []string {
 	return missing
 }
 
+func guidanceDocument(p string, entry Entry) bool {
+	return strings.HasSuffix(p, ".md") && (entry.adr || path.Base(p) == "AGENTS.md" ||
+		strings.HasPrefix(p, ".agents/skills/") || strings.HasPrefix(p, ".github/skills/") ||
+		strings.HasPrefix(p, ".github/instructions/") || strings.HasPrefix(p, ".github/agents/") ||
+		strings.HasPrefix(p, "docs/ai-driven-development/") || p == "docs/harness/index.md" ||
+		strings.HasPrefix(p, "docs/harness/policies/") || strings.HasPrefix(p, "apps/web/docs/policies/"))
+}
+
 func (s *Checker) checkDocuments(paths []string, before, after Snapshot) error {
+	removed := map[string]bool{}
 	for _, p := range paths {
 		if _, present := after[p]; !present {
+			if strings.HasSuffix(p, ".md") {
+				removed[p] = true
+			}
 			continue
 		}
 		if path.Dir(p) == "docs" && strings.EqualFold(path.Ext(p), ".md") && p != "docs/README.md" && p != "docs/architecture.md" {
 			return fmt.Errorf("%s: 文書の責務に合うディレクトリへ配置してください (docs/harness/policies/documentation-policy.md#配置先)", p)
 		}
-		guidance := after[p].adr || path.Base(p) == "AGENTS.md" ||
-			strings.HasPrefix(p, ".agents/skills/") || strings.HasPrefix(p, ".github/skills/") ||
-			strings.HasPrefix(p, ".github/instructions/") || strings.HasPrefix(p, ".github/agents/") ||
-			strings.HasPrefix(p, "docs/ai-driven-development/") || p == "docs/harness/index.md" ||
-			strings.HasPrefix(p, "docs/harness/policies/") || strings.HasPrefix(p, "apps/web/docs/policies/")
-		if !guidance || !strings.HasSuffix(p, ".md") {
+		if !guidanceDocument(p, after[p]) {
 			continue
 		}
 		const copilot = ".github/instructions/code-review.instructions.md"
@@ -132,6 +139,29 @@ func (s *Checker) checkDocuments(paths []string, before, after Snapshot) error {
 		}
 		if len(missing) > 0 {
 			return fmt.Errorf("%s: リンク先 %s がありません。実在する文書への相対リンクに修正してください", p, missing[0])
+		}
+	}
+	if len(removed) == 0 {
+		return nil
+	}
+
+	// 変更していない現行入口では、今回なくなった参照先だけを対象にする。
+	var sources []string
+	for p, entry := range after {
+		if before[p] == entry && !entry.adr && entry.Mode != "120000" && guidanceDocument(p, entry) {
+			sources = append(sources, p)
+		}
+	}
+	slices.Sort(sources)
+	for _, source := range sources {
+		data, err := os.ReadFile(filepath.Join(s.Root, source))
+		if err != nil {
+			return err
+		}
+		for _, target := range missingDocuments(source, data, after) {
+			if removed[target] {
+				return fmt.Errorf("%s: リンク先 %s がありません。実在する文書への相対リンクに修正してください", source, target)
+			}
 		}
 	}
 	return nil
