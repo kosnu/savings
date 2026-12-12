@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
-import { Box, Flex } from "../../../components/layout/Layout"
+import { Flex } from "../../../components/layout/Layout"
 import { Card, Skeleton } from "../../../components/misc/Surface"
 import { CategoryTotals } from "../CategoryTotals"
 import { MonthlyTotals } from "../MonthlyTotals"
@@ -27,31 +27,29 @@ export function Summary({
   const { t } = useTranslation()
 
   return (
-    <Flex asChild direction="column" gap="3" width="100%">
-      <section aria-label={t("summary.monthlyOverview")}>
-        <Flex justify="center">
-          <Skeleton loading={loading}>
-            <Box inert={loading}>
-              <MonthSelector to={monthSelectorTo} />
-            </Box>
-          </Skeleton>
+    <Flex
+      as="section"
+      direction="column"
+      gap="3"
+      width="100%"
+      aria-label={t("summary.monthlyOverview")}
+    >
+      <Flex justify="center">
+        <Skeleton loading={loading}>
+          <div inert={loading}>
+            <MonthSelector to={monthSelectorTo} />
+          </div>
+        </Skeleton>
+      </Flex>
+      <Card>
+        <Flex direction="column" width="100%" className={reserveSpace ? styles.monthly : undefined}>
+          <MonthlyTotals loading={loading} />
         </Flex>
-        <Card size="2">
-          <Flex
-            direction="column"
-            width="100%"
-            className={reserveSpace ? styles.monthly : undefined}
-          >
-            <MonthlyTotals loading={loading} />
-          </Flex>
-        </Card>
-        {chart}
-        <Card size="2">
-          <Box>
-            <CategoryTotals loading={loading} cacheScope={cacheScope} />
-          </Box>
-        </Card>
-      </section>
+      </Card>
+      {chart}
+      <Card>
+        <CategoryTotals loading={loading} cacheScope={cacheScope} />
+      </Card>
     </Flex>
   )
 }

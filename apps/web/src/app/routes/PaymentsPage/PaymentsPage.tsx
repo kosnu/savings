@@ -4,7 +4,7 @@ import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "../../../components/buttons/ActionButton"
-import { Box, Container, Flex } from "../../../components/layout/Layout"
+import { Container, Flex } from "../../../components/layout/Layout"
 import { Heading, Text } from "../../../components/misc/Typography"
 import { selectedBookQueryOptions } from "../../../features/books"
 import { CreatePaymentModal, PaymentList, PaymentSearchForm } from "../../../features/payments"
@@ -40,53 +40,55 @@ function PaymentsPageContent({
   const pageRef = useRef<HTMLElement>(null)
 
   return (
-    <Container asChild size="2">
-      <section ref={pageRef} tabIndex={-1} aria-label={t("navigation.payments")}>
-        <Flex direction="column" gap="3">
-          <Flex align="center" justify="between" gap="3" wrap="wrap">
-            <Heading as="h1" size="6">
-              {t("navigation.payments")}
-            </Heading>
-            {book && (
-              <Box flexShrink="0">
-                <CreatePaymentModal
-                  bookId={book.id}
-                  trigger={
-                    <Button variant="solid">
-                      <PlusIcon aria-hidden />
-                      {t("payments.create.trigger")}
-                    </Button>
-                  }
-                />
-              </Box>
-            )}
-          </Flex>
-          <PaymentSearchForm />
-          {book ? (
-            <PaymentList bookId={book.id} cacheScope={paymentsPageCacheScope} />
-          ) : isError ? (
-            <Flex direction="column" gap="2" align="start">
-              <Text color="red" role="alert">
-                {t("books.loadError")}
-              </Text>
-              <Button
-                type="button"
-                variant="soft"
-                onClick={() => {
-                  pageRef.current?.focus({ preventScroll: true })
-                  void refetch()
-                }}
-              >
-                {t("common.retry")}
-              </Button>
-            </Flex>
-          ) : (
-            <Text asChild color="gray" size="2">
-              <output>{t("common.loading")}</output>
-            </Text>
+    <Container
+      as="section"
+      size="2"
+      ref={pageRef}
+      tabIndex={-1}
+      aria-label={t("navigation.payments")}
+    >
+      <Flex direction="column" gap="3">
+        <Flex align="center" justify="between" gap="3" wrap="wrap">
+          <Heading as="h1" size="6">
+            {t("navigation.payments")}
+          </Heading>
+          {book && (
+            <CreatePaymentModal
+              bookId={book.id}
+              trigger={
+                <Button variant="solid">
+                  <PlusIcon aria-hidden />
+                  {t("payments.create.trigger")}
+                </Button>
+              }
+            />
           )}
         </Flex>
-      </section>
+        <PaymentSearchForm />
+        {book ? (
+          <PaymentList bookId={book.id} cacheScope={paymentsPageCacheScope} />
+        ) : isError ? (
+          <Flex direction="column" gap="2" align="start">
+            <Text color="red" role="alert">
+              {t("books.loadError")}
+            </Text>
+            <Button
+              type="button"
+              variant="soft"
+              onClick={() => {
+                pageRef.current?.focus({ preventScroll: true })
+                void refetch()
+              }}
+            >
+              {t("common.retry")}
+            </Button>
+          </Flex>
+        ) : (
+          <Text as="output" color="gray" size="2">
+            {t("common.loading")}
+          </Text>
+        )}
+      </Flex>
     </Container>
   )
 }

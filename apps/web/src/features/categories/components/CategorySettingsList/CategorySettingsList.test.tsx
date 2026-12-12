@@ -133,9 +133,9 @@ describe("CategorySettingsList", () => {
     const { user } = await renderCategorySettingsList(<Default />)
 
     await user.click(
-      within(await screen.findByLabelText("Food category settings")).getAllByRole("button", {
+      within(await screen.findByLabelText("Food category settings")).getByRole("button", {
         name: /edit food category name/i,
-      })[0]!,
+      }),
     )
 
     const dialog = await screen.findByRole("dialog", { name: "Edit category" })
@@ -181,9 +181,9 @@ describe("CategorySettingsList", () => {
     const { user } = await renderCategorySettingsList(<Default />)
 
     await user.click(
-      within(await screen.findByLabelText("Food category settings")).getAllByRole("button", {
+      within(await screen.findByLabelText("Food category settings")).getByRole("button", {
         name: /delete food category/i,
-      })[0]!,
+      }),
     )
 
     const dialog = await screen.findByRole("dialog", {
@@ -218,9 +218,9 @@ describe("CategorySettingsList", () => {
     const { user } = await renderCategorySettingsList(<Default />)
 
     await user.click(
-      within(await screen.findByLabelText("Food category settings")).getAllByRole("button", {
+      within(await screen.findByLabelText("Food category settings")).getByRole("button", {
         name: /delete food category/i,
-      })[0]!,
+      }),
     )
 
     const dialog = await screen.findByRole("dialog", {

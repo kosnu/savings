@@ -387,15 +387,15 @@ function headerActionStory(mobile: boolean): Story {
       const header = canvas.getByRole("banner")
       const navigateFromSidebar = async (linkName: string) => {
         if (mobile) await userEvent.click(canvas.getByRole("button", { name: t("header.menu") }))
-        const navigation = canvas.getByRole("navigation", { name: t("navigation.main") })
+        const navigation = await body.findByRole("navigation", { name: t("navigation.main") })
         await userEvent.click(within(navigation).getByRole("link", { name: linkName }))
         if (mobile) {
-          expect(canvas.queryByRole("navigation", { name: t("navigation.main") })).toBeNull()
+          expect(body.queryByRole("navigation", { name: t("navigation.main") })).toBeNull()
         }
       }
 
       if (mobile) {
-        expect(canvas.queryByRole("navigation", { name: t("navigation.main") })).toBeNull()
+        expect(body.queryByRole("navigation", { name: t("navigation.main") })).toBeNull()
         expect(within(header).getByRole("button", { name: t("header.menu") })).toBeVisible()
       } else {
         expect(within(header).queryByRole("button", { name: t("header.menu") })).toBeNull()

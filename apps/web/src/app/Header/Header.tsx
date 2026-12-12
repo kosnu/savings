@@ -4,7 +4,6 @@ import type { ReactNode, Ref } from "react"
 import { useTranslation } from "react-i18next"
 
 import { IconButton } from "../../components/buttons/ActionButton"
-import { Box } from "../../components/layout/Layout"
 import { Logo } from "../../components/misc/Logo"
 
 import styles from "./Header.module.css"
@@ -41,10 +40,11 @@ export function Header({
       {onMenuClick && (
         <>
           <IconButton
+            className={styles.menu}
             ref={menuButtonRef}
             aria-label={menuLabel}
             aria-expanded={sidebarOpen}
-            aria-controls={sidebarId}
+            aria-controls={desktopMenu || sidebarOpen ? sidebarId : undefined}
             size={desktopMenu ? "2" : "3"}
             color={desktopMenu ? "gray" : undefined}
             variant="ghost"
@@ -68,21 +68,17 @@ export function Header({
             )}
           </IconButton>
           {!desktopMenu && (
-            <IconButton
-              asChild
+            <Link
+              to="/"
               aria-label={t("header.logo", { appName: t("app.name") })}
-              size="3"
-              radius="full"
-              variant="ghost"
+              className={styles.brand}
             >
-              <Link to="/">
-                <Logo width={32} height={32} alt="" />
-              </Link>
-            </IconButton>
+              <Logo width={32} height={32} alt="" />
+            </Link>
           )}
         </>
       )}
-      <Box style={{ flexGrow: 1 }} />
+
       {action}
     </header>
   )

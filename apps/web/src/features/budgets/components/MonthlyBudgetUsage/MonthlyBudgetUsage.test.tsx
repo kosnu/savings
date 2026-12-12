@@ -42,9 +42,12 @@ describe("MonthlyBudgetUsage", () => {
     render(<Over />)
 
     expectAccentColor(await screen.findByText("¥15,000 over"), "yellow")
-    expect(
-      await screen.findByRole("progressbar", { name: "Monthly total budget progress" }),
-    ).toHaveAttribute("aria-valuetext", "Spent ¥45,000 of ¥30,000. ¥15,000 over.")
+    const progress = await screen.findByRole("progressbar", {
+      name: "Monthly total budget progress",
+    })
+    expect(progress).toHaveAttribute("aria-valuenow", "30000")
+    expect(progress).toHaveAttribute("aria-valuemax", "30000")
+    expect(progress).toHaveAttribute("aria-valuetext", "Spent ¥45,000 of ¥30,000. ¥15,000 over.")
   })
 
   test("月予算が未設定の場合は差額の代わりに未設定と表示する", async () => {
@@ -80,9 +83,25 @@ describe("MonthlyBudgetUsage", () => {
     render(<Remaining />)
 
     expect(await screen.findByText("¥10,000 over")).toBeInTheDocument()
-    expect(
-      await screen.findByRole("progressbar", { name: "Monthly total budget progress" }),
-    ).toHaveAttribute("aria-valuetext", "Spent ¥10,000 of ¥0. ¥10,000 over.")
+    const progress = await screen.findByRole("progressbar", {
+      name: "Monthly total budget progress",
+    })
+    expect(progress).toHaveAttribute("aria-valuenow", progress.getAttribute("aria-valuemax"))
+    expect(progress).toHaveAttribute("aria-valuetext", "Spent ¥10,000 of ¥0. ¥10,000 over.")
+  })
+
+  test("0円予算で支出も0円なら進捗は空のまま残額を読み上げる", async () => {
+    server.resetHandlers(
+      ...createMonthlyBudgetHandlers({ get: { response: { ...monthlyBudget, amount: 0 } } }),
+    )
+    render(<Remaining totalExpenditures={0} />)
+
+    const progress = await screen.findByRole("progressbar", {
+      name: "Monthly total budget progress",
+    })
+    expect(progress).toHaveAttribute("aria-valuenow", "0")
+    expect(Number(progress.getAttribute("aria-valuemax"))).toBeGreaterThan(0)
+    expect(progress).toHaveAttribute("aria-valuetext", "Spent ¥0 of ¥0. ¥0 left.")
   })
 
   test("月予算の取得に失敗した場合はエラー状態を表示する", async () => {

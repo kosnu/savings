@@ -1,11 +1,10 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
 import { useCallback, useState, type ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "../../../../components/buttons/ActionButton"
 import { CancelButton } from "../../../../components/buttons/CancelButton"
+import { Callout } from "../../../../components/feedbacks/Callout"
 import { Flex } from "../../../../components/layout/Layout"
-import { Callout } from "../../../../components/misc/Surface"
 import { ResponsiveOverlay } from "../../../../components/overlay/ResponsiveOverlay"
 import { translateMessage } from "../../../../i18n/translateMessage"
 import { useDialog } from "../../../../utils/useDialog"
@@ -56,12 +55,7 @@ export function RemoveMonthlyBudgetModal({
     >
       <Flex direction="column" gap="4">
         {submitErrorMessage ? (
-          <Callout.Root aria-live="polite" role="alert" color="red" variant="surface" size="1">
-            <Callout.Icon>
-              <ExclamationTriangleIcon />
-            </Callout.Icon>
-            <Callout.Text>{translateMessage(t, submitErrorMessage)}</Callout.Text>
-          </Callout.Root>
+          <Callout aria-live="polite">{translateMessage(t, submitErrorMessage)}</Callout>
         ) : null}
         <Flex gap="3" justify="end">
           <CancelButton disabled={isPending} onClick={handleCancel} />

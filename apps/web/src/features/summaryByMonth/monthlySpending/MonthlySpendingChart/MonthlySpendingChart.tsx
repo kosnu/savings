@@ -5,7 +5,7 @@ import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "../../../../components/buttons/ActionButton"
-import { Box, Flex } from "../../../../components/layout/Layout"
+import { Flex } from "../../../../components/layout/Layout"
 import { Card, Skeleton } from "../../../../components/misc/Surface"
 import { Heading, Text } from "../../../../components/misc/Typography"
 import { formatTargetMonthKey, isSupportedDate, toTargetMonth } from "../../../../domain/date"
@@ -27,53 +27,57 @@ export function MonthlySpendingChart({ bookId, loading = false }: MonthlySpendin
   const targetMonth = formatTargetMonthKey(toTargetMonth(date))
 
   return (
-    <Card size="2">
-      <Flex asChild direction="column" gap="3">
-        <section aria-labelledby={headingId} ref={sectionRef} tabIndex={-1}>
-          <Heading as="h3" size="4" weight="medium" id={headingId}>
-            {t("summary.spendingChart.title")}
-          </Heading>
-          <Box>
-            {loading || bookId === undefined ? (
-              <MonthlySpendingChartLoading />
-            ) : (
-              <QueryErrorResetBoundary>
-                {({ reset }) => (
-                  <ErrorBoundary
-                    onReset={reset}
-                    resetKeys={[bookId, targetMonth]}
-                    fallbackRender={({ resetErrorBoundary }) => (
-                      <Flex direction="column" align="start" gap="2">
-                        <Text color="red" size="2" role="alert">
-                          {t("summary.spendingChart.loadError")}
-                        </Text>
-                        <Button
-                          type="button"
-                          variant="soft"
-                          onClick={() => {
-                            resetErrorBoundary()
-                            sectionRef.current?.focus()
-                          }}
-                        >
-                          {t("common.retry")}
-                        </Button>
-                      </Flex>
-                    )}
-                  >
-                    <Suspense fallback={<MonthlySpendingChartLoading />}>
-                      <MonthlySpendingChartResolved
-                        key={`${bookId}:${targetMonth}`}
-                        bookId={bookId}
-                        targetMonth={targetMonth}
-                        targetDate={date}
-                      />
-                    </Suspense>
-                  </ErrorBoundary>
+    <Card>
+      <Flex
+        as="section"
+        direction="column"
+        gap="3"
+        aria-labelledby={headingId}
+        ref={sectionRef}
+        tabIndex={-1}
+      >
+        <Heading as="h3" size="4" weight="medium" id={headingId}>
+          {t("summary.spendingChart.title")}
+        </Heading>
+
+        {loading || bookId === undefined ? (
+          <MonthlySpendingChartLoading />
+        ) : (
+          <QueryErrorResetBoundary>
+            {({ reset }) => (
+              <ErrorBoundary
+                onReset={reset}
+                resetKeys={[bookId, targetMonth]}
+                fallbackRender={({ resetErrorBoundary }) => (
+                  <Flex direction="column" align="start" gap="2">
+                    <Text color="red" size="2" role="alert">
+                      {t("summary.spendingChart.loadError")}
+                    </Text>
+                    <Button
+                      type="button"
+                      variant="soft"
+                      onClick={() => {
+                        resetErrorBoundary()
+                        sectionRef.current?.focus()
+                      }}
+                    >
+                      {t("common.retry")}
+                    </Button>
+                  </Flex>
                 )}
-              </QueryErrorResetBoundary>
+              >
+                <Suspense fallback={<MonthlySpendingChartLoading />}>
+                  <MonthlySpendingChartResolved
+                    key={`${bookId}:${targetMonth}`}
+                    bookId={bookId}
+                    targetMonth={targetMonth}
+                    targetDate={date}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             )}
-          </Box>
-        </section>
+          </QueryErrorResetBoundary>
+        )}
       </Flex>
     </Card>
   )

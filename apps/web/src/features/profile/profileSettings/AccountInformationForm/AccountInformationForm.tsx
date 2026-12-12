@@ -1,14 +1,13 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
 import { useForm } from "@tanstack/react-form"
 import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import * as z from "zod"
 
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
+import { Callout } from "../../../../components/feedbacks/Callout"
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
 import { TextField } from "../../../../components/inputs/TextField"
 import { Flex } from "../../../../components/layout/Layout"
-import { Callout } from "../../../../components/misc/Surface"
 import { displayNameSchema } from "../../../../domain/displayName"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"
 import { getErrorMessages } from "../../../../utils/getErrorMessages"
@@ -65,18 +64,7 @@ export function AccountInformationForm({
           return (
             <Flex direction="column" gap="4">
               {submitErrorMessage ? (
-                <Callout.Root
-                  aria-live="polite"
-                  role="alert"
-                  color="red"
-                  variant="surface"
-                  size="1"
-                >
-                  <Callout.Icon>
-                    <ExclamationTriangleIcon />
-                  </Callout.Icon>
-                  <Callout.Text>{submitErrorMessage}</Callout.Text>
-                </Callout.Root>
+                <Callout aria-live="polite">{submitErrorMessage}</Callout>
               ) : null}
               <form.Field name="name">
                 {(field) => {

@@ -3,7 +3,7 @@ import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
 import { MonthPicker } from "../../../../components/inputs/MonthPicker"
-import { Box, Flex, Grid } from "../../../../components/layout/Layout"
+import { Flex } from "../../../../components/layout/Layout"
 import { Text } from "../../../../components/misc/Typography"
 import { useDateRange } from "../../../../utils/useDateRange"
 import { PaymentCategoryFilter } from "../PaymentCategoryFilter"
@@ -30,23 +30,20 @@ export function PaymentSearchForm() {
   }
 
   return (
-    <search aria-label={t("payments.search.title")}>
-      <Grid columns={{ initial: "1", sm: "auto minmax(0, 1fr)" }} gap="3">
-        <Box asChild minWidth="0" m="0" p="0">
-          <fieldset className={styles.monthField}>
-            <Text asChild size="2" weight="bold" mb="1">
-              <legend className={styles.monthLabel}>{t("payments.search.month")}</legend>
-            </Text>
-            <MonthPicker size="2" value={date} onChange={handleMonthChange} />
-          </fieldset>
-        </Box>
-        <Flex direction="column" gap="1" minWidth="0">
-          <Text as="label" size="2" weight="bold" htmlFor={categoryId}>
-            {t("payments.category.label")}
-          </Text>
-          <PaymentCategoryFilter id={categoryId} />
-        </Flex>
-      </Grid>
+    <search className={styles.search} aria-label={t("payments.search.title")}>
+      <fieldset className={styles.monthField}>
+        <Text as="legend" size="2" weight="bold" className={styles.monthLabel}>
+          {t("payments.search.month")}
+        </Text>
+        <MonthPicker size="2" value={date} onChange={handleMonthChange} />
+      </fieldset>
+
+      <Flex direction="column" gap="1" minWidth="0">
+        <Text as="label" size="2" weight="bold" htmlFor={categoryId}>
+          {t("payments.category.label")}
+        </Text>
+        <PaymentCategoryFilter id={categoryId} />
+      </Flex>
     </search>
   )
 }

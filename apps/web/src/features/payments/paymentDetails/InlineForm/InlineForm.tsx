@@ -5,6 +5,8 @@ import { FieldMessages } from "../../../../components/inputs/BaseField"
 import { Flex } from "../../../../components/layout/Layout"
 import { SubmitIconButton } from "../SubmitIconButton"
 
+import styles from "./InlineForm.module.css"
+
 interface InlineFormProps {
   children: ReactNode
   onSubmit?: () => void | Promise<void>
@@ -41,15 +43,15 @@ export function InlineForm({
   return (
     <form onKeyDownCapture={handleKeyDown} onSubmit={handleSubmit}>
       {submitLabel ? (
-        <Flex direction={{ initial: "column", sm: "row" }} gap={{ initial: "3", sm: "2" }}>
+        <Flex className={styles.form}>
           <Flex direction="column" gap="1" flexGrow="1" minWidth="0">
             {children}
             <FieldMessages error messages={messages} />
           </Flex>
-          <Flex gap="3" justify="end" align="start" mt={{ sm: "1" }}>
-            <Flex display={{ initial: "flex", sm: "none" }}>
+          <Flex gap="3" justify="end" align="start" className={styles.actions}>
+            <div className={styles.cancel}>
               <CancelButton size="3" onClick={onCancel} disabled={saving} />
-            </Flex>
+            </div>
             <SubmitIconButton ariaLabel={submitLabel} loading={saving} showMobileLabel />
           </Flex>
         </Flex>

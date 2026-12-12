@@ -7,6 +7,8 @@ import { Button } from "../../../components/buttons/ActionButton"
 import { Container, Flex } from "../../../components/layout/Layout"
 import { Heading, Text } from "../../../components/misc/Typography"
 
+import styles from "./ErrorPage.module.css"
+
 export function ErrorPage({ error }: ErrorComponentProps) {
   const id = useId()
   const { t } = useTranslation()
@@ -16,7 +18,7 @@ export function ErrorPage({ error }: ErrorComponentProps) {
   }, [error])
 
   return (
-    <Container id={`error-page-${id}`} px="4" size="2">
+    <Container id={`error-page-${id}`} className={styles.page} size="2">
       <Flex align="start" direction="column" gap="4">
         <Flex align="center" gap="2">
           <ExclamationTriangleIcon aria-hidden width="22" height="22" />
@@ -31,9 +33,9 @@ export function ErrorPage({ error }: ErrorComponentProps) {
           <Button type="button" onClick={() => window.location.reload()}>
             {t("error.reload")}
           </Button>
-          <Button asChild variant="soft">
-            <Link to="/">{t("error.goHome")}</Link>
-          </Button>
+          <Link to="/" className={styles.home}>
+            {t("error.goHome")}
+          </Link>
         </Flex>
       </Flex>
     </Container>

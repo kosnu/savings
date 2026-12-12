@@ -12,8 +12,28 @@
   min-width: 0;
 }
 
-.separator {
-  width: 100%;
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cellPlaceholder {
+  display: block;
+  width: fit-content;
+}
+
+@media (width < 520px) {
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+  }
+  .actions {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    align-self: center;
+  }
 }
 
 @media (min-width: 520px) {

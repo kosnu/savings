@@ -3,8 +3,6 @@ import { createContext, type ReactNode, useContext } from "react"
 import type { TTheme, TThemePreference } from "./types"
 import { usePreferredTheme } from "./usePreferredTheme"
 
-import "./theme.css"
-
 // NOTE: 外部公開してはいけない
 const ThemeContext = createContext<
   | {

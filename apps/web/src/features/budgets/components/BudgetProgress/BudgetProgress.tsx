@@ -1,35 +1,37 @@
-import { Progress } from "../../../../components/inputs/FormControls"
+import { Progress } from "@base-ui/react/progress"
+import { useTranslation } from "react-i18next"
+
+import { toCurrency } from "../../../../utils/toCurrency"
 
 import styles from "./BudgetProgress.module.css"
 
 interface BudgetProgressProps {
   amount: number
   ariaLabel: string
-  ariaValueText: string
   budget: number
-  status: "remaining" | "over"
+  difference: string
 }
 
-export function BudgetProgress({
-  amount,
-  ariaLabel,
-  ariaValueText,
-  budget,
-  status,
-}: BudgetProgressProps) {
-  const max = budget > 0 ? budget : 1
-  const value = budget > 0 ? Math.min(amount, budget) : amount === 0 ? 0 : 1
+export function BudgetProgress({ amount, ariaLabel, budget, difference }: BudgetProgressProps) {
+  const { t } = useTranslation()
+  // 0円予算でも未使用と超過を区別できるよう、進捗の上限は最低1円とする。
+  const max = Math.max(1, budget)
 
   return (
-    <Progress
+    <Progress.Root
       aria-label={ariaLabel}
-      aria-valuetext={ariaValueText}
-      className={styles.progress}
-      color={status === "over" ? "yellow" : "green"}
+      getAriaValueText={() =>
+        t("summary.budgetProgressValue", {
+          amount: toCurrency(amount),
+          budget: toCurrency(budget),
+          difference,
+        })
+      }
+      className={styles.track}
       max={max}
-      radius="full"
-      size="2"
-      value={value}
-    />
+      value={amount}
+    >
+      <Progress.Indicator className={styles.indicator} data-over={amount > budget || undefined} />
+    </Progress.Root>
   )
 }

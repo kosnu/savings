@@ -1,3 +1,4 @@
+import { Popover } from "@base-ui/react/popover"
 import { ChevronLeftIcon, ChevronRightIcon, Cross1Icon } from "@radix-ui/react-icons"
 import { useNavigate } from "@tanstack/react-router"
 import { useCallback, useState } from "react"
@@ -7,7 +8,7 @@ import { Button, IconButton } from "../../../components/buttons/ActionButton"
 import { MonthPicker } from "../../../components/inputs/MonthPicker"
 import { Flex } from "../../../components/layout/Layout"
 import { Text } from "../../../components/misc/Typography"
-import { Popover } from "../../../components/overlay/Popover"
+import { PopoverPanel } from "../../../components/overlay/PopoverPanel"
 import {
   clampDateToSupportedRange,
   isSelectableMonth,
@@ -102,7 +103,7 @@ export function MonthSelector({ to = "/payments" }: { to?: "/" | "/payments" }) 
             </Button>
           }
         />
-        <Popover.Content aria-label={t("date.selectYearMonth")}>
+        <PopoverPanel aria-label={t("date.selectYearMonth")}>
           <Flex direction="column" gap="4">
             <Flex align="center" justify="between" gap="3">
               <Text weight="bold">{t("date.selectYearMonth")}</Text>
@@ -127,7 +128,7 @@ export function MonthSelector({ to = "/payments" }: { to?: "/" | "/payments" }) 
               />
             </Flex>
           </Flex>
-        </Popover.Content>
+        </PopoverPanel>
       </Popover.Root>
       <IconButton
         aria-label={t("date.nextMonth")}

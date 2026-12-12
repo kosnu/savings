@@ -1,3 +1,4 @@
+import type { SelectRootOpenChangeEventDetails } from "@base-ui/react/select"
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -11,7 +12,6 @@ import {
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
-import type { SelectOpenChange } from "../../../../components/inputs/Select"
 import { Flex } from "../../../../components/layout/Layout"
 import { Text } from "../../../../components/misc/Typography"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"
@@ -121,8 +121,8 @@ export function CategoryField({
     [closeEditor, currentCategoryValue, isPending, openSnackbar, paymentId, t, updatePayment],
   )
 
-  const handleSelectOpenChange = useCallback<SelectOpenChange>(
-    (open, details) => {
+  const handleSelectOpenChange = useCallback(
+    (open: boolean, details: SelectRootOpenChangeEventDetails) => {
       if (open || details.reason === "item-press") return
       if (isPending) return
       if (draftCategoryId !== currentCategoryValue) return
@@ -158,8 +158,8 @@ export function CategoryField({
             disabled={isPending}
             id={id}
             size="3"
+            fullWidth
             value={draftCategoryId}
-            width="100%"
             onChange={handleChange}
             onOpenChange={handleSelectOpenChange}
           >

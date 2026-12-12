@@ -18,8 +18,6 @@ import { categoryQueryKeys } from "../../../categories"
 import { PAYMENT_SEARCH_CATEGORY_NONE_VALUE, paymentsSearchSchema } from "../paymentsSearchSchema"
 import { PaymentCategoryFilter } from "./PaymentCategoryFilter"
 
-import styles from "./PaymentCategoryFilter.module.css"
-
 function renderPaymentCategoryFilter(
   initialEntry: string,
   {
@@ -85,8 +83,8 @@ describe("PaymentCategoryFilter", () => {
     expect(await screen.findByRole("combobox", { name: /category filter/i })).toHaveTextContent(
       "Uncategorized",
     )
-    expect(await screen.findByRole("combobox", { name: /category filter/i })).toHaveClass(
-      styles.systemLabel,
+    expect(await screen.findByRole("combobox", { name: /category filter/i })).toHaveAttribute(
+      "data-muted",
     )
     expect(screen.queryByText("No category")).not.toBeInTheDocument()
   })
@@ -112,8 +110,8 @@ describe("PaymentCategoryFilter", () => {
       name: /^uncategorized$/i,
     })
     expect(uncategorizedOptions).toHaveLength(2)
-    expect(uncategorizedOptions[0]).toHaveClass(styles.systemLabel)
-    expect(uncategorizedOptions[1]).not.toHaveClass(styles.systemLabel)
+    expect(uncategorizedOptions[0]).toHaveAttribute("data-muted")
+    expect(uncategorizedOptions[1]).not.toHaveAttribute("data-muted")
     expect(within(listbox).queryByText("No category")).not.toBeInTheDocument()
   })
 
