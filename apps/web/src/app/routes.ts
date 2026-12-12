@@ -13,7 +13,6 @@ import { AppearanceSettings } from "../features/preferences"
 import { AccountSettings } from "../features/profile"
 import type { AuthStatus } from "../providers/supabase/SupabaseSessionProvider"
 import { AppLayout } from "./AppLayout"
-import { AggregatesPage } from "./routes/AggregatesPage"
 import { AuthPage } from "./routes/AuthPage"
 import { ErrorPage } from "./routes/ErrorPage"
 import { HomePage } from "./routes/HomePage"
@@ -114,12 +113,6 @@ const paymentDetailsRoute = createRoute({
   path: "details/$paymentId",
 })
 
-const aggregatesRoute = createRoute({
-  getParentRoute: () => authenticatedRoute,
-  path: "/aggregates",
-  component: AggregatesPage,
-})
-
 const settingsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/settings",
@@ -170,7 +163,6 @@ const routeTree = rootRoute.addChildren([
   privacyRoute,
   authenticatedRoute.addChildren([
     paymentsRoute.addChildren([paymentDetailsRoute]),
-    aggregatesRoute,
     settingsRoute.addChildren([
       settingsIndexRoute,
       settingsProfileRoute,

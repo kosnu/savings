@@ -45,17 +45,6 @@
         "path": "/",
         "hasMonth": false
       }
-    },
-    {
-      "name": "未ログインなら集計画面からホームに戻る",
-      "given": {
-        "path": "/aggregates",
-        "authenticated": false
-      },
-      "then": {
-        "path": "/",
-        "hasMonth": false
-      }
     }
   ]
 }
