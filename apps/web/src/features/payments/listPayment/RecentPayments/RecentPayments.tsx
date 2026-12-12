@@ -1,5 +1,4 @@
 import { QueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
 import { Suspense } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
@@ -7,8 +6,11 @@ import { useTranslation } from "react-i18next"
 import { Button } from "../../../../components/buttons/ActionButton"
 import { Flex } from "../../../../components/layout/Layout"
 import { Text } from "../../../../components/misc/Typography"
-import { formatTargetMonthKey, resolveTargetMonth, toTargetMonth } from "../../../../domain/date"
+import { formatTargetMonthKey, toTargetMonth } from "../../../../domain/date"
+import type { PaymentId } from "../../../../types/payment"
 import { useDateRange } from "../../../../utils/useDateRange"
+import { PaymentDetailsOverlay } from "../../paymentDetails/PaymentDetailsOverlay"
+import { usePaymentDetailsState } from "../../paymentDetails/usePaymentDetailsState"
 import { paymentQueryKeys } from "../../queryKeys"
 import { fetchPayments } from "../fetchPayments"
 import { PaymentCard } from "../PaymentCard"
@@ -24,6 +26,7 @@ const loadingPayments = [0, 1, 2, 3, 4].map((row) => <PaymentCard key={row} load
 export function RecentPayments({ bookId, cacheScope }: RecentPaymentsProps) {
   const { t } = useTranslation()
   const { date, dateRange } = useDateRange()
+  const { open, selectedPaymentId, openPaymentDetails, onOpenChange } = usePaymentDetailsState("/")
   const monthKey = formatTargetMonthKey(toTargetMonth(date))
 
   return (
@@ -52,11 +55,19 @@ export function RecentPayments({ bookId, cacheScope }: RecentPaymentsProps) {
                   month={date}
                   monthKey={monthKey}
                   dateRange={dateRange}
+                  onOpenPayment={openPaymentDetails}
                 />
               </Suspense>
             </ErrorBoundary>
           )}
         </QueryErrorResetBoundary>
+        <PaymentDetailsOverlay
+          key={selectedPaymentId}
+          bookId={bookId}
+          open={open}
+          paymentId={selectedPaymentId}
+          onOpenChange={onOpenChange}
+        />
       </section>
     </Flex>
   )
@@ -68,9 +79,14 @@ function RecentPaymentsResolved({
   month,
   monthKey,
   dateRange,
-}: RecentPaymentsProps & { month: Date; monthKey: string; dateRange: [Date, Date] }) {
+  onOpenPayment,
+}: RecentPaymentsProps & {
+  month: Date
+  monthKey: string
+  dateRange: [Date, Date]
+  onOpenPayment: (paymentId: PaymentId, trigger: HTMLButtonElement) => void
+}) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { data, error, isFetching } = useSuspenseQuery({
     queryKey: paymentQueryKeys.recent(bookId, cacheScope, monthKey),
     queryFn: async () => fetchPayments(bookId, dateRange, { limit: 5 }),
@@ -91,20 +107,7 @@ function RecentPaymentsResolved({
         key={payment.id}
         payment={payment}
         category={payment.category ?? null}
-        onOpen={() => {
-          const targetMonth = resolveTargetMonth(
-            String(payment.date.getFullYear()),
-            String(payment.date.getMonth() + 1),
-          )
-          void navigate({
-            to: "/payments/details/$paymentId",
-            params: { paymentId: String(paymentId) },
-            search: {
-              year: String(targetMonth.year),
-              month: String(targetMonth.month),
-            },
-          })
-        }}
+        onOpen={(trigger) => onOpenPayment(paymentId, trigger)}
       />
     )
   })

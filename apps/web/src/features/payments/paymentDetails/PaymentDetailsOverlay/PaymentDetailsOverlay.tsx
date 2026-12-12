@@ -7,6 +7,7 @@ import { Separator, Skeleton } from "../../../../components/misc/Surface"
 import { Text } from "../../../../components/misc/Typography"
 import { ResponsiveOverlay } from "../../../../components/overlay/ResponsiveOverlay"
 import type { Payment, PaymentDetails, PaymentId } from "../../../../types/payment"
+import { DeletePaymentModal } from "../../deletePayment/DeletePaymentModal"
 import { AmountField } from "../AmountField"
 import { CategoryField } from "../CategoryField"
 import { NoteField } from "../NoteField"
@@ -18,7 +19,6 @@ interface PaymentDetailsOverlayProps {
   paymentId: PaymentId | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onDelete?: (payment: Payment) => void
 }
 
 export function PaymentDetailsOverlay({
@@ -26,11 +26,11 @@ export function PaymentDetailsOverlay({
   paymentId,
   open,
   onOpenChange,
-  onDelete,
 }: PaymentDetailsOverlayProps) {
   const { t } = useTranslation()
   const { data: payment, isLoading, error } = usePaymentDetails(bookId, paymentId)
   const [isEditingField, setIsEditingField] = useState(false)
+  const [paymentPendingDelete, setPaymentPendingDelete] = useState<Payment | null>(null)
   const hasPaymentId = paymentId !== null
   const hasPaymentDetails = payment !== null && payment !== undefined
   const canShowPaymentDetails = hasPaymentId && hasPaymentDetails
@@ -61,7 +61,7 @@ export function PaymentDetailsOverlay({
     event.preventDefault()
   }
 
-  return (
+  const details = (
     <ResponsiveOverlay
       open={open}
       onOpenChange={handleOpenChange}
@@ -108,19 +108,32 @@ export function PaymentDetailsOverlay({
               onEditEnd={handleEditEnd}
             />
           </Flex>
-          {onDelete ? (
-            <>
-              <Separator size="4" />
-              <Flex justify="end" pt="2">
-                <Button color="red" variant="soft" onClick={() => onDelete(toPayment(payment))}>
-                  {t("payments.details.delete")}
-                </Button>
-              </Flex>
-            </>
-          ) : null}
+          <Separator size="4" />
+          <Flex justify="end" pt="2">
+            <Button
+              color="red"
+              variant="soft"
+              onClick={() => setPaymentPendingDelete(toPayment(payment))}
+            >
+              {t("payments.details.delete")}
+            </Button>
+          </Flex>
         </Flex>
       ) : null}
     </ResponsiveOverlay>
+  )
+
+  return (
+    <>
+      {details}
+      <DeletePaymentModal
+        bookId={bookId}
+        open={paymentPendingDelete !== null}
+        payment={paymentPendingDelete}
+        onClose={() => setPaymentPendingDelete(null)}
+        onSuccess={() => handleOpenChange(false)}
+      />
+    </>
   )
 }
 

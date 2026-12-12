@@ -1,15 +1,14 @@
 import { QueryErrorResetBoundary } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { memo, Suspense, useCallback, useRef, useState } from "react"
+import { memo, Suspense, useCallback, useRef } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "../../../../components/buttons/ActionButton"
 import { Flex } from "../../../../components/layout/Layout"
 import { Text } from "../../../../components/misc/Typography"
-import type { Payment, PaymentId } from "../../../../types/payment"
+import type { PaymentId } from "../../../../types/payment"
 import { useDateRange } from "../../../../utils/useDateRange"
-import { DeletePaymentModal } from "../../deletePayment/DeletePaymentModal"
 import { PaymentDetailsOverlay } from "../../paymentDetails/PaymentDetailsOverlay"
 import { usePaymentDetailsState } from "../../paymentDetails/usePaymentDetailsState"
 import { PaymentCard } from "../PaymentCard"
@@ -31,27 +30,8 @@ export const PaymentList = memo(function PaymentList({ bookId, cacheScope }: Pay
   const { date } = useDateRange()
   const normalizedCacheScope = cacheScope ?? defaultPaymentListCacheScope
   const listRef = useRef<HTMLDivElement>(null)
-  const {
-    hasPaymentDetailsRoute,
-    selectedPaymentId,
-    openPaymentDetails,
-    closePaymentDetails,
-    onOpenChange,
-  } = usePaymentDetailsState()
-  const [paymentPendingDelete, setPaymentPendingDelete] = useState<Payment | null>(null)
-
-  const handleDeleteIntent = useCallback((payment: Payment) => {
-    setPaymentPendingDelete(payment)
-  }, [])
-
-  const handleDeleteClose = useCallback(() => {
-    setPaymentPendingDelete(null)
-  }, [])
-
-  const handleDeleteSuccess = useCallback(() => {
-    setPaymentPendingDelete(null)
-    closePaymentDetails()
-  }, [closePaymentDetails])
+  const { open, selectedPaymentId, openPaymentDetails, onOpenChange } =
+    usePaymentDetailsState("/payments")
 
   const handleClearCategory = useCallback(() => {
     void navigate({
@@ -102,18 +82,11 @@ export const PaymentList = memo(function PaymentList({ bookId, cacheScope }: Pay
         )}
       </Flex>
       <PaymentDetailsOverlay
+        key={selectedPaymentId}
         bookId={bookId}
-        open={hasPaymentDetailsRoute}
+        open={open}
         paymentId={selectedPaymentId}
         onOpenChange={onOpenChange}
-        onDelete={handleDeleteIntent}
-      />
-      <DeletePaymentModal
-        bookId={bookId}
-        open={paymentPendingDelete !== null}
-        payment={paymentPendingDelete}
-        onClose={handleDeleteClose}
-        onSuccess={handleDeleteSuccess}
       />
     </>
   )
