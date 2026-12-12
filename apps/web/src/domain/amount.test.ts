@@ -1,90 +1,31 @@
 import { describe, expect, test } from "vite-plus/test"
 import z from "zod"
 
+import amounts from "../../../../docs/harness/contracts/common/amount.json"
 import { amountFieldSchema, optionalAmountFieldSchema, toAmountFormValue } from "./amount"
 
-describe("amountFieldSchema", () => {
-  test("半角数字文字列を数値化する", () => {
-    const result = amountFieldSchema.safeParse("1234")
+const errors = {
+  empty: "Amount cannot be empty",
+  notNumeric: "Amount must be a number",
+  fraction: "Amount must be an integer",
+  negative: "Amount must be a non-negative integer",
+}
 
-    expect(result.success).toBe(true)
-    expect(result.data).toBe(1234)
-  })
-
-  test("数値を受け付ける", () => {
-    const result = amountFieldSchema.safeParse(1234)
-
-    expect(result.success).toBe(true)
-    expect(result.data).toBe(1234)
-  })
-
-  test("0を受け付ける", () => {
-    const result = amountFieldSchema.safeParse("0")
-
-    expect(result.success).toBe(true)
-    expect(result.data).toBe(0)
-  })
-
-  test("空値を拒否する", () => {
-    for (const value of ["", " ", undefined]) {
-      const result = amountFieldSchema.safeParse(value)
-
+test.each(amounts.examples)("$name", ({ given, then }) => {
+  const schema = given.required ? amountFieldSchema : optionalAmountFieldSchema
+  expect(given.inputs.length).toBeGreaterThan(0)
+  for (const input of given.inputs) {
+    const result = schema.safeParse(input ?? undefined)
+    if (then.error !== undefined) {
       expect(result.success).toBe(false)
-      const error = result.error && z.flattenError(result.error).formErrors
-      expect(error).toEqual(["Amount cannot be empty"])
-    }
-  })
-
-  test("数値として扱わない表記を拒否する", () => {
-    for (const value of ["invalid", "1e3", "0x10", "Infinity"]) {
-      const result = amountFieldSchema.safeParse(value)
-
-      expect(result.success).toBe(false)
-      const error = result.error && z.flattenError(result.error).formErrors
-      expect(error).toEqual(["Amount must be a number"])
-    }
-  })
-
-  test("小数を拒否する", () => {
-    const result = amountFieldSchema.safeParse("10.5")
-
-    expect(result.success).toBe(false)
-    const error = result.error && z.flattenError(result.error).formErrors
-    expect(error).toEqual(["Amount must be an integer"])
-  })
-
-  test("負数を拒否する", () => {
-    const result = amountFieldSchema.safeParse("-1")
-
-    expect(result.success).toBe(false)
-    const error = result.error && z.flattenError(result.error).formErrors
-    expect(error).toEqual(["Amount must be a non-negative integer"])
-  })
-})
-
-describe("optionalAmountFieldSchema", () => {
-  test("空値を未指定として扱う", () => {
-    for (const value of ["", " ", undefined]) {
-      const result = optionalAmountFieldSchema.safeParse(value)
-
+      expect(result.error && z.flattenError(result.error).formErrors).toEqual([
+        errors[then.error as keyof typeof errors],
+      ])
+    } else {
       expect(result.success).toBe(true)
-      expect(result.data).toBeUndefined()
+      expect(result.data).toBe(then.amountYen ?? undefined)
     }
-  })
-
-  test("半角数字文字列を数値化する", () => {
-    const result = optionalAmountFieldSchema.safeParse("1234")
-
-    expect(result.success).toBe(true)
-    expect(result.data).toBe(1234)
-  })
-
-  test("数値を受け付ける", () => {
-    const result = optionalAmountFieldSchema.safeParse(1234)
-
-    expect(result.success).toBe(true)
-    expect(result.data).toBe(1234)
-  })
+  }
 })
 
 describe("toAmountFormValue", () => {

@@ -3,6 +3,7 @@ import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/rea
 import { useEffect } from "react"
 import { describe, expect, test, vi } from "vite-plus/test"
 
+import authentication from "../../../../../docs/harness/contracts/account/authentication.json"
 import type { AuthStatus } from "../../providers/supabase/SupabaseSessionProvider"
 import { ThemeProvider } from "../../providers/theme/ThemeProvider"
 import { mockSession } from "../../test/data/supabaseSession"
@@ -63,37 +64,28 @@ function renderWithSession(
 }
 
 describe("route auth redirects", () => {
-  test("ログイン済みユーザーはセッション復元後もトップページに留まる", async () => {
-    const router = createRedirectTestRouter("/")
-
-    const view = renderWithSession(router, {
-      session: null,
-      authStatus: "loading",
-    })
+  test.each(authentication.examples)("$name", async ({ given, then }) => {
+    const router = createRedirectTestRouter(given.path)
+    const view = renderWithSession(router, { session: null, authStatus: "loading" })
 
     view.rerender(
-      <TestRouterProvider router={router} session={mockSession()} authStatus="authenticated" />,
+      <TestRouterProvider
+        router={router}
+        session={given.authenticated ? mockSession() : null}
+        authStatus={given.authenticated ? "authenticated" : "unauthenticated"}
+      />,
     )
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/")
-    })
-  })
-
-  test("ログイン済みユーザーはセッション復元後に /auth からトップページへ遷移する", async () => {
-    const router = createRedirectTestRouter("/auth")
-
-    const view = renderWithSession(router, {
-      session: null,
-      authStatus: "loading",
-    })
-
-    view.rerender(
-      <TestRouterProvider router={router} session={mockSession()} authStatus="authenticated" />,
-    )
-
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/")
+      expect(router.state.location.pathname).toBe(then.path)
+      if (then.hasMonth) {
+        expect(router.state.location.search).toMatchObject({
+          year: expect.any(String),
+          month: expect.any(String),
+        })
+      } else {
+        expect(router.state.location.searchStr).toBe("")
+      }
     })
   })
 
@@ -127,23 +119,5 @@ describe("route auth redirects", () => {
 
     expect(await screen.findByText("Home")).toBeInTheDocument()
     expect(router.state.location.search).toMatchObject({ year: "2026", month: "10" })
-  })
-
-  test("未ログインユーザーはセッション確定後に保護ルートから / へ戻される", async () => {
-    const router = createRedirectTestRouter("/payments?year=2026&month=10&categoryId=category-a")
-
-    const view = renderWithSession(router, {
-      session: null,
-      authStatus: "loading",
-    })
-
-    view.rerender(
-      <TestRouterProvider router={router} session={null} authStatus="unauthenticated" />,
-    )
-
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/")
-      expect(router.state.location.searchStr).toBe("")
-    })
   })
 })

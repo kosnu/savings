@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "kind": "account_privacy",
+  "examples": [
+    {
+      "name": "未ログインでプライバシーポリシーを直接開ける",
+      "given": {
+        "authenticated": false,
+        "entry": "/privacy",
+        "followLink": false
+      },
+      "then": {
+        "path": "/privacy"
+      }
+    },
+    {
+      "name": "ログイン済みでもプライバシーポリシーを直接開ける",
+      "given": {
+        "authenticated": true,
+        "entry": "/privacy",
+        "followLink": false
+      },
+      "then": {
+        "path": "/privacy"
+      }
+    },
+    {
+      "name": "トップからポリシーを開ける",
+      "given": {
+        "authenticated": false,
+        "entry": "/",
+        "followLink": true
+      },
+      "then": {
+        "path": "/privacy"
+      }
+    },
+    {
+      "name": "認証画面からポリシーを開ける",
+      "given": {
+        "authenticated": false,
+        "entry": "/auth",
+        "followLink": true
+      },
+      "then": {
+        "path": "/privacy"
+      }
+    },
+    {
+      "name": "設定からポリシーを開ける",
+      "given": {
+        "authenticated": true,
+        "entry": "/settings",
+        "followLink": true
+      },
+      "then": {
+        "path": "/privacy"
+      }
+    }
+  ]
+}

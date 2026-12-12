@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 
+import spending from "../../../../../../docs/harness/contracts/summary/spending.json"
 import { buildSpendingSeries } from "./buildSpendingSeries"
 
 describe("buildSpendingSeries", () => {
@@ -21,56 +22,27 @@ describe("buildSpendingSeries", () => {
     expect(result.forecastTotal).toBe(10000)
   })
 
-  test("未来に登録された支払いを実績に含めず、見込みが登録済み額を下回らない", () => {
+  test.each(spending.examples)("$name", ({ given, then }) => {
     const result = buildSpendingSeries(
-      [
-        { date: "2025-06-01", amount: 1000 },
-        { date: "2025-06-20", amount: 20000 },
-      ],
-      new Date(2025, 5, 1),
-      new Date(2025, 5, 15),
-      [{ month: "2025-05", payments: [{ date: "2025-05-20", amount: 8000 }] }],
+      given.payments,
+      new Date(`${given.month}-01T00:00:00`),
+      new Date(`${given.today}T00:00:00`),
+      given.history,
     )
-    expect(result.actualTotal).toBe(1000)
-    expect(result.forecast.find(({ day }) => day === 20)?.amount).toBe(21000)
-    expect(result.forecastTotal).toBe(21000)
+
+    expect(result.period).toBe(then.period)
+    expect(result.actual).toHaveLength(then.throughDay + 1)
+    expect(result.actualTotal).toBe(then.actualTotal)
+    expect(result.forecastTotal).toBe(then.forecastTotal)
+    if (then.forecast.length === 0) {
+      expect(result.forecast).toEqual([])
+    }
+    for (const point of then.forecast) {
+      expect(result.forecast.find(({ day }) => day === point.day)).toEqual(point)
+    }
     expect(
       result.forecast.every((point, i, points) => i === 0 || point.amount >= points[i - 1].amount),
     ).toBe(true)
-  })
-
-  test("月外の支払いを含めず、履歴なしは見込みを作らない", () => {
-    const result = buildSpendingSeries(
-      [{ date: "2025-05-31", amount: 9999 }],
-      new Date(2025, 5, 1),
-      new Date(2025, 5, 1),
-    )
-    expect(result.actualTotal).toBe(0)
-    expect(result.forecastTotal).toBeNull()
-    expect(result.forecast).toHaveLength(0)
-  })
-
-  test("過去のうるう月は月末までの実績のみを表示する", () => {
-    const result = buildSpendingSeries(
-      [{ date: "2024-02-29", amount: 2000 }],
-      new Date(2024, 1, 1),
-      new Date(2025, 0, 1),
-    )
-    expect(result.period).toBe("past")
-    expect(result.actual).toHaveLength(30)
-    expect(result.actualTotal).toBe(2000)
-    expect(result.forecastTotal).toBeNull()
-  })
-
-  test("未来月は登録済み額のみを表示し、日平均を作らない", () => {
-    const result = buildSpendingSeries(
-      [{ date: "2026-01-31", amount: 8000 }],
-      new Date(2026, 0, 1),
-      new Date(2025, 11, 31),
-    )
-    expect(result.period).toBe("future")
-    expect(result.actualTotal).toBe(8000)
-    expect(result.forecast).toEqual([])
   })
 
   test("月初の支出を反復せず、月末は実績と同じ見込みにする", () => {

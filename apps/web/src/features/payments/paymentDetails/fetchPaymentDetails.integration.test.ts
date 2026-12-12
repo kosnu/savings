@@ -1,6 +1,7 @@
 import { HttpResponse, http } from "msw"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
+import readExamples from "../../../../../../docs/harness/contracts/payments/read.json"
 import { payments } from "../../../test/data/payments"
 import { createPaymentHandlers } from "../../../test/msw/handlers/payments"
 import { server } from "../../../test/msw/server"
@@ -105,17 +106,23 @@ describe("fetchPaymentDetails", () => {
     expect(requestCapture.url?.searchParams.get("book_id")).toBe("eq.42")
   })
 
-  it("selected Bookと異なる詳細レスポンスを正常扱いしない", async () => {
-    server.use(
-      http.get("*/rest/v1/payments*", () =>
-        HttpResponse.json({
-          ...mapPaymentToRow(payments[0]),
-          book_id: 2,
-          category: null,
-        }),
-      ),
-    )
+  it.each(readExamples.examples)("$name", async ({ given, then }) => {
+    const row = {
+      ...mapPaymentToRow(payments[0]),
+      id: given.paymentId,
+      book_id: given.paymentBookId,
+      category: null,
+    }
+    server.use(http.get("*/rest/v1/payments*", () => HttpResponse.json(row)))
 
-    await expect(fetchPaymentDetails(1, 1)).rejects.toThrow("Invalid payment details response")
+    const result = fetchPaymentDetails(given.selectedBookId, given.paymentId)
+    if (then.accepted) {
+      await expect(result).resolves.toMatchObject({
+        id: given.paymentId,
+        bookId: given.selectedBookId,
+      })
+    } else {
+      await expect(result).rejects.toThrow("Invalid payment details response")
+    }
   })
 })

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "kind": "account_profile",
+  "examples": [
+    {
+      "name": "初期表示名は前後の空白を除いた名前を優先する",
+      "given": {
+        "name": "  Metadata Name  ",
+        "fullName": "Full Name",
+        "email": "email-name@example.com"
+      },
+      "then": {
+        "displayName": "Metadata Name"
+      }
+    },
+    {
+      "name": "名前が空白だけならフルネームを使う",
+      "given": {
+        "name": " ",
+        "fullName": "  Full Name  ",
+        "email": "email-name@example.com"
+      },
+      "then": {
+        "displayName": "Full Name"
+      }
+    },
+    {
+      "name": "名前もフルネームもなければメールアドレスの@より前を使う",
+      "given": {
+        "email": "  email-name@example.com  "
+      },
+      "then": {
+        "displayName": "email-name"
+      }
+    },
+    {
+      "name": "初期表示名に使える情報がなければUserにする",
+      "given": {
+        "name": null,
+        "email": null
+      },
+      "then": {
+        "displayName": "User"
+      }
+    }
+  ]
+}

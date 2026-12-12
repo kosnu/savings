@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "kind": "summary_categories",
+  "examples": [
+    {
+      "name": "月内の支出をカテゴリ別に合計し、ピン留めをID順で先頭に、未分類を末尾に表示する",
+      "given": {
+        "from": "2025-06-01",
+        "to": "2025-06-30",
+        "categories": [
+          {
+            "id": 10,
+            "name": "Food"
+          },
+          {
+            "id": 20,
+            "name": "Daily Necessities"
+          },
+          {
+            "id": 30,
+            "name": "Entertainment"
+          }
+        ],
+        "pinnedCategoryIds": [30, 10],
+        "budgets": [
+          {
+            "categoryId": 10,
+            "amount": 30000
+          }
+        ],
+        "payments": [
+          {
+            "date": "2025-05-31",
+            "categoryId": 10,
+            "amount": 600
+          },
+          {
+            "date": "2025-06-01",
+            "categoryId": 10,
+            "amount": 700
+          },
+          {
+            "date": "2025-06-15",
+            "categoryId": null,
+            "amount": 2500
+          },
+          {
+            "date": "2025-06-30",
+            "categoryId": 10,
+            "amount": 300
+          },
+          {
+            "date": "2025-07-01",
+            "categoryId": null,
+            "amount": 400
+          }
+        ]
+      },
+      "then": {
+        "totals": [
+          {
+            "key": "category:10",
+            "categoryName": "Food",
+            "pinned": true,
+            "totalAmount": 1000,
+            "budgetStatus": "amount",
+            "budgetAmount": 30000,
+            "budgetDifference": 29000
+          },
+          {
+            "key": "category:30",
+            "categoryName": "Entertainment",
+            "pinned": true,
+            "totalAmount": 0,
+            "budgetStatus": "unset",
+            "budgetAmount": null,
+            "budgetDifference": null
+          },
+          {
+            "key": "category:20",
+            "categoryName": "Daily Necessities",
+            "pinned": false,
+            "totalAmount": 0,
+            "budgetStatus": "unset",
+            "budgetAmount": null,
+            "budgetDifference": null
+          },
+          {
+            "key": "uncategorized",
+            "categoryName": "Uncategorized",
+            "pinned": false,
+            "totalAmount": 2500,
+            "budgetStatus": "unset",
+            "budgetAmount": null,
+            "budgetDifference": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "0円予算なら支出全額が超過し、予算を解除したカテゴリには差額がない",
+      "given": {
+        "from": "2025-06-01",
+        "to": "2025-06-30",
+        "categories": [
+          {
+            "id": 10,
+            "name": "Food"
+          },
+          {
+            "id": 20,
+            "name": "Daily Necessities"
+          }
+        ],
+        "pinnedCategoryIds": [],
+        "budgets": [
+          {
+            "categoryId": 10,
+            "amount": 0
+          },
+          {
+            "categoryId": 20,
+            "amount": null
+          }
+        ],
+        "payments": [
+          {
+            "date": "2025-06-02",
+            "categoryId": 10,
+            "amount": 1000
+          },
+          {
+            "date": "2025-06-03",
+            "categoryId": 20,
+            "amount": 4000
+          }
+        ]
+      },
+      "then": {
+        "totals": [
+          {
+            "key": "category:10",
+            "categoryName": "Food",
+            "pinned": false,
+            "totalAmount": 1000,
+            "budgetStatus": "amount",
+            "budgetAmount": 0,
+            "budgetDifference": -1000
+          },
+          {
+            "key": "category:20",
+            "categoryName": "Daily Necessities",
+            "pinned": false,
+            "totalAmount": 4000,
+            "budgetStatus": "none",
+            "budgetAmount": null,
+            "budgetDifference": null
+          },
+          {
+            "key": "uncategorized",
+            "categoryName": "Uncategorized",
+            "pinned": false,
+            "totalAmount": 0,
+            "budgetStatus": "unset",
+            "budgetAmount": null,
+            "budgetDifference": null
+          }
+        ]
+      }
+    }
+  ]
+}

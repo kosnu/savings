@@ -1,7 +1,9 @@
 import { composeStories } from "@storybook/react-vite"
 import { delay, HttpResponse, http } from "msw"
 import { afterEach, describe, expect, test, vi } from "vite-plus/test"
+import { z } from "zod"
 
+import usage from "../../../../../../docs/harness/contracts/monthly-budget/usage.json"
 import { monthlyBudgets } from "../../../test/data/monthlyBudgets"
 import { payments } from "../../../test/data/payments"
 import { createMonthlyBudgetHandlers } from "../../../test/msw/handlers/monthlyBudgets"
@@ -10,6 +12,21 @@ import { server } from "../../../test/msw/server"
 import { render, screen, waitFor } from "../../../test/test-utils"
 import { mapPaymentToRow } from "../../../test/utils/mapPaymentToRow"
 import * as stories from "./MonthlyTotals.stories"
+
+const yen = z.int().nonnegative()
+const usageCases = z
+  .array(
+    z.strictObject({
+      name: z.string().min(1),
+      given: z.strictObject({ budget: z.union([yen, z.enum(["unset", "none"])]), spentYen: yen }),
+      then: z.union([
+        z.strictObject({ label: z.enum(["unset", "none"]), differenceYen: z.null() }),
+        z.strictObject({ label: z.enum(["remaining", "over"]), differenceYen: yen }),
+      ]),
+    }),
+  )
+  .nonempty()
+  .parse(usage.examples)
 
 const { Default } = composeStories(stories)
 
@@ -50,70 +67,39 @@ describe("MonthlyTotals", () => {
     ).toBeTruthy()
   })
 
-  test("月次合計が月予算を超えたら超過額を表示する", async () => {
+  test.each(usageCases)("$name", async ({ given, then }) => {
+    const response =
+      typeof given.budget === "number"
+        ? { ...monthlyBudgets[2], amount: given.budget }
+        : { status: given.budget, monthly_budget: null }
+
     server.resetHandlers(
-      ...createPaymentHandlers({
-        getMonthlyTotalAmount: { response: 45000 },
-      }),
-      ...createMonthlyBudgetHandlers({
-        get: { response: { ...monthlyBudgets[2], amount: 30000 } },
-      }),
+      ...createPaymentHandlers({ getMonthlyTotalAmount: { response: given.spentYen } }),
+      ...createMonthlyBudgetHandlers({ get: { response } }),
     )
     renderStory()
 
-    expect(await screen.findByText("¥45,000")).toBeInTheDocument()
-    expect(await screen.findByText("¥15,000 over")).toBeInTheDocument()
-  })
-
-  test("月予算がない場合は差額を表示しない", async () => {
-    server.resetHandlers(
-      ...createPaymentHandlers({
-        getMonthlyTotalAmount: { response: 10000 },
-      }),
-      ...createMonthlyBudgetHandlers({
-        get: { response: null },
-      }),
-    )
-    renderStory()
-
-    expect(await screen.findByText("¥10,000")).toBeInTheDocument()
-
-    await waitFor(() => {
+    const spent = `¥${given.spentYen.toLocaleString("en-US")}`
+    if (then.differenceYen === null) {
+      // 支出だけが先に表示されるため、予算の取得完了を示す文言を待つ。
+      const label = then.label === "unset" ? "Not set" : "No budget"
+      expect(await screen.findByText(label)).toBeInTheDocument()
+      expect(screen.getByText(spent)).toBeInTheDocument()
+      expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
       expect(screen.queryByText(/left|over|Failed/)).not.toBeInTheDocument()
-    })
-  })
+      return
+    }
 
-  test("予算なし状態の場合は差額を表示しない", async () => {
-    server.resetHandlers(
-      ...createPaymentHandlers({
-        getMonthlyTotalAmount: { response: 10000 },
-      }),
-      ...createMonthlyBudgetHandlers({
-        get: { response: { status: "none", monthly_budget: null } },
-      }),
+    const label = then.label === "remaining" ? "left" : "over"
+    const difference = `¥${then.differenceYen.toLocaleString("en-US")} ${label}`
+    expect(await screen.findByText(difference)).toBeInTheDocument()
+    expect(screen.getAllByText(spent)[0]).toBeVisible()
+    const progress = screen.getByRole("progressbar", { name: "Monthly total budget progress" })
+    const budget = `¥${given.budget.toLocaleString("en-US")}`
+    expect(progress).toHaveAttribute(
+      "aria-valuetext",
+      `Spent ${spent} of ${budget}. ${difference}.`,
     )
-    renderStory()
-
-    expect(await screen.findByText("¥10,000")).toBeInTheDocument()
-
-    await waitFor(() => {
-      expect(screen.queryByText(/left|over|Failed/)).not.toBeInTheDocument()
-    })
-  })
-
-  test("0円予算の場合は超過額を表示する", async () => {
-    server.resetHandlers(
-      ...createPaymentHandlers({
-        getMonthlyTotalAmount: { response: 10000 },
-      }),
-      ...createMonthlyBudgetHandlers({
-        get: { response: { ...monthlyBudgets[2], amount: 0 } },
-      }),
-    )
-    renderStory()
-
-    expect(await screen.findByText("¥10,000")).toBeInTheDocument()
-    expect(await screen.findByText("¥10,000 over")).toBeInTheDocument()
   })
 
   test("月予算の取得に失敗した場合は支出合計を残してエラーを表示する", async () => {

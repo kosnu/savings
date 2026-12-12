@@ -1,6 +1,7 @@
 import { HttpResponse, http } from "msw"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
+import selection from "../../../../../docs/harness/contracts/books/selection.json"
 import { createBookHandlers } from "../../test/msw/handlers/books"
 import { server } from "../../test/msw/server"
 import { supabaseTestClient } from "../../test/utils/createSupabaseTestClient"
@@ -15,18 +16,21 @@ describe("fetchSelectedBook", () => {
     server.resetHandlers(...createBookHandlers())
   })
 
-  it("現在のdefault bookをselected bookとして取得する", async () => {
-    server.resetHandlers(
-      ...createBookHandlers({
-        response: {
-          book_id: 42,
-          is_default: true,
-          books: { id: 42, name: "Family Book" },
-        },
-      }),
+  it.each(selection.examples)("$name", async ({ given, then }) => {
+    server.use(
+      http.get("*/rest/v1/book_members*", () =>
+        HttpResponse.json({
+          book_id: given.membershipBookId,
+          is_default: given.isDefault,
+          books: given.book,
+        }),
+      ),
     )
-
-    await expect(fetchSelectedBook()).resolves.toEqual({ id: 42, name: "Family Book" })
+    if (then.selected === null) {
+      await expect(fetchSelectedBook()).rejects.toThrow("Invalid selected book response")
+    } else {
+      await expect(fetchSelectedBook()).resolves.toEqual(then.selected)
+    }
   })
 
   it("default membershipに絞り、必要なBook情報だけを取得する", async () => {
@@ -59,19 +63,5 @@ describe("fetchSelectedBook", () => {
     server.resetHandlers(...createBookHandlers({ error: true }))
 
     await expect(fetchSelectedBook()).rejects.toThrow("Failed to fetch current book.")
-  })
-
-  it("レスポンスshapeが不正ならエラーにする", async () => {
-    server.use(
-      http.get("*/rest/v1/book_members*", () => {
-        return HttpResponse.json({
-          book_id: 1,
-          is_default: true,
-          books: { id: 2, name: "Wrong Book" },
-        })
-      }),
-    )
-
-    await expect(fetchSelectedBook()).rejects.toThrow("Invalid selected book response")
   })
 })

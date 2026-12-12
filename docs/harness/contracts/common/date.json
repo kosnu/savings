@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "kind": "common_date",
+  "dates": [
+    {
+      "name": "最初の日を含む",
+      "given": {
+        "localDateTime": "2022-01-01T00:00:00"
+      },
+      "then": {
+        "supported": true
+      }
+    },
+    {
+      "name": "最終日の最後の時刻も含む",
+      "given": {
+        "localDateTime": "2032-12-31T23:59:59.999"
+      },
+      "then": {
+        "supported": true
+      }
+    },
+    {
+      "name": "開始日の前日は選べない",
+      "given": {
+        "localDateTime": "2021-12-31T00:00:00"
+      },
+      "then": {
+        "supported": false
+      }
+    },
+    {
+      "name": "最終日の翌日は選べない",
+      "given": {
+        "localDateTime": "2033-01-01T00:00:00"
+      },
+      "then": {
+        "supported": false
+      }
+    }
+  ],
+  "search": [
+    {
+      "name": "今日が期間より前なら最初の月を開く",
+      "given": {
+        "today": "2021-12-31",
+        "year": null,
+        "month": null
+      },
+      "then": {
+        "year": 2022,
+        "month": 1
+      }
+    },
+    {
+      "name": "今日が期間より後なら最後の月を開く",
+      "given": {
+        "today": "2033-01-01",
+        "year": null,
+        "month": null
+      },
+      "then": {
+        "year": 2032,
+        "month": 12
+      }
+    },
+    {
+      "name": "年だけを指定したら今日の月を使う",
+      "given": {
+        "today": "2033-01-01",
+        "year": "2025",
+        "month": null
+      },
+      "then": {
+        "year": 2025,
+        "month": 1
+      }
+    },
+    {
+      "name": "月だけの指定で今日の年が範囲外なら期間の端に収める",
+      "given": {
+        "today": "2033-01-01",
+        "year": null,
+        "month": "6"
+      },
+      "then": {
+        "year": 2032,
+        "month": 12
+      }
+    },
+    {
+      "name": "最初の月を指定できる",
+      "given": {
+        "today": "2026-10-22",
+        "year": "2022",
+        "month": "1"
+      },
+      "then": {
+        "year": 2022,
+        "month": 1
+      }
+    },
+    {
+      "name": "最後の月を指定できる",
+      "given": {
+        "today": "2026-10-22",
+        "year": "2032",
+        "month": "12"
+      },
+      "then": {
+        "year": 2032,
+        "month": 12
+      }
+    },
+    {
+      "name": "年が数値でなければ今月を開く",
+      "given": {
+        "today": "2026-10-22",
+        "year": "foo",
+        "month": "1"
+      },
+      "then": {
+        "year": 2026,
+        "month": 10
+      }
+    },
+    {
+      "name": "期間より前の指定なら今月を開く",
+      "given": {
+        "today": "2026-10-22",
+        "year": "2021",
+        "month": "12"
+      },
+      "then": {
+        "year": 2026,
+        "month": 10
+      }
+    },
+    {
+      "name": "期間より後の指定なら今月を開く",
+      "given": {
+        "today": "2026-10-22",
+        "year": "999999999999999",
+        "month": "1"
+      },
+      "then": {
+        "year": 2026,
+        "month": 10
+      }
+    }
+  ]
+}

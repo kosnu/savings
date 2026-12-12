@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "kind": "summary_monthly",
+  "name": "所属する家計簿の対象月だけを合計し、支払いのない月は0円にする",
+  "given": {
+    "payments": [
+      {
+        "date": "2024-01-31",
+        "amount": 1
+      },
+      {
+        "date": "2024-02-01",
+        "amount": 2
+      },
+      {
+        "date": "2024-02-29",
+        "amount": 3
+      },
+      {
+        "date": "2024-03-01",
+        "amount": 4
+      }
+    ],
+    "otherBookPayments": [
+      {
+        "date": "2024-02-02",
+        "amount": 20
+      }
+    ]
+  },
+  "then": {
+    "totalYen": 10,
+    "otherBookTotalYen": 20,
+    "months": [
+      {
+        "month": "2024-02",
+        "amount": 5
+      },
+      {
+        "month": "2024-04",
+        "amount": 0
+      }
+    ]
+  }
+}

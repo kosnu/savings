@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "kind": "payments_mutation",
+  "examples": [
+    {
+      "name": "選択中の家計簿で指定した支払いの変更を確認できたら成功",
+      "given": {
+        "selectedBookId": 7,
+        "paymentId": 42,
+        "returnedId": 42
+      },
+      "then": {
+        "succeeded": true
+      }
+    },
+    {
+      "name": "選択中の家計簿に対象がなければ成功扱いしない",
+      "given": {
+        "selectedBookId": 7,
+        "paymentId": 1,
+        "returnedId": null
+      },
+      "then": {
+        "succeeded": false
+      }
+    },
+    {
+      "name": "指定した支払いと異なるIDが返ったら成功扱いしない",
+      "given": {
+        "selectedBookId": 7,
+        "paymentId": 1,
+        "returnedId": 2
+      },
+      "then": {
+        "succeeded": false
+      }
+    }
+  ]
+}

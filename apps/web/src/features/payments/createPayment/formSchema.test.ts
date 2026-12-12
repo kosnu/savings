@@ -1,11 +1,24 @@
 import { describe, expect, test } from "vite-plus/test"
 import z from "zod"
 
+import formExamples from "../../../../../../docs/harness/contracts/payments/form.json"
 import {
   PAYMENT_NOTE_MAX_LENGTH,
   paymentFormSchema,
   paymentFormSubmitSchema,
 } from "../paymentFormSchema"
+
+test.each(formExamples.examples)("$name", ({ given, then }) => {
+  const input = {
+    category: "",
+    date: given.date === null ? undefined : new Date(`${given.date}T00:00:00`),
+    amount: given.amount ?? undefined,
+    note: "あ".repeat(given.noteLength),
+  }
+
+  expect(paymentFormSchema.safeParse(input).success).toBe(then.validDraft)
+  expect(paymentFormSubmitSchema.safeParse(input).success).toBe(then.canSubmit)
+})
 
 describe("paymentFormSchema", () => {
   const data = {

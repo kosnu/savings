@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 
+import dateExamples from "../../../../docs/harness/contracts/common/date.json"
 import {
   formatTargetMonthKey,
   clampDateToSupportedRange,
@@ -14,14 +15,12 @@ import {
 } from "./date"
 
 describe("年月の許容範囲", () => {
-  test.each([
-    [new Date(2022, 0, 1), true],
-    [new Date(2032, 11, 31, 23, 59, 59, 999), true],
-    [new Date(2021, 11, 31), false],
-    [new Date(2033, 0, 1), false],
-    [new Date(NaN), false],
-  ])("日付 %s の許容判定は %s", (date, expected) => {
-    expect(isSupportedDate(date)).toBe(expected)
+  test.each(dateExamples.dates)("$name", ({ given, then }) => {
+    expect(isSupportedDate(new Date(given.localDateTime))).toBe(then.supported)
+  })
+
+  test("無効な日付を拒否する", () => {
+    expect(isSupportedDate(new Date(NaN))).toBe(false)
   })
 
   test.each([
@@ -45,18 +44,9 @@ describe("年月の許容範囲", () => {
     expect(() => clampDateToSupportedRange(new Date(NaN))).toThrow(RangeError)
   })
 
-  test.each([
-    [undefined, undefined, new Date(2021, 11, 31), { year: 2022, month: 1 }],
-    [undefined, undefined, new Date(2033, 0, 1), { year: 2032, month: 12 }],
-    ["2025", undefined, new Date(2033, 0, 1), { year: 2025, month: 1 }],
-    [undefined, "6", new Date(2033, 0, 1), { year: 2032, month: 12 }],
-    ["2022", "1", new Date(2026, 9, 22), { year: 2022, month: 1 }],
-    ["2032", "12", new Date(2026, 9, 22), { year: 2032, month: 12 }],
-    ["foo", "1", new Date(2026, 9, 22), { year: 2026, month: 10 }],
-    ["2021", "12", new Date(2026, 9, 22), { year: 2026, month: 10 }],
-    ["999999999999999", "1", new Date(2026, 9, 22), { year: 2026, month: 10 }],
-  ])("検索年月を同じ有限の期間へ正規化する", (year, month, now, expected) => {
-    expect(resolveTargetMonth(year, month, now)).toEqual(expected)
+  test.each(dateExamples.search)("$name", ({ given, then }) => {
+    const now = new Date(`${given.today}T00:00:00`)
+    expect(resolveTargetMonth(given.year ?? undefined, given.month ?? undefined, now)).toEqual(then)
   })
 
   test("範囲外の保存済み日付は読み取り時に書き換えない", () => {

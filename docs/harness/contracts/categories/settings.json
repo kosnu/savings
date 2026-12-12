@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "kind": "categories_settings",
+  "create": [
+    {
+      "name": "新規作成時に予算を空欄にすると予算額を設定しない",
+      "given": {
+        "categoryName": "Groceries",
+        "pin": false,
+        "budgetInput": ""
+      },
+      "then": {
+        "categoryName": "Groceries",
+        "pinned": false,
+        "budgetYen": null
+      }
+    },
+    {
+      "name": "新規作成と同時にピン留めと予算を設定できる",
+      "given": {
+        "categoryName": "Groceries",
+        "pin": true,
+        "budgetInput": "10000"
+      },
+      "then": {
+        "categoryName": "Groceries",
+        "pinned": true,
+        "budgetYen": 10000
+      }
+    },
+    {
+      "name": "新規作成時に0円を入力すると予算額を0円に設定する",
+      "given": {
+        "categoryName": "Groceries",
+        "pin": false,
+        "budgetInput": "0"
+      },
+      "then": {
+        "categoryName": "Groceries",
+        "pinned": false,
+        "budgetYen": 0
+      }
+    }
+  ],
+  "update": [
+    {
+      "name": "ピン留めのみを解除すると名前と予算を維持する",
+      "given": {
+        "category": {
+          "id": 10,
+          "name": "Food",
+          "pinned": true,
+          "budgetYen": null
+        },
+        "renameTo": null,
+        "budgetInput": null,
+        "togglePin": true
+      },
+      "then": {
+        "categoryName": "Food",
+        "pinned": false,
+        "budgetAction": "keep",
+        "budgetYen": null
+      }
+    },
+    {
+      "name": "名前変更とピン留め解除を同時に保存して予算を維持する",
+      "given": {
+        "category": {
+          "id": 10,
+          "name": "Food",
+          "pinned": true,
+          "budgetYen": null
+        },
+        "renameTo": "Groceries",
+        "budgetInput": null,
+        "togglePin": true
+      },
+      "then": {
+        "categoryName": "Groceries",
+        "pinned": false,
+        "budgetAction": "keep",
+        "budgetYen": null
+      }
+    },
+    {
+      "name": "予算未設定のカテゴリに0円の予算を設定できる",
+      "given": {
+        "category": {
+          "id": 10,
+          "name": "Food",
+          "pinned": true,
+          "budgetYen": null
+        },
+        "renameTo": null,
+        "budgetInput": "0",
+        "togglePin": false
+      },
+      "then": {
+        "categoryName": "Food",
+        "pinned": true,
+        "budgetAction": "set",
+        "budgetYen": 0
+      }
+    },
+    {
+      "name": "設定済みの予算を空欄にすると解除する",
+      "given": {
+        "category": {
+          "id": 10,
+          "name": "Food",
+          "pinned": true,
+          "budgetYen": 5000
+        },
+        "renameTo": null,
+        "budgetInput": "",
+        "togglePin": false
+      },
+      "then": {
+        "categoryName": "Food",
+        "pinned": true,
+        "budgetAction": "unset",
+        "budgetYen": null
+      }
+    }
+  ],
+  "pinLimit": [
+    {
+      "name": "3件ピン留め済みなら4件目を保存せず上限を伝える",
+      "given": {
+        "pinnedCount": 3
+      },
+      "then": {
+        "message": "You can pin up to 3 categories.",
+        "saveRequests": 0
+      }
+    }
+  ],
+  "delete": [
+    {
+      "name": "削除に成功すると確認画面を閉じて完了を伝える",
+      "given": {
+        "deletionFailed": false
+      },
+      "then": {
+        "dialogOpen": false,
+        "message": "Category deleted successfully."
+      }
+    },
+    {
+      "name": "削除に失敗すると確認画面を残して失敗を伝える",
+      "given": {
+        "deletionFailed": true
+      },
+      "then": {
+        "dialogOpen": true,
+        "message": "Failed to delete category."
+      }
+    }
+  ]
+}

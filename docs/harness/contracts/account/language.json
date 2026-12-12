@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "kind": "account_language",
+  "examples": [
+    {
+      "name": "ブラウザが英語でも保存済みの日本語を優先する",
+      "given": {
+        "saved": "ja",
+        "languages": ["en-US"]
+      },
+      "then": {
+        "language": "ja"
+      }
+    },
+    {
+      "name": "ブラウザが日本語でも保存済みの英語を優先する",
+      "given": {
+        "saved": "en",
+        "languages": ["ja-JP"]
+      },
+      "then": {
+        "language": "en"
+      }
+    },
+    {
+      "name": "未設定で日本語が第一希望なら日本語で起動する",
+      "given": {
+        "saved": null,
+        "languages": ["ja-JP", "en-US"]
+      },
+      "then": {
+        "language": "ja"
+      }
+    },
+    {
+      "name": "未設定で英国英語が第一希望なら英語で起動する",
+      "given": {
+        "saved": null,
+        "languages": ["en-GB", "ja-JP"]
+      },
+      "then": {
+        "language": "en"
+      }
+    },
+    {
+      "name": "未対応言語の次に日本語があれば日本語を選ぶ",
+      "given": {
+        "saved": null,
+        "languages": ["fr-FR", "ja-JP", "en-US"]
+      },
+      "then": {
+        "language": "ja"
+      }
+    },
+    {
+      "name": "未対応言語の次に英語があれば英語を選ぶ",
+      "given": {
+        "saved": null,
+        "languages": ["fr-FR", "en-US", "ja-JP"]
+      },
+      "then": {
+        "language": "en"
+      }
+    },
+    {
+      "name": "言語タグの大文字小文字が異なっても日本語を選ぶ",
+      "given": {
+        "saved": null,
+        "languages": ["JA-jp"]
+      },
+      "then": {
+        "language": "ja"
+      }
+    },
+    {
+      "name": "優先言語がすべて未対応なら日本語を使う",
+      "given": {
+        "saved": null,
+        "languages": ["fr-FR"]
+      },
+      "then": {
+        "language": "ja"
+      }
+    },
+    {
+      "name": "保存値が無効ならブラウザの英語を使う",
+      "given": {
+        "saved": "invalid",
+        "languages": ["en-US"]
+      },
+      "then": {
+        "language": "en"
+      }
+    },
+    {
+      "name": "保存値が空ならブラウザの日本語を使う",
+      "given": {
+        "saved": "",
+        "languages": ["ja-JP"]
+      },
+      "then": {
+        "language": "ja"
+      }
+    }
+  ]
+}

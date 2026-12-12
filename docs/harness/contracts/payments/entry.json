@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "kind": "payments_entry",
+  "examples": [
+    {
+      "name": "カテゴリとメモを付けて選択中の家計簿に支払いを登録する",
+      "given": {
+        "selectedBookId": 1,
+        "date": "2025-06-01",
+        "category": "10",
+        "note": "lunch",
+        "amountYen": 1000
+      },
+      "then": {
+        "bookId": 1,
+        "date": "2025-06-01",
+        "categoryId": 10,
+        "note": "lunch",
+        "amountYen": 1000
+      }
+    },
+    {
+      "name": "メモもカテゴリもない0円の支払いを選択中の家計簿に登録できる",
+      "given": {
+        "selectedBookId": 7,
+        "date": "2026-01-01",
+        "category": "",
+        "note": "",
+        "amountYen": 0
+      },
+      "then": {
+        "bookId": 7,
+        "date": "2026-01-01",
+        "categoryId": null,
+        "note": null,
+        "amountYen": 0
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router"
 import { describe, expect, test, vi } from "vite-plus/test"
 
+import privacy from "../../../../../../docs/harness/contracts/account/privacy.json"
 import type { SupabaseSessionState } from "../../../providers/supabase/SupabaseSessionProvider"
 import { mockSession } from "../../../test/data/supabaseSession"
 import { render, screen } from "../../../test/test-utils"
@@ -29,27 +30,18 @@ const authenticated = {
 } as const
 
 describe("プライバシーポリシーの公開ルート", () => {
-  test.each([unauthenticated, authenticated])("$statusでもURLを直接開ける", async (state) => {
-    const { router } = renderApp("/privacy", state)
+  test.each(privacy.examples)("$name", async ({ given, then }) => {
+    const { router, user } = renderApp(
+      given.entry,
+      given.authenticated ? authenticated : unauthenticated,
+    )
+    if (given.followLink) {
+      await user.click(await screen.findByRole("link", { name: "Privacy policy" }))
+    }
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "Privacy policy" }),
     ).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe("/privacy")
-  })
-
-  test.each([
-    { entry: "/", state: unauthenticated },
-    { entry: "/auth", state: unauthenticated },
-    { entry: "/settings", state: authenticated },
-  ])("$entry からポリシーを開ける", async ({ entry, state }) => {
-    const { router, user } = renderApp(entry, state)
-
-    await user.click(await screen.findByRole("link", { name: "Privacy policy" }))
-
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Privacy policy" }),
-    ).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe("/privacy")
+    expect(router.state.location.pathname).toBe(then.path)
   })
 })

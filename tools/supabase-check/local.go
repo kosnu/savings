@@ -18,6 +18,8 @@ import (
 )
 
 const localProject = "savings-security-ci"
+const budgetContract = "docs/harness/contracts/monthly-budget/changes.json"
+const totalsContract = "docs/harness/contracts/summary/monthly.json"
 const localConfig = `project_id = "savings-security-ci"
 [api]
 port = 56321
@@ -183,7 +185,22 @@ func localRun(ctx context.Context, root string, extra func(context.Context) erro
 		if e != nil {
 			return e
 		}
-		result, e := sql(ctx, string(query))
+		var args []string
+		var specPath, variable string
+		switch filepath.Base(path) {
+		case "monthly_budget_write_boundary.test.sql":
+			specPath, variable = budgetContract, "monthly_budget_changes"
+		case "publication_boundaries.test.sql":
+			specPath, variable = totalsContract, "monthly_totals"
+		}
+		if specPath != "" {
+			contract, err := os.ReadFile(filepath.Join(root, specPath))
+			if err != nil {
+				return err
+			}
+			args = []string{"-v", variable + "=" + string(contract)}
+		}
+		result, e := sql(ctx, string(query), args...)
 		if e != nil {
 			return fmt.Errorf("%s: %w", filepath.Base(path), e)
 		}
@@ -232,6 +249,7 @@ func localRun(ctx context.Context, root string, extra func(context.Context) erro
 	return nil
 }
 
-func sql(ctx context.Context, query string) ([]byte, error) {
-	return command(ctx, "", query, "docker", "exec", "-i", "supabase_db_"+localProject, "psql", "-XAt", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1")
+func sql(ctx context.Context, query string, options ...string) ([]byte, error) {
+	args := []string{"exec", "-i", "supabase_db_" + localProject, "psql", "-XAt", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1"}
+	return command(ctx, "", query, "docker", append(args, options...)...)
 }

@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "kind": "common_amount",
+  "examples": [
+    {
+      "name": "必須金額は半角数字の前後の空白を除き円単位で受け付ける",
+      "given": {
+        "required": true,
+        "inputs": ["1234", 1234, " 1234 "]
+      },
+      "then": {
+        "amountYen": 1234
+      }
+    },
+    {
+      "name": "0円も入力済みとして扱う",
+      "given": {
+        "required": true,
+        "inputs": ["0", 0]
+      },
+      "then": {
+        "amountYen": 0
+      }
+    },
+    {
+      "name": "必須金額は空欄にできない",
+      "given": {
+        "required": true,
+        "inputs": ["", " ", null]
+      },
+      "then": {
+        "error": "empty"
+      }
+    },
+    {
+      "name": "任意金額の空欄は未設定のままにする",
+      "given": {
+        "required": false,
+        "inputs": ["", " ", null]
+      },
+      "then": {
+        "amountYen": null
+      }
+    },
+    {
+      "name": "任意金額も円単位で受け付ける",
+      "given": {
+        "required": false,
+        "inputs": ["1234", 1234]
+      },
+      "then": {
+        "amountYen": 1234
+      }
+    },
+    {
+      "name": "指数・十六進法・数値以外の表記を拒否する",
+      "given": {
+        "required": true,
+        "inputs": ["invalid", "1e3", "0x10", "Infinity"]
+      },
+      "then": {
+        "error": "notNumeric"
+      }
+    },
+    {
+      "name": "1円未満の端数を拒否する",
+      "given": {
+        "required": true,
+        "inputs": ["10.5"]
+      },
+      "then": {
+        "error": "fraction"
+      }
+    },
+    {
+      "name": "負の金額を拒否する",
+      "given": {
+        "required": true,
+        "inputs": ["-1"]
+      },
+      "then": {
+        "error": "negative"
+      }
+    }
+  ]
+}

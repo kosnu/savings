@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "kind": "export_period",
+  "examples": [
+    {
+      "name": "閏日の1日だけを指定できる",
+      "given": {
+        "startDate": "2024-02-29",
+        "endDate": "2024-02-29"
+      },
+      "then": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "対象期間の初日を含む",
+      "given": {
+        "startDate": "2022-01-01",
+        "endDate": "2022-01-01"
+      },
+      "then": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "対象期間の最終日を含む",
+      "given": {
+        "startDate": "2032-12-31",
+        "endDate": "2032-12-31"
+      },
+      "then": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "初日より前に開始できない",
+      "given": {
+        "startDate": "2021-12-31",
+        "endDate": "2022-01-01"
+      },
+      "then": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "最終日より後に終了できない",
+      "given": {
+        "startDate": "2032-12-31",
+        "endDate": "2033-01-01"
+      },
+      "then": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "対象期間より後の日付は使えない",
+      "given": {
+        "startDate": "9999-01-01",
+        "endDate": "9999-12-31"
+      },
+      "then": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "対象期間より前からの長期出力を拒否する",
+      "given": {
+        "startDate": "2020-01-01",
+        "endDate": "2026-12-31"
+      },
+      "then": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "1月から12月まで出力できる",
+      "given": {
+        "startDate": "2026-01-01",
+        "endDate": "2026-12-31"
+      },
+      "then": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "翌年の同日は含めない",
+      "given": {
+        "startDate": "2026-01-01",
+        "endDate": "2027-01-01"
+      },
+      "then": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "閏日から翌年2月末まで出力できる",
+      "given": {
+        "startDate": "2024-02-29",
+        "endDate": "2025-02-28"
+      },
+      "then": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "閏日から翌年3月までは出力できない",
+      "given": {
+        "startDate": "2024-02-29",
+        "endDate": "2025-03-01"
+      },
+      "then": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "3月から翌年の閏日まで出力できる",
+      "given": {
+        "startDate": "2023-03-01",
+        "endDate": "2024-02-29"
+      },
+      "then": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "閏日を含んでも翌年の同日は含めない",
+      "given": {
+        "startDate": "2023-03-01",
+        "endDate": "2024-03-01"
+      },
+      "then": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "終了日は開始日より前にできない",
+      "given": {
+        "startDate": "2026-10-31",
+        "endDate": "2026-10-01"
+      },
+      "then": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "存在しない日を拒否する",
+      "given": {
+        "startDate": "2026-02-29",
+        "endDate": "2026-03-01"
+      },
+      "then": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "開始日は必須",
+      "given": {
+        "startDate": "",
+        "endDate": "2026-10-01"
+      },
+      "then": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "終了日は必須",
+      "given": {
+        "startDate": "2026-10-01",
+        "endDate": ""
+      },
+      "then": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "月と日は2桁で指定する",
+      "given": {
+        "startDate": "2026-1-1",
+        "endDate": "2026-10-01"
+      },
+      "then": {
+        "accepted": false
+      }
+    }
+  ]
+}

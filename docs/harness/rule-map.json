@@ -677,6 +677,7 @@
           "apps/web/src/domain/amount*.ts",
           "apps/web/src/utils/toCurrency*.ts",
           "apps/api/supabase/**/*amount*.sql",
+          "docs/harness/contracts/common/amount.json",
           "docs/harness/domain/amount.md"
         ],
         "domains": ["domain", "amount"],
@@ -696,6 +697,8 @@
           "apps/web/src/utils/useDateRange*.ts*",
           "apps/api/supabase/**/*_date*.sql",
           "apps/api/supabase/**/*timezone*.sql",
+          "docs/harness/contracts/common/date.json",
+          "docs/harness/contracts/export/period.json",
           "docs/harness/domain/date.md"
         ],
         "domains": ["domain", "date"],
@@ -722,6 +725,9 @@
           "apps/web/src/app/routes/PaymentsPage/**/*.tsx",
           "apps/web/src/test/msw/handlers/payment*.ts",
           "apps/api/supabase/**/*payment*.sql",
+          "docs/harness/contracts/payments/*.json",
+          "docs/harness/contracts/summary/*.json",
+          "docs/harness/contracts/export/*.json",
           "docs/harness/domain/payment.md"
         ],
         "domains": ["domain", "payment"],
@@ -741,6 +747,8 @@
           "apps/web/src/types/category.ts",
           "apps/web/src/test/msw/handlers/categor*.ts",
           "apps/api/supabase/**/*categor*.sql",
+          "docs/harness/contracts/categories/*.json",
+          "docs/harness/contracts/summary/categories.json",
           "docs/harness/domain/category.md"
         ],
         "domains": ["domain", "category"],
@@ -760,6 +768,7 @@
           "apps/web/src/domain/categoryBudget.ts",
           "apps/web/src/test/msw/handlers/monthlyBudgets.ts",
           "apps/api/supabase/**/*budget*.sql",
+          "docs/harness/contracts/monthly-budget/*.json",
           "docs/harness/domain/monthly-budget.md"
         ],
         "domains": ["domain", "budget"],
@@ -778,6 +787,10 @@
           "apps/web/src/features/books/**/*.ts*",
           "apps/web/src/test/msw/handlers/books.ts",
           "apps/api/supabase/**/*book*.sql",
+          "docs/harness/contracts/books/*.json",
+          "docs/harness/contracts/payments/read.json",
+          "docs/harness/contracts/payments/mutation.json",
+          "docs/harness/contracts/summary/monthly.json",
           "docs/harness/domain/book.md"
         ],
         "domains": ["domain", "book"],
@@ -806,6 +819,8 @@
           "apps/api/supabase/**/*rls*.sql",
           "apps/api/supabase/**/*ownership*.sql",
           "apps/api/supabase/**/*account_deletion*.sql",
+          "docs/harness/contracts/account/*.json",
+          "docs/harness/contracts/user-account-attributes.json",
           "docs/harness/domain/user.md"
         ],
         "domains": ["domain", "user", "auth"],

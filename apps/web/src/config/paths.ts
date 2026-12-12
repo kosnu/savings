@@ -14,7 +14,4 @@ export const paths = {
       return `/payments${params.toString() ? `?${params.toString()}` : ""}`
     },
   },
-  aggregates: {
-    getHref: () => "/aggregates",
-  },
 } as const

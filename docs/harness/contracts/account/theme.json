@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "kind": "account_theme",
+  "examples": [
+    {
+      "name": "端末がライトでライトを指定ならライトで起動する",
+      "given": {
+        "preference": "light",
+        "systemDark": false
+      },
+      "then": {
+        "dark": false
+      }
+    },
+    {
+      "name": "端末がダークでライトを指定ならライトで起動する",
+      "given": {
+        "preference": "light",
+        "systemDark": true
+      },
+      "then": {
+        "dark": false
+      }
+    },
+    {
+      "name": "端末がライトでダークを指定ならダークで起動する",
+      "given": {
+        "preference": "dark",
+        "systemDark": false
+      },
+      "then": {
+        "dark": true
+      }
+    },
+    {
+      "name": "端末がダークでダークを指定ならダークで起動する",
+      "given": {
+        "preference": "dark",
+        "systemDark": true
+      },
+      "then": {
+        "dark": true
+      }
+    },
+    {
+      "name": "端末がライトで端末に合わせる設定ならライトで起動する",
+      "given": {
+        "preference": "system",
+        "systemDark": false
+      },
+      "then": {
+        "dark": false
+      }
+    },
+    {
+      "name": "端末がダークで端末に合わせる設定ならダークで起動する",
+      "given": {
+        "preference": "system",
+        "systemDark": true
+      },
+      "then": {
+        "dark": true
+      }
+    },
+    {
+      "name": "端末がライトで未設定ならライトで起動する",
+      "given": {
+        "preference": null,
+        "systemDark": false
+      },
+      "then": {
+        "dark": false
+      }
+    },
+    {
+      "name": "端末がダークで未設定ならダークで起動する",
+      "given": {
+        "preference": null,
+        "systemDark": true
+      },
+      "then": {
+        "dark": true
+      }
+    },
+    {
+      "name": "端末がライトで保存値が無効ならライトで起動する",
+      "given": {
+        "preference": "invalid",
+        "systemDark": false
+      },
+      "then": {
+        "dark": false
+      }
+    },
+    {
+      "name": "端末がダークで保存値が無効ならダークで起動する",
+      "given": {
+        "preference": "invalid",
+        "systemDark": true
+      },
+      "then": {
+        "dark": true
+      }
+    }
+  ]
+}

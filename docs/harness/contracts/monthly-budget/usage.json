@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "kind": "monthly_budget_usage",
+  "examples": [
+    {
+      "name": "未設定の月は差額を表示しない",
+      "given": {
+        "budget": "unset",
+        "spentYen": 10000
+      },
+      "then": {
+        "label": "unset",
+        "differenceYen": null
+      }
+    },
+    {
+      "name": "予算を解除した月は予算なしと表示する",
+      "given": {
+        "budget": "none",
+        "spentYen": 10000
+      },
+      "then": {
+        "label": "none",
+        "differenceYen": null
+      }
+    },
+    {
+      "name": "0円予算でも支出の全額を超過として表示する",
+      "given": {
+        "budget": 0,
+        "spentYen": 10000
+      },
+      "then": {
+        "label": "over",
+        "differenceYen": 10000
+      }
+    },
+    {
+      "name": "予算内なら残額を表示する",
+      "given": {
+        "budget": 30000,
+        "spentYen": 10000
+      },
+      "then": {
+        "label": "remaining",
+        "differenceYen": 20000
+      }
+    },
+    {
+      "name": "使い切ったときは残額0円と表示する",
+      "given": {
+        "budget": 30000,
+        "spentYen": 30000
+      },
+      "then": {
+        "label": "remaining",
+        "differenceYen": 0
+      }
+    },
+    {
+      "name": "予算を1円超えたら超過1円と表示する",
+      "given": {
+        "budget": 30000,
+        "spentYen": 30001
+      },
+      "then": {
+        "label": "over",
+        "differenceYen": 1
+      }
+    },
+    {
+      "name": "支出が予算を超えたら超過額を表示する",
+      "given": {
+        "budget": 30000,
+        "spentYen": 45000
+      },
+      "then": {
+        "label": "over",
+        "differenceYen": 15000
+      }
+    }
+  ]
+}

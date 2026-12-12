@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "kind": "export_limit",
+  "examples": [
+    {
+      "name": "0件をすべて取得できる",
+      "given": {
+        "count": 0
+      },
+      "then": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "1件をすべて取得できる",
+      "given": {
+        "count": 1
+      },
+      "then": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "1,000件をすべて取得できる",
+      "given": {
+        "count": 1000
+      },
+      "then": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "1,001件をすべて取得できる",
+      "given": {
+        "count": 1001
+      },
+      "then": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "10,000件をすべて取得できる",
+      "given": {
+        "count": 10000
+      },
+      "then": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "10,001件は分割や切り捨てをせず拒否する",
+      "given": {
+        "count": 10001
+      },
+      "then": {
+        "accepted": false
+      }
+    }
+  ]
+}
