@@ -1,0 +1,24 @@
+{
+  "given": {
+    "previousMonthBudgetYen": 30000,
+    "hasBudgetStartingThisMonth": false
+  },
+  "createFuture": {
+    "when": { "createInTwoMonthsYen": 60000 },
+    "then": { "inTwoMonthsYen": 60000 }
+  },
+  "updateCarried": {
+    "when": { "updateCurrentBudgetToYen": 40000 },
+    "then": { "previousMonth": 30000, "currentMonth": 40000 }
+  },
+  "updateAgain": {
+    "when": { "updateCurrentBudgetToYen": 35000 },
+    "then": { "previousMonth": 30000, "currentMonth": 35000 }
+  },
+  "removeCurrent": {
+    "then": { "previousMonth": 30000, "currentMonth": "none" }
+  },
+  "removeCarried": {
+    "then": { "previousMonth": 30000, "currentMonth": "none" }
+  }
+}

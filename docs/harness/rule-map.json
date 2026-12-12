@@ -760,6 +760,7 @@
           "apps/web/src/domain/categoryBudget.ts",
           "apps/web/src/test/msw/handlers/monthlyBudgets.ts",
           "apps/api/supabase/**/*budget*.sql",
+          "docs/harness/contracts/monthly-budget/*.json",
           "docs/harness/domain/monthly-budget.md"
         ],
         "domains": ["domain", "budget"],

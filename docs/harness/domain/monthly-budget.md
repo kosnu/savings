@@ -6,6 +6,7 @@ area: repository
 applies_to:
   - apps/api/supabase/migrations
   - apps/web/src/features/budgets
+  - docs/harness/contracts/monthly-budget
 topics:
   - domain
   - monthly-budget
@@ -41,3 +42,23 @@ when_to_read:
 - 予算使用状況は金額あり予算が有効な場合だけ、月次予算額から月次支出合計を差し引いて計算する。
 - 予算なし状態または未設定状態では、予算使用状況の差分は表示しない。
 - 差分が0以上なら残額、負なら超過額として扱う。
+
+## 操作と期待結果
+
+| 利用者の操作                           | 実行可能な仕様例                                                 | 確認する結果                                                                                                                                                                    |
+| -------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 家計簿設定で予算を作成・変更・解除する | [予算の変更と履歴](../contracts/monthly-budget/changes.json)     | [DBテスト](../../../apps/api/supabase/tests/monthly_budget_write_boundary.test.sql)が実際の更新処理を呼び、対象月の有効予算を再取得する。今月の変更後には先月も読み返す。       |
+| ホームで対象月の集計を見る             | [予算と支出の組み合わせ](../contracts/monthly-budget/usage.json) | [月次集計テスト](../../../apps/web/src/features/summaryByMonth/MonthlyTotals/MonthlyTotals.test.tsx)が指定の予算と支出をAPI応答として与え、表示と進捗バーの読み上げを確認する。 |
+
+金額の単位は円。数字の `0` は金額あり、`unset` は未設定、`none` は明示的な予算なしを表す。
+変更例ではDBが日本時間で判定する今月を基準にする。`given` の状態から再来月の予算を作成し、
+引き継いだ予算の変更、再変更、解除を順に確認する。`removeCarried` は今月開始の行を取り除き、
+先月の予算を引き継いだ状態から直接解除する。`then` は各操作後に期待する値を示す。
+
+DBの検証は[隔離環境の実行手順](../../../tools/supabase-check/README.md#実行)の `local` を使う。
+検証ツールが `changes.json` をpsql変数 `monthly_budget_changes` に渡す。
+表示例は `pnpm run web:test:unit-integration` で検証する。
+
+仕様を変更するときは、変わる月と保つべき月を上の規則と具体例で照合する。
+操作方法だけが変わった場合はテストの操作箇所を更新する。期待結果と実測が異なるときは、
+変更の意図と照合し、過去の予算を上書きするなどの不具合を期待値の変更で見逃さないようにする。
