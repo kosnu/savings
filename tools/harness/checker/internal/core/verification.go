@@ -18,6 +18,30 @@ func (s *Checker) mandatoryCommands(paths []string) [][]string {
 			out = append(out, []string{"go", "-C", module, "test", "./..."}, []string{"go", "-C", module, "vet", "./..."})
 		}
 	}
+	verifierTests, isolatedDB := false, false
+	for _, p := range paths {
+		if strings.HasPrefix(p, "tools/supabase-check/") &&
+			(strings.HasSuffix(p, ".go") || p == "tools/supabase-check/go.mod" || p == "tools/supabase-check/go.sum") {
+			verifierTests = true
+			isolatedDB = isolatedDB || !strings.HasSuffix(p, "_test.go")
+		}
+		switch p {
+		case "apps/api/supabase/config.toml", "apps/api/supabase/operations/account_deletion_jobs.sql",
+			"docs/harness/contracts/monthly-budget/changes.json", "docs/harness/contracts/summary/monthly.json":
+			isolatedDB = true
+		}
+		if strings.HasSuffix(p, ".sql") && (strings.HasPrefix(p, "apps/api/supabase/migrations/") ||
+			strings.HasPrefix(p, "apps/api/supabase/tests/")) {
+			isolatedDB = true
+		}
+	}
+	if verifierTests {
+		out = append(out, []string{"go", "-C", "tools/supabase-check", "test", "./..."}, []string{"go", "-C", "tools/supabase-check", "vet", "./..."})
+	}
+	if isolatedDB {
+		// pnpmのPATHでrepo指定のSupabase CLIを使い、HostedではなくCIと同じ隔離検証を実行する。
+		out = append(out, []string{"pnpm", "exec", "go", "-C", "tools/supabase-check", "run", ".", "local", "--root", "../.."})
+	}
 	web, story := false, false
 	for _, p := range paths {
 		appRuntime := strings.HasPrefix(p, "apps/web/") && !strings.HasPrefix(p, "apps/web/docs/") && !strings.HasSuffix(p, ".md")
