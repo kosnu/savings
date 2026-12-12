@@ -6,6 +6,7 @@ import { createQueryClient } from "../../../../lib/queryClient"
 import { SnackbarProvider } from "../../../../providers/snackbar/SnackbarProvider"
 import { ThemeProvider } from "../../../../providers/theme/ThemeProvider"
 import { payments } from "../../../../test/data/payments"
+import { storyViewport } from "../../../../test/helpers/storyViewport"
 import { categoryHandlers } from "../../../../test/msw/handlers/categories"
 import { createPaymentHandlers } from "../../../../test/msw/handlers/payments"
 import { mapPaymentToRow } from "../../../../test/utils/mapPaymentToRow"
@@ -79,6 +80,41 @@ export const Loading: Story = {
       ],
     },
   },
+}
+
+function loadingLayout(width: number, height: number): Story {
+  const viewport = storyViewport(width, height)
+  return {
+    ...viewport,
+    parameters: {
+      ...viewport.parameters,
+      msw: {
+        handlers: [...createPaymentHandlers({ get: { durationOrMode: 800 } }), ...categoryHandlers],
+      },
+    },
+    play: async ({ canvasElement }) => {
+      const body = within(canvasElement.ownerDocument.body)
+      const dialog = await body.findByRole("dialog", { name: /payment details/i })
+      const details = within(dialog)
+      await details.findByLabelText("loading payment details")
+      const noteTop = () =>
+        details.getByText("Note").getBoundingClientRect().top - dialog.getBoundingClientRect().top
+      const before = noteTop()
+      const heightBefore = dialog.getBoundingClientRect().height
+      await details.findByRole("button", { name: /edit note/i }, { timeout: 5000 })
+      expect(Math.abs(noteTop() - before)).toBeLessThanOrEqual(8)
+      expect(Math.abs(dialog.getBoundingClientRect().height - heightBefore)).toBeLessThanOrEqual(8)
+    },
+  }
+}
+
+export const MobileLoadingLayout: Story = {
+  ...loadingLayout(320, 568),
+  tags: ["browser-test", "dimension-test"],
+}
+export const DesktopLoadingLayout: Story = {
+  ...loadingLayout(1280, 900),
+  tags: ["browser-test", "dimension-test"],
 }
 
 export const MissingPayment: Story = {

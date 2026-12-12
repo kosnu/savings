@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next"
 
 import { Box, Flex } from "../../../components/layout/Layout"
 import { Card, Skeleton } from "../../../components/misc/Surface"
-import { Text } from "../../../components/misc/Typography"
 import { CategoryTotals } from "../CategoryTotals"
 import { MonthlyTotals } from "../MonthlyTotals"
 import { MonthSelector } from "../MonthSelector"
@@ -43,31 +42,13 @@ export function Summary({
             width="100%"
             className={reserveSpace ? styles.monthly : undefined}
           >
-            {loading ? <Skeleton height="var(--line-height-6)" width="100%" /> : <MonthlyTotals />}
+            <MonthlyTotals loading={loading} />
           </Flex>
         </Card>
         {chart}
         <Card size="2">
           <Box>
-            {loading ? (
-              <Flex direction="column" gap="2" aria-hidden>
-                {[0, 1, 2].map((row) => (
-                  <Flex key={row} direction="column" gap="1">
-                    <Skeleton>
-                      <Text>Category</Text>
-                    </Skeleton>
-                    <Skeleton height="var(--space-2)" />
-                    <Flex justify="end">
-                      <Skeleton>
-                        <Text size="1">¥0,000</Text>
-                      </Skeleton>
-                    </Flex>
-                  </Flex>
-                ))}
-              </Flex>
-            ) : (
-              <CategoryTotals cacheScope={cacheScope} />
-            )}
+            <CategoryTotals loading={loading} cacheScope={cacheScope} />
           </Box>
         </Card>
       </section>

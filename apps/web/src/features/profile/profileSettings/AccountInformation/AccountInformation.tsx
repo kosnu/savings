@@ -3,6 +3,8 @@ import { Suspense, useEffect, useRef, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../../components/buttons/ActionButton"
+import { BaseField } from "../../../../components/inputs/BaseField"
 import { Flex } from "../../../../components/layout/Layout"
 import { Skeleton } from "../../../../components/misc/Surface"
 import { Heading, Text } from "../../../../components/misc/Typography"
@@ -99,16 +101,31 @@ function ProfileLoading() {
   const { t } = useTranslation()
 
   return (
-    <Flex aria-label={t("common.loading")} direction="column" gap="3">
-      <Skeleton loading>
-        <Text>{t("profile.displayName")}</Text>
-      </Skeleton>
-      <Skeleton loading>
-        <Text>{t("common.save")}</Text>
-      </Skeleton>
-      <Skeleton loading>
-        <Text>{t("profile.email")}</Text>
-      </Skeleton>
+    <Flex aria-label={t("common.loading")} direction="column" gap="4">
+      <BaseField pb="1">
+        <Skeleton width="fit-content">
+          <Text size="2" weight="bold">
+            {t("profile.displayName")}
+          </Text>
+        </Skeleton>
+        <Skeleton height="var(--control-2)" />
+      </BaseField>
+      <Flex justify="start">
+        <Skeleton>
+          <Button disabled>{t("common.save")}</Button>
+        </Skeleton>
+      </Flex>
+      <Flex direction="column" gap="1" align="start">
+        <Skeleton>
+          <Text size="2" weight="bold">
+            {t("profile.email")}
+          </Text>
+        </Skeleton>
+        <Skeleton height="var(--line-height-3)" width="60%" />
+        <Skeleton>
+          <Text size="1">{t("profile.readOnly")}</Text>
+        </Skeleton>
+      </Flex>
     </Flex>
   )
 }

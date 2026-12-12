@@ -89,6 +89,18 @@ function LatestMonthlyBudgetLoading() {
       <Skeleton loading>
         <Text>¥000,000</Text>
       </Skeleton>
+      <Flex gap="2">
+        <Skeleton>
+          <Button variant="soft" disabled>
+            <Pencil1Icon /> {t("budgets.edit")}
+          </Button>
+        </Skeleton>
+        <Skeleton>
+          <Button variant="soft" disabled>
+            <TrashIcon /> {t("budgets.remove")}
+          </Button>
+        </Skeleton>
+      </Flex>
     </Flex>
   )
 }

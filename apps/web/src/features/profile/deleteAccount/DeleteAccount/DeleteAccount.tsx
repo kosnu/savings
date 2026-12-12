@@ -10,6 +10,13 @@ import { Dialog } from "../../../../components/overlay/Dialog"
 import { deletionTime } from "../deletionTime"
 import { useDeleteAccount } from "../useDeleteAccount"
 
+const explanationKeys = [
+  "deletion.scope",
+  "deletion.shared",
+  "deletion.restore",
+  "deletion.estimate",
+] as const
+
 export function DeleteAccount({ headingLevel = "h2" }: { headingLevel?: "h2" | "h3" }) {
   const { t, i18n } = useTranslation()
   const { preview, error, isPreparing, isSubmitting, prepare, cancelPreparation, confirm } =
@@ -17,6 +24,8 @@ export function DeleteAccount({ headingLevel = "h2" }: { headingLevel?: "h2" | "
   const [open, setOpen] = useState(false)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const requestsPaused = preview?.accepting_requests === false
+  // 実際の日時と同じ言語で折り返し分の高さを確保する。
+  const timePlaceholder = isPreparing ? deletionTime("2000-01-01T00:00:00Z", i18n.language) : null
 
   return (
     <Flex direction="column" gap="3">
@@ -50,15 +59,6 @@ export function DeleteAccount({ headingLevel = "h2" }: { headingLevel?: "h2" | "
             {t(requestsPaused ? "deletion.requestsPaused" : "deletion.introduction")}
           </Dialog.Description>
           <Flex direction="column" gap="3">
-            {isPreparing && (
-              <output aria-label={t("common.loading")}>
-                <Flex direction="column" gap="3">
-                  <Skeleton height="24px" width="60%" />
-                  <Skeleton height="80px" />
-                  <Skeleton height="24px" width="80%" />
-                </Flex>
-              </output>
-            )}
             {error && (
               <Callout.Root color="red" variant="surface" size="1" role="alert">
                 <Callout.Icon>
@@ -72,30 +72,38 @@ export function DeleteAccount({ headingLevel = "h2" }: { headingLevel?: "h2" | "
                 {t("privacy.contact.title")}
               </Link>
             )}
-            {preview?.accepting_requests && (
-              <>
-                <Text as="p" weight="bold">
-                  {preview.email}
-                </Text>
-                <Text as="p" size="2">
-                  {t("deletion.scope")}
-                </Text>
-                <Text as="p" size="2">
-                  {t("deletion.shared")}
-                </Text>
-                <Text as="p" size="2">
-                  {t("deletion.restore")}
-                </Text>
-                <Text as="p" size="2">
-                  {t("deletion.estimate")}
-                </Text>
-                <Text as="p" size="2">
-                  {t("deletion.deadline")}: {deletionTime(preview.delete_after, i18n.language)}
-                </Text>
-                <Text as="p" size="2">
-                  {t("deletion.purgeAfter")}: {deletionTime(preview.purge_after, i18n.language)}
-                </Text>
-              </>
+            {(isPreparing || preview?.accepting_requests) && (
+              <Flex
+                direction="column"
+                gap="3"
+                role={isPreparing ? "status" : undefined}
+                aria-label={isPreparing ? t("common.loading") : undefined}
+              >
+                <Skeleton loading={isPreparing} width="60%">
+                  <Text as="p" weight="bold">
+                    {preview?.email ?? "\u00A0"}
+                  </Text>
+                </Skeleton>
+                {explanationKeys.map((key) => (
+                  <Skeleton key={key} loading={isPreparing}>
+                    <Text as="p" size="2">
+                      {t(key)}
+                    </Text>
+                  </Skeleton>
+                ))}
+                <Skeleton loading={isPreparing}>
+                  <Text as="p" size="2">
+                    {t("deletion.deadline")}:{" "}
+                    {preview ? deletionTime(preview.delete_after, i18n.language) : timePlaceholder}
+                  </Text>
+                </Skeleton>
+                <Skeleton loading={isPreparing}>
+                  <Text as="p" size="2">
+                    {t("deletion.purgeAfter")}:{" "}
+                    {preview ? deletionTime(preview.purge_after, i18n.language) : timePlaceholder}
+                  </Text>
+                </Skeleton>
+              </Flex>
             )}
             <Flex justify="end" gap="3" wrap="wrap" mt="3">
               <Dialog.Close
@@ -121,6 +129,13 @@ export function DeleteAccount({ headingLevel = "h2" }: { headingLevel?: "h2" | "
                 >
                   {t("common.retry")}
                 </Button>
+              )}
+              {isPreparing && (
+                <Skeleton>
+                  <Button type="button" disabled>
+                    {t("deletion.confirm")}
+                  </Button>
+                </Skeleton>
               )}
               {preview?.accepting_requests && (
                 <Button

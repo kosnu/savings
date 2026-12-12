@@ -146,6 +146,14 @@ function PaymentDetailsLoading() {
       <LoadingField label={t("amount.label")} />
       <LoadingField label={t("payments.category.label")} />
       <LoadingField label={t("payments.note.label")} />
+      <Separator size="4" decorative />
+      <Flex justify="end" pt="2">
+        <Skeleton>
+          <Button variant="soft" disabled>
+            {t("payments.details.delete")}
+          </Button>
+        </Skeleton>
+      </Flex>
     </Flex>
   )
 }
@@ -158,10 +166,10 @@ function LoadingField({ label }: { label: string }) {
       <Text as="p" size="2" weight="bold">
         {label}
       </Text>
-      <Skeleton loading>
-        <Text aria-hidden size="4">
-          {t("payments.details.loading")}
-        </Text>
+      <Skeleton>
+        <Flex minHeight={{ initial: "44px", sm: "var(--control-2)" }} py="1">
+          <Text size="4">{t("payments.details.loading")}</Text>
+        </Flex>
       </Skeleton>
     </Flex>
   )

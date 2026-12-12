@@ -13,6 +13,7 @@ const config: StorybookConfig = {
         "../src/features/payments/createPayment/FrequentPaymentSuggestions/FrequentPaymentSuggestions.stories.tsx",
         "../src/features/payments/listPayment/PaymentSearchForm/PaymentSearchForm.stories.tsx",
         "../src/features/summaryByMonth/monthlySpending/MonthlySpendingChart/MonthlySpendingChart.stories.tsx",
+        "../src/features/profile/profileSettings/AccountSettings/AccountSettings.stories.tsx",
         "../src/features/payments/paymentDetails/AmountField/AmountField.stories.tsx",
         "../src/features/payments/paymentDetails/NoteField/NoteField.stories.tsx",
         "../src/features/payments/paymentDetails/PaymentDetailsOverlay/PaymentDetailsOverlay.stories.tsx",

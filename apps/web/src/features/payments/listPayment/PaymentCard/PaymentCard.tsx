@@ -28,14 +28,14 @@ export function PaymentCard({
     <Card aria-label={loading ? "loading-payment-item" : "payment-item"} size="2">
       <Flex direction="column" gap="1">
         <Flex direction="row" justify="between" align="center" gap="2">
-          <Flex direction="row" align="center" gap="2">
-            <Skeleton loading={loading}>
+          <Skeleton loading={loading}>
+            <Flex direction="row" align="center" gap="2">
               <Text size="3" color="gray">
                 {date}
               </Text>
               <Badge size="3">{loading ? t("categories.namePlaceholder") : categoryName}</Badge>
-            </Skeleton>
-          </Flex>
+            </Flex>
+          </Skeleton>
           {interactive ? <ChevronRightIcon width="20" height="20" aria-hidden /> : null}
         </Flex>
         <Skeleton loading={loading}>

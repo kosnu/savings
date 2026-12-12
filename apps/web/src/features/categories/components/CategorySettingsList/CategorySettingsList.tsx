@@ -1,7 +1,9 @@
+import { Pencil1Icon, PlusIcon, TrashIcon } from "@radix-ui/react-icons"
 import { Fragment, Suspense } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../../../components/buttons/ActionButton"
 import { Box, Flex } from "../../../../components/layout/Layout"
 import { Badge, Separator, Skeleton } from "../../../../components/misc/Surface"
 import { Text } from "../../../../components/misc/Typography"
@@ -97,69 +99,65 @@ function CategorySettingsLoadingRows() {
           </Text>
         </Skeleton>
         <Skeleton loading>
-          <Text>{t("categories.create")}</Text>
+          <Button disabled variant="soft">
+            <PlusIcon aria-hidden />
+            {t("categories.create")}
+          </Button>
         </Skeleton>
       </Flex>
       <div className={styles.grid}>
         <CategorySettingsHeader />
-        <div className={styles.row} aria-hidden>
-          <Skeleton loading>
-            <Text>{t("categories.namePlaceholder")}</Text>
-          </Skeleton>
-          <Skeleton loading>
-            <Text>¥0</Text>
-          </Skeleton>
-          <Skeleton loading>
-            <Text>{t("common.edit")}</Text>
-          </Skeleton>
-        </div>
+        {[0, 1, 2].map((row) => (
+          <Fragment key={row}>
+            <Separator className={styles.separator} size="4" decorative />
+            <CategorySettingsRow />
+          </Fragment>
+        ))}
       </div>
     </Flex>
   )
 }
 
-function CategorySettingsRow({
-  item,
-  currentPinnedCount,
-}: {
-  item: CategorySettingsItem
-  currentPinnedCount: number
-}) {
+type CategoryRowProps =
+  | { item: CategorySettingsItem; currentPinnedCount: number }
+  | {
+      item?: undefined
+      currentPinnedCount?: undefined
+    }
+
+function CategorySettingsRow(props: CategoryRowProps) {
   const { t } = useTranslation()
+  const { item } = props
+  const budget = item ? (
+    <CategoryBudgetText item={item} />
+  ) : (
+    <Skeleton>
+      <Text>¥0,000</Text>
+    </Skeleton>
+  )
 
   return (
     <div
       className={styles.row}
-      aria-label={t("categories.rowSettings", { name: item.category.name })}
+      aria-hidden={item ? undefined : true}
+      aria-label={item ? t("categories.rowSettings", { name: item.category.name }) : undefined}
     >
-      <CategoryNameWithMobileActionCell item={item} currentPinnedCount={currentPinnedCount} />
-      <CategoryBudgetCell item={item} />
-      <CategoryActionsCell
-        item={item}
-        currentPinnedCount={currentPinnedCount}
-        placement="desktop"
-      />
-    </div>
-  )
-}
-
-function CategoryNameWithMobileActionCell({
-  item,
-  currentPinnedCount,
-}: {
-  item: CategorySettingsItem
-  currentPinnedCount: number
-}) {
-  return (
-    <Flex align="center" gap="3" justify="between">
-      <Flex direction="column" gap="1" minWidth="0">
-        <CategoryNameCell item={item} />
-        <Box display={{ initial: "block", sm: "none" }}>
-          <CategoryBudgetText item={item} />
-        </Box>
+      <Flex align="center" gap="3" justify="between">
+        <Flex direction="column" gap="1" minWidth="0">
+          {item ? (
+            <CategoryNameCell item={item} />
+          ) : (
+            <Skeleton>
+              <Text>{t("categories.namePlaceholder")}</Text>
+            </Skeleton>
+          )}
+          <Box display={{ initial: "block", sm: "none" }}>{budget}</Box>
+        </Flex>
+        <CategoryActionsCell {...props} placement="mobile" />
       </Flex>
-      <CategoryActionsCell item={item} currentPinnedCount={currentPinnedCount} placement="mobile" />
-    </Flex>
+      <Box display={{ initial: "none", sm: "block" }}>{budget}</Box>
+      <CategoryActionsCell {...props} placement="desktop" />
+    </div>
   )
 }
 
@@ -169,14 +167,6 @@ function CategoryNameCell({ item }: { item: CategorySettingsItem }) {
       <Text>{item.category.name}</Text>
       {item.pinned && <PinBadge />}
     </Flex>
-  )
-}
-
-function CategoryBudgetCell({ item }: { item: CategorySettingsItem }) {
-  return (
-    <Box display={{ initial: "none", sm: "block" }}>
-      <CategoryBudgetText item={item} />
-    </Box>
   )
 }
 
@@ -190,11 +180,8 @@ function CategoryActionsCell({
   item,
   currentPinnedCount,
   placement,
-}: {
-  item: CategorySettingsItem
-  currentPinnedCount: number
-  placement: "mobile" | "desktop"
-}) {
+}: CategoryRowProps & { placement: "mobile" | "desktop" }) {
+  const { t } = useTranslation()
   const display =
     placement === "mobile"
       ? { initial: "flex" as const, sm: "none" as const }
@@ -202,16 +189,35 @@ function CategoryActionsCell({
 
   return (
     <Flex align="center" display={display} flexShrink="0" gap="2">
-      <UpdateCategoryNameModal
-        category={{
-          ...item.category,
-          pinned: item.pinned,
-          budgetStatus: item.budgetStatus,
-          budgetAmount: item.budgetAmount,
-        }}
-        currentPinnedCount={currentPinnedCount}
-      />
-      <DeleteCategoryModal category={item.category} />
+      {item ? (
+        <>
+          <UpdateCategoryNameModal
+            category={{
+              ...item.category,
+              pinned: item.pinned,
+              budgetStatus: item.budgetStatus,
+              budgetAmount: item.budgetAmount,
+            }}
+            currentPinnedCount={currentPinnedCount}
+          />
+          <DeleteCategoryModal category={item.category} />
+        </>
+      ) : (
+        <>
+          <Skeleton>
+            <Button disabled size="1" variant="ghost">
+              <Pencil1Icon />
+              {t("categories.edit")}
+            </Button>
+          </Skeleton>
+          <Skeleton>
+            <Button disabled size="1" variant="ghost">
+              <TrashIcon />
+              {t("categories.delete")}
+            </Button>
+          </Skeleton>
+        </>
+      )}
     </Flex>
   )
 }

@@ -29,7 +29,7 @@ export function MonthlyBudgetUsage({
   totalExpendituresLoading,
 }: MonthlyBudgetUsageProps) {
   if (totalExpendituresLoading) {
-    return <MonthlyBudgetUsageText loading />
+    return <MonthlyBudgetUsageLoading />
   }
 
   if (totalExpendituresError || targetDate === null) {
@@ -52,14 +52,7 @@ export function MonthlyBudgetUsage({
       }
       resetKeys={[targetMonth]}
     >
-      <Suspense
-        fallback={
-          <Flex direction="column" gap="1">
-            <MonthlyBudgetUsageText loading />
-            <SpendingAmount amount={totalExpenditures} />
-          </Flex>
-        }
-      >
+      <Suspense fallback={<MonthlyBudgetUsageLoading amount={totalExpenditures} />}>
         <MonthlyBudgetUsageResolved
           key={targetMonth}
           targetMonth={targetMonth}
@@ -67,6 +60,28 @@ export function MonthlyBudgetUsage({
         />
       </Suspense>
     </ErrorBoundary>
+  )
+}
+
+function MonthlyBudgetUsageLoading({ amount }: { amount?: number }) {
+  const { t } = useTranslation()
+  return (
+    <Flex direction="column" gap="1" width="100%">
+      <Flex align="baseline" justify="between" gap="1" wrap="wrap">
+        <Skeleton>
+          <Text size="2">{t("summary.monthlyBudgetHeading")}</Text>
+        </Skeleton>
+        <SpendingAmount amount={amount} budgetLoading />
+      </Flex>
+      <Skeleton height="var(--space-2)" />
+      <Flex justify="end">
+        <Skeleton data-testid="budget-difference-skeleton">
+          <Text size="4" weight="medium">
+            {t("common.left", { amount: "¥00,000" })}
+          </Text>
+        </Skeleton>
+      </Flex>
+    </Flex>
   )
 }
 
@@ -135,19 +150,28 @@ function MonthlyBudgetUsageResolved({
 function SpendingAmount({
   amount,
   budget = null,
+  budgetLoading = false,
 }: {
-  amount: number | null
+  amount: number | null | undefined
   budget?: number | null
+  budgetLoading?: boolean
 }) {
   const { t } = useTranslation()
 
   return (
     <Flex align="baseline" justify="end" gap="1" minWidth="0" ml="auto" wrap="wrap">
-      <Text color="gray" size="2">
-        {t("payments.total.heading")}
-      </Text>
+      <Skeleton loading={amount === undefined}>
+        <Text color="gray" size="2">
+          {t("payments.total.heading")}
+        </Text>
+      </Skeleton>
       <Text size="3" align="right" style={{ overflowWrap: "anywhere" }}>
-        <span>{amount === null ? "-" : toCurrency(amount)}</span>
+        {amount === undefined ? (
+          <Skeleton data-testid={t("payments.total.skeleton")}>¥0,000</Skeleton>
+        ) : (
+          <span>{amount === null ? "-" : toCurrency(amount)}</span>
+        )}
+        {budgetLoading && <Skeleton>{t("summary.budgetAmountSeparator")}¥00,000</Skeleton>}
         {budget !== null && (
           <>
             {t("summary.budgetAmountSeparator")}
@@ -161,43 +185,34 @@ function SpendingAmount({
 
 interface MonthlyBudgetUsageTextProps {
   error?: boolean
-  loading?: boolean
   status?: MonthlyBudgetUsageStatus
   text?: string
 }
 
 const MonthlyBudgetUsageText = memo(function MonthlyBudgetUsageText({
   error = false,
-  loading = false,
   status,
   text,
 }: MonthlyBudgetUsageTextProps) {
   const { t } = useTranslation()
   const content = error ? t("common.failed") : (text ?? "\u00A0")
   return (
-    <Skeleton
-      loading={loading}
-      data-testid={loading ? "budget-difference-skeleton" : undefined}
-      style={{ maxWidth: "100%" }}
+    <Text
+      align={status ? "right" : undefined}
+      color={getTextColor(error, status)}
+      role={error ? "status" : undefined}
+      size={status ? "4" : "1"}
+      weight={status ? "medium" : undefined}
+      style={{
+        display: "inline-block",
+        maxWidth: "100%",
+        minHeight: "20px",
+        minWidth: "12ch",
+        overflowWrap: "anywhere",
+      }}
     >
-      <Text
-        align={status ? "right" : undefined}
-        aria-hidden={loading}
-        color={getTextColor(error, status)}
-        role={error ? "status" : undefined}
-        size={status ? "4" : "1"}
-        weight={status ? "medium" : undefined}
-        style={{
-          display: "inline-block",
-          maxWidth: "100%",
-          minHeight: "20px",
-          minWidth: "12ch",
-          overflowWrap: "anywhere",
-        }}
-      >
-        {content}
-      </Text>
-    </Skeleton>
+      {content}
+    </Text>
   )
 })
 

@@ -100,7 +100,6 @@ export function Skeleton({
       ...props,
       children: render ? undefined : children,
       "aria-hidden": true,
-      "data-inline-placeholder": render ? undefined : "",
       inert: true,
       tabIndex: -1,
       className: [styles.skeleton, className].filter(Boolean).join(" "),
