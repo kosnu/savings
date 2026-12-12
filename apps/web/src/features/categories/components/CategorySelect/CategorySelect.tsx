@@ -8,6 +8,7 @@ type CategorySelectProps = Pick<
   ComponentProps<typeof Select>,
   | "autoFocus"
   | "disabled"
+  | "fullWidth"
   | "id"
   | "size"
   | "open"
@@ -39,7 +40,6 @@ export function CategorySelect({
       {...props}
       items={[{ value: NONE_CATEGORY_VALUE, label: t("payments.category.none"), muted: true }]}
       valueLabel={selected?.name}
-      fullWidth
       name="category"
       value={selectValue}
       onValueChange={(next) => {

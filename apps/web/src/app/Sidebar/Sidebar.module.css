@@ -54,8 +54,8 @@
 }
 
 .sidebar[data-permanent="true"][data-open="false"] .brand {
+  flex-shrink: 0;
   margin-inline: 0;
-  padding-inline: var(--space-2);
 }
 
 .sidebar[data-permanent="true"][data-open="false"] .sidebarFooter {

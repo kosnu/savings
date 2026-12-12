@@ -129,6 +129,7 @@ export const CategoryField = memo(function CategoryField({
       <CategorySelect
         items={categories}
         size="largeOnMobile"
+        fullWidth
         alignItemWithTrigger={false}
         id={id}
         value={value}

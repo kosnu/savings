@@ -8,6 +8,7 @@
 }
 
 .control[data-size="1"] {
+  letter-spacing: var(--letter-spacing-1);
   --control-height: var(--control-1);
   --control-font-size: var(--control-font-1);
   --control-line-height: var(--line-height-1);

@@ -158,6 +158,7 @@ export function CategoryField({
             disabled={isPending}
             id={id}
             size="3"
+            fullWidth
             value={draftCategoryId}
             onChange={handleChange}
             onOpenChange={handleSelectOpenChange}

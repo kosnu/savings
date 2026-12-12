@@ -16,6 +16,12 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.cellPlaceholder {
+  display: block;
+  width: fit-content;
+}
+
 @media (width < 520px) {
   .row {
     display: grid;

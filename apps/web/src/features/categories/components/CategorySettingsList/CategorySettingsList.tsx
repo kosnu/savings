@@ -130,7 +130,7 @@ function CategorySettingsRow(props: CategoryRowProps) {
   const budget = item ? (
     <CategoryBudgetText item={item} />
   ) : (
-    <Skeleton>
+    <Skeleton className={styles.cellPlaceholder}>
       <Text>¥0,000</Text>
     </Skeleton>
   )
@@ -145,7 +145,7 @@ function CategorySettingsRow(props: CategoryRowProps) {
         {item ? (
           <CategoryNameCell item={item} />
         ) : (
-          <Skeleton>
+          <Skeleton className={styles.cellPlaceholder}>
             <Text>{t("categories.namePlaceholder")}</Text>
           </Skeleton>
         )}

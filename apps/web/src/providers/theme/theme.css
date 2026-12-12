@@ -183,7 +183,9 @@ body {
   font-size: var(--font-size-3);
   line-height: var(--default-line-height);
 }
-.burneto-theme :focus-visible {
+/* Portal 内のボタンにも同じフォーカス枠を表示する。 */
+.burneto-theme :focus-visible,
+button:focus-visible {
   outline: 2px solid var(--focus-8);
   outline-offset: -1px;
 }
