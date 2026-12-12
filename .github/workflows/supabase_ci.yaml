@@ -6,6 +6,7 @@ on:
     paths:
       - "apps/api/supabase/**"
       - "docs/harness/contracts/monthly-budget/changes.json"
+      - "docs/harness/contracts/summary/monthly.json"
       - "apps/web/src/features/**"
       - "apps/web/src/providers/**"
       - "tools/supabase-check/**"

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "kind": "payments_read",
+  "examples": [
+    {
+      "name": "選択中の家計簿の支払いを一覧と詳細で取得できる",
+      "given": {
+        "selectedBookId": 1,
+        "paymentBookId": 1,
+        "paymentId": 42
+      },
+      "then": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "別の家計簿の支払いが返った場合は一覧でも詳細でもエラーにする",
+      "given": {
+        "selectedBookId": 1,
+        "paymentBookId": 2,
+        "paymentId": 1
+      },
+      "then": {
+        "accepted": false
+      }
+    }
+  ]
+}

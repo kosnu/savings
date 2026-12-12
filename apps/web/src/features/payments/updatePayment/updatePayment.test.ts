@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
+import mutationExamples from "../../../../../../docs/harness/contracts/payments/mutation.json"
 import { updatePayment } from "./updatePayment"
 
 const mockMaybeSingle = vi.fn()
@@ -18,15 +19,24 @@ describe("updatePayment", () => {
     vi.clearAllMocks()
   })
 
-  it("selected Bookの指定IDレコードだけを更新する", async () => {
-    mockMaybeSingle.mockResolvedValue({ data: { id: 42 }, error: null })
+  it.each(mutationExamples.examples)("$name", async ({ given, then }) => {
+    mockMaybeSingle.mockResolvedValue({
+      data: given.returnedId === null ? null : { id: given.returnedId },
+      error: null,
+    })
 
-    await updatePayment(7, 42, {
+    const result = updatePayment(given.selectedBookId, given.paymentId, {
       amount: 1080,
       note: "dinner",
       categoryId: "11",
-      date: new Date("2024-09-22"),
+      date: new Date(2024, 8, 22),
     })
+
+    if (then.succeeded) {
+      await expect(result).resolves.toBeUndefined()
+    } else {
+      await expect(result).rejects.toThrow("Payment not found")
+    }
 
     expect(mockFrom).toHaveBeenCalledWith("payments")
     expect(mockUpdate).toHaveBeenCalledWith({
@@ -37,8 +47,8 @@ describe("updatePayment", () => {
     })
     expect(mockUpdate.mock.calls[0]?.[0]).not.toHaveProperty("user_id")
     expect(mockUpdate.mock.calls[0]?.[0]).not.toHaveProperty("book_id")
-    expect(mockIdEq).toHaveBeenCalledWith("id", 42)
-    expect(mockBookEq).toHaveBeenCalledWith("book_id", 7)
+    expect(mockIdEq).toHaveBeenCalledWith("id", given.paymentId)
+    expect(mockBookEq).toHaveBeenCalledWith("book_id", given.selectedBookId)
     expect(mockSelect).toHaveBeenCalledWith("id")
   })
 
@@ -47,17 +57,5 @@ describe("updatePayment", () => {
     mockMaybeSingle.mockResolvedValue({ data: null, error: supabaseError })
 
     await expect(updatePayment(7, 1, { note: "updated" })).rejects.toEqual(supabaseError)
-  })
-
-  it("selected Book内に対象がない場合は成功扱いしない", async () => {
-    mockMaybeSingle.mockResolvedValue({ data: null, error: null })
-
-    await expect(updatePayment(7, 1, { note: "updated" })).rejects.toThrow("Payment not found")
-  })
-
-  it("更新結果のIDが対象と一致しない場合は成功扱いしない", async () => {
-    mockMaybeSingle.mockResolvedValue({ data: { id: 2 }, error: null })
-
-    await expect(updatePayment(7, 1, { note: "updated" })).rejects.toThrow("Payment not found")
   })
 })

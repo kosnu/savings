@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "kind": "account_authentication",
+  "examples": [
+    {
+      "name": "セッション復元後もログイン済みならホームに留まる",
+      "given": {
+        "path": "/",
+        "authenticated": true
+      },
+      "then": {
+        "path": "/",
+        "hasMonth": true
+      }
+    },
+    {
+      "name": "ログイン済みなら認証画面からホームに移る",
+      "given": {
+        "path": "/auth",
+        "authenticated": true
+      },
+      "then": {
+        "path": "/",
+        "hasMonth": true
+      }
+    },
+    {
+      "name": "未ログインなら支出一覧から絞り込み条件を残さずホームに戻る",
+      "given": {
+        "path": "/payments?year=2026&month=10&categoryId=category-a",
+        "authenticated": false
+      },
+      "then": {
+        "path": "/",
+        "hasMonth": false
+      }
+    },
+    {
+      "name": "未ログインならアカウント設定からホームに戻る",
+      "given": {
+        "path": "/settings/account",
+        "authenticated": false
+      },
+      "then": {
+        "path": "/",
+        "hasMonth": false
+      }
+    },
+    {
+      "name": "未ログインなら集計画面からホームに戻る",
+      "given": {
+        "path": "/aggregates",
+        "authenticated": false
+      },
+      "then": {
+        "path": "/",
+        "hasMonth": false
+      }
+    }
+  ]
+}

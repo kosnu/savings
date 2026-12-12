@@ -4,12 +4,12 @@ import type { ReactElement } from "react"
 import { fn } from "storybook/test"
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 
+import settings from "../../../../../../../docs/harness/contracts/categories/settings.json"
 import { createCategorySettingsHandlers } from "../../../../test/msw/handlers/categorySettings"
 import { server } from "../../../../test/msw/server"
 import { act, render, screen, waitFor, within } from "../../../../test/test-utils"
 import { createDeferred } from "../../../../test/utils/createDeferred"
 import { POSTGRES_UNIQUE_VIOLATION_CODE } from "../../../../utils/postgresError"
-import { categoryPinLimitErrorMessage } from "../../categoryPinLimitError"
 import * as stories from "./CreateCategoryForm.stories"
 
 const { Default } = composeStories(stories)
@@ -67,7 +67,7 @@ describe("CreateCategoryForm", () => {
     })
   })
 
-  test("カテゴリ名とピン状態で作成リクエストを送る", async () => {
+  test.each(settings.create)("$name", async ({ given, then }) => {
     const onSuccess = fn()
     let requestBody: Record<string, unknown> | undefined
 
@@ -80,74 +80,23 @@ describe("CreateCategoryForm", () => {
 
     const { user } = await renderStory(<Default onSuccess={onSuccess} />)
 
-    await user.type(screen.getByRole("textbox", { name: /Name/ }), "Groceries")
+    await user.type(screen.getByRole("textbox", { name: /Name/ }), given.categoryName)
+    if (given.budgetInput !== "") {
+      await user.type(screen.getByRole("textbox", { name: "Budget" }), given.budgetInput)
+    }
+    if (given.pin) {
+      await user.click(screen.getByRole("checkbox", { name: "Pin category" }))
+    }
     await user.click(screen.getByRole("button", { name: "Create" }))
 
     await waitFor(() => {
       expect(onSuccess).toHaveBeenCalledTimes(1)
     })
     expect(requestBody).toEqual({
-      p_budget_amount: null,
-      p_category_name: "Groceries",
+      p_budget_amount: then.budgetYen,
+      p_category_name: then.categoryName,
       p_effective_month: expect.any(String),
-      p_pinned: false,
-    })
-  })
-
-  test("ピン留めと予算額ありで作成すると作成RPCに状態を送る", async () => {
-    const onSuccess = fn()
-    let requestBody: Record<string, unknown> | undefined
-
-    server.resetHandlers(
-      http.post(CREATE_CATEGORY_WITH_PIN_URL, async ({ request }) => {
-        requestBody = (await request.json()) as Record<string, unknown>
-        return HttpResponse.json(999)
-      }),
-    )
-
-    const { user } = await renderStory(<Default onSuccess={onSuccess} />)
-
-    await user.type(screen.getByRole("textbox", { name: /Name/ }), "Groceries")
-    await user.type(screen.getByRole("textbox", { name: "Budget" }), "10000")
-    await user.click(screen.getByRole("checkbox", { name: "Pin category" }))
-    await user.click(screen.getByRole("button", { name: "Create" }))
-
-    await waitFor(() => {
-      expect(onSuccess).toHaveBeenCalledTimes(1)
-    })
-    expect(requestBody).toEqual({
-      p_budget_amount: 10000,
-      p_category_name: "Groceries",
-      p_effective_month: expect.any(String),
-      p_pinned: true,
-    })
-  })
-
-  test("0円予算を有効な予算額として送る", async () => {
-    const onSuccess = fn()
-    let requestBody: Record<string, unknown> | undefined
-
-    server.resetHandlers(
-      http.post(CREATE_CATEGORY_WITH_PIN_URL, async ({ request }) => {
-        requestBody = (await request.json()) as Record<string, unknown>
-        return HttpResponse.json(999)
-      }),
-    )
-
-    const { user } = await renderStory(<Default onSuccess={onSuccess} />)
-
-    await user.type(screen.getByRole("textbox", { name: /Name/ }), "Groceries")
-    await user.type(screen.getByRole("textbox", { name: "Budget" }), "0")
-    await user.click(screen.getByRole("button", { name: "Create" }))
-
-    await waitFor(() => {
-      expect(onSuccess).toHaveBeenCalledTimes(1)
-    })
-    expect(requestBody).toEqual({
-      p_budget_amount: 0,
-      p_category_name: "Groceries",
-      p_effective_month: expect.any(String),
-      p_pinned: false,
+      p_pinned: then.pinned,
     })
   })
 
@@ -230,7 +179,7 @@ describe("CreateCategoryForm", () => {
     expect(onSuccess).not.toHaveBeenCalled()
   })
 
-  test("pin数が3件ある状態でピン留め作成するとRPCを呼ばずエラーを表示する", async () => {
+  test.each(settings.pinLimit)("$name", async ({ given, then }) => {
     const onSuccess = fn()
     let requestCount = 0
 
@@ -241,15 +190,17 @@ describe("CreateCategoryForm", () => {
       }),
     )
 
-    const { user } = await renderStory(<Default currentPinnedCount={3} onSuccess={onSuccess} />)
+    const { user } = await renderStory(
+      <Default currentPinnedCount={given.pinnedCount} onSuccess={onSuccess} />,
+    )
 
     await user.type(screen.getByRole("textbox", { name: /Name/ }), "Groceries")
     await user.click(screen.getByRole("checkbox", { name: "Pin category" }))
     await user.click(screen.getByRole("button", { name: "Create" }))
 
-    expect(await screen.findByText(categoryPinLimitErrorMessage)).toBeInTheDocument()
+    expect(await screen.findByText(then.message)).toBeInTheDocument()
     expect(screen.queryByText("Failed to create category.")).not.toBeInTheDocument()
-    expect(requestCount).toBe(0)
+    expect(requestCount).toBe(then.saveRequests)
     expect(onSuccess).not.toHaveBeenCalled()
   })
 })

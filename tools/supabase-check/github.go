@@ -104,8 +104,8 @@ func downloadCandidate(ctx context.Context) (string, error) {
 		kind, rel := "", ""
 		if entry.Path == "apps/api/supabase/config.toml" {
 			kind, rel = "config", "config.toml"
-		} else if entry.Path == budgetContract {
-			kind, rel = "budget", filepath.Base(budgetContract)
+		} else if entry.Path == budgetContract || entry.Path == totalsContract {
+			kind, rel = "contract", filepath.Base(entry.Path)
 		} else {
 			for _, name := range []string{"migrations", "tests"} {
 				prefix := "apps/api/supabase/" + name + "/"
@@ -140,8 +140,8 @@ func downloadCandidate(ctx context.Context) (string, error) {
 			return "", e
 		}
 		dir := filepath.Join(temp, "apps/api/supabase")
-		if kind == "budget" {
-			dir = filepath.Join(temp, filepath.Dir(budgetContract))
+		if kind == "contract" {
+			dir = filepath.Join(temp, filepath.Dir(entry.Path))
 		} else if kind != "config" {
 			dir = filepath.Join(dir, kind)
 		}

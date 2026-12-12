@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 
+import frequentExamples from "../../../../../../docs/harness/contracts/payments/frequent.json"
 import {
   findFrequentPayments,
   getFrequentPaymentDateRange,
@@ -37,34 +38,9 @@ describe("getFrequentPaymentDateRange", () => {
 })
 
 describe("findFrequentPayments", () => {
-  test("同じメモ・金額・カテゴリが3件以上ある支払いを候補にする", () => {
-    const sources = repeatedSource(3, {
-      note: "Lunch",
-      amount: 1200,
-      categoryId: 10,
-    })
-
-    expect(findFrequentPayments(sources)).toEqual([
-      {
-        note: "Lunch",
-        amount: 1200,
-        categoryId: 10,
-        categoryName: null,
-        count: 3,
-      },
-    ])
-  })
-
-  test("2件以下の組み合わせは候補にしない", () => {
-    expect(
-      findFrequentPayments(
-        repeatedSource(2, {
-          note: "Lunch",
-          amount: 1200,
-          categoryId: 10,
-        }),
-      ),
-    ).toEqual([])
+  test.each(frequentExamples.examples)("$name", ({ given, then }) => {
+    const { count, ...payment } = given
+    expect(findFrequentPayments(repeatedSource(count, payment))).toEqual(then.candidates)
   })
 
   test("メモ・金額・カテゴリのいずれかが異なる支払いを別候補として数える", () => {
@@ -76,24 +52,6 @@ describe("findFrequentPayments", () => {
     ]
 
     expect(findFrequentPayments(sources)).toHaveLength(4)
-  })
-
-  test("カテゴリなし同士と0円を有効な同一候補として数える", () => {
-    const sources = repeatedSource(3, {
-      note: "Free entry",
-      amount: 0,
-      categoryId: null,
-    })
-
-    expect(findFrequentPayments(sources)).toEqual([
-      {
-        note: "Free entry",
-        amount: 0,
-        categoryId: null,
-        categoryName: null,
-        count: 3,
-      },
-    ])
   })
 
   test("null・空文字・空白のみのメモは候補にしない", () => {

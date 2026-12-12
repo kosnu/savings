@@ -1,6 +1,7 @@
 import { HttpResponse, http } from "msw"
 import { describe, expect, it, vi } from "vite-plus/test"
 
+import limits from "../../../../../../docs/harness/contracts/export/limit.json"
 import {
   createPaymentExportHandlers,
   exportPayment,
@@ -34,10 +35,17 @@ describe("CSV用支払い取得", () => {
     ])
   })
 
-  it.each([1, 1000, 1001, 10_000])("%i件を単一JSONのまま全件取得する", async (count) => {
-    const rows = Array.from({ length: count }, (_, index) => ({ ...exportPayment, id: index + 1 }))
+  it.each(limits.examples)("$name", async ({ given, then }) => {
+    const rows = Array.from({ length: given.count }, (_, index) => ({
+      ...exportPayment,
+      id: index + 1,
+    }))
     server.use(...createPaymentExportHandlers({ response: rows }))
-    expect(await fetchRows()).toEqual(rows)
+    if (then.accepted) {
+      expect(await fetchRows()).toEqual(rows)
+    } else {
+      await expect(fetchRows()).rejects.toBeInstanceOf(PaymentExportLimitError)
+    }
   })
 
   it("最大1年を超える期間はRPCを呼び出す前に拒否する", async () => {
@@ -56,16 +64,6 @@ describe("CSV用支払い取得", () => {
       ),
     ).rejects.toThrow()
     expect(calls).toBe(0)
-  })
-
-  it("10,001件以上なら最初の応答で拒否する", async () => {
-    server.use(...createPaymentExportHandlers({ count: 10_001 }))
-    await expect(fetchRows()).rejects.toBeInstanceOf(PaymentExportLimitError)
-  })
-
-  it("0件は正常な空結果として返す", async () => {
-    server.use(...createPaymentExportHandlers({ response: [] }))
-    expect(await fetchRows()).toEqual([])
   })
 
   it.each([

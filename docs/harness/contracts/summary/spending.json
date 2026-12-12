@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "kind": "summary_spending",
+  "examples": [
+    {
+      "name": "当月の未来の支払いは実績に含めず、見込みは登録済みの金額を下回らない",
+      "given": {
+        "month": "2025-06",
+        "today": "2025-06-15",
+        "payments": [
+          {
+            "date": "2025-06-01",
+            "amount": 1000
+          },
+          {
+            "date": "2025-06-20",
+            "amount": 20000
+          }
+        ],
+        "history": [
+          {
+            "month": "2025-05",
+            "payments": [
+              {
+                "date": "2025-05-20",
+                "amount": 8000
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "period": "current",
+        "throughDay": 15,
+        "actualTotal": 1000,
+        "forecastTotal": 21000,
+        "forecast": [
+          {
+            "day": 15,
+            "amount": 1000
+          },
+          {
+            "day": 20,
+            "amount": 21000
+          }
+        ]
+      }
+    },
+    {
+      "name": "月外の支払いを除外し、履歴がなければ見込みを表示しない",
+      "given": {
+        "month": "2025-06",
+        "today": "2025-06-01",
+        "payments": [
+          {
+            "date": "2025-05-31",
+            "amount": 9999
+          }
+        ],
+        "history": []
+      },
+      "then": {
+        "period": "current",
+        "throughDay": 1,
+        "actualTotal": 0,
+        "forecastTotal": null,
+        "forecast": []
+      }
+    },
+    {
+      "name": "過去のうるう月は29日までの実績のみを表示する",
+      "given": {
+        "month": "2024-02",
+        "today": "2025-01-01",
+        "payments": [
+          {
+            "date": "2024-02-29",
+            "amount": 2000
+          }
+        ],
+        "history": []
+      },
+      "then": {
+        "period": "past",
+        "throughDay": 29,
+        "actualTotal": 2000,
+        "forecastTotal": null,
+        "forecast": []
+      }
+    },
+    {
+      "name": "未来月は月末までの登録額のみを表示する",
+      "given": {
+        "month": "2026-01",
+        "today": "2025-12-31",
+        "payments": [
+          {
+            "date": "2026-01-31",
+            "amount": 8000
+          }
+        ],
+        "history": []
+      },
+      "then": {
+        "period": "future",
+        "throughDay": 31,
+        "actualTotal": 8000,
+        "forecastTotal": null,
+        "forecast": []
+      }
+    },
+    {
+      "name": "過去の月末の支払いは短い月でも月末の見込みに含める",
+      "given": {
+        "month": "2025-02",
+        "today": "2025-02-27",
+        "payments": [
+          {
+            "date": "2025-02-01",
+            "amount": 1000
+          }
+        ],
+        "history": [
+          {
+            "month": "2025-01",
+            "payments": [
+              {
+                "date": "2025-01-31",
+                "amount": 8000
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "period": "current",
+        "throughDay": 27,
+        "actualTotal": 1000,
+        "forecastTotal": 9000,
+        "forecast": [
+          {
+            "day": 27,
+            "amount": 1000
+          },
+          {
+            "day": 28,
+            "amount": 9000
+          }
+        ]
+      }
+    }
+  ]
+}

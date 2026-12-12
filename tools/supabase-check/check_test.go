@@ -370,7 +370,7 @@ func TestDownloadCandidateIncludesConfigAsData(t *testing.T) {
 			if mode == "bad-config" {
 				config = strings.Replace(config, "enabled = true", "enabled = false", 1)
 			}
-			blobs := map[string]string{"b": config, "c": "select 1;", "d": "select 1;", "f": `{"given":{}}`}
+			blobs := map[string]string{"b": config, "c": "select 1;", "d": "select 1;", "f": `{"given":{}}`, "a": `{"then":{}}`}
 			seenConfig := false
 			client = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				var result any
@@ -379,6 +379,7 @@ func TestDownloadCandidateIncludesConfigAsData(t *testing.T) {
 						{"path": "apps/api/supabase/migrations/20260101000000_test.sql", "mode": "100644", "type": "blob", "sha": strings.Repeat("c", 40)},
 						{"path": "apps/api/supabase/tests/test.sql", "mode": "100644", "type": "blob", "sha": strings.Repeat("d", 40)},
 						{"path": budgetContract, "mode": "100644", "type": "blob", "sha": strings.Repeat("f", 40)},
+						{"path": totalsContract, "mode": "100644", "type": "blob", "sha": strings.Repeat("a", 40)},
 						{"path": "tools/supabase-check/local.go", "mode": "100644", "type": "blob", "sha": strings.Repeat("e", 40)},
 					}
 					if mode != "missing-config" {
@@ -424,6 +425,10 @@ func TestDownloadCandidateIncludesConfigAsData(t *testing.T) {
 			contract, err := os.ReadFile(filepath.Join(root, budgetContract))
 			if err != nil || string(contract) != blobs["f"] {
 				t.Fatalf("月次予算の仕様を候補から取得できません: %v", err)
+			}
+			totals, err := os.ReadFile(filepath.Join(root, totalsContract))
+			if err != nil || string(totals) != blobs["a"] {
+				t.Fatalf("月次支出合計の仕様を候補から取得できません: %v", err)
 			}
 			err = checkCandidateConfig(root)
 			if (err == nil) != (mode == "normal") {

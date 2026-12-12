@@ -6,7 +6,7 @@ on:
     types: [opened, synchronize, reopened, edited]
     paths:
       - "apps/web/**"
-      - "docs/harness/contracts/monthly-budget/usage.json"
+      - "docs/harness/contracts/**/*.json"
       - "vite.config.ts"
       - "tools/lint/feature-boundaries.mjs"
       - "tools/lint/shared-ui-stories*.mjs"

@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "kind": "categories_names",
+  "examples": [
+    {
+      "name": "空文字のカテゴリ名を拒否する",
+      "given": {
+        "categoryName": ""
+      },
+      "then": {
+        "accepted": false,
+        "errors": ["Category name cannot be empty"]
+      }
+    },
+    {
+      "name": "空白のみのカテゴリ名を拒否する",
+      "given": {
+        "categoryName": "   "
+      },
+      "then": {
+        "accepted": false,
+        "errors": ["Category name cannot be empty"]
+      }
+    },
+    {
+      "name": "20文字のカテゴリ名を許可する",
+      "given": {
+        "categoryName": "12345678901234567890"
+      },
+      "then": {
+        "accepted": true,
+        "errors": []
+      }
+    },
+    {
+      "name": "21文字のカテゴリ名を拒否する",
+      "given": {
+        "categoryName": "123456789012345678901"
+      },
+      "then": {
+        "accepted": false,
+        "errors": ["Category name must be 20 characters or less"]
+      }
+    }
+  ]
+}

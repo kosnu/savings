@@ -3,7 +3,7 @@ set local time zone 'Asia/Tokyo';
 
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(48);
+select plan(49);
 
 -- postgresによる将来のpublic表も既定権限だけでTRUNCATEを拒否する。
 -- 一時schemaではpublicのdefault privilegesを検証できないので、transaction内で作成する。
@@ -39,7 +39,9 @@ set local role authenticated;
 select public.ensure_authenticated_user('Publication A');
 select public.create_category_with_pin_and_budget('Publication A', false, date_trunc('month', current_date)::date, 1000);
 select public.create_monthly_budget(date_trunc('month', statement_timestamp() at time zone 'Asia/Tokyo')::date, 2000);
-insert into public.payments (date, amount) values (current_date, 10);
+insert into public.payments (date, amount)
+select date, amount from jsonb_to_recordset(:'monthly_totals'::jsonb #> '{given,payments}')
+  as payment(date date, amount integer);
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"18850000-0000-0000-0000-000000000002","email":"publication-b@example.com"}', true);
@@ -47,7 +49,9 @@ set local role authenticated;
 select public.ensure_authenticated_user('Publication B');
 select public.create_category_with_pin_and_budget('Publication B', false, date_trunc('month', current_date)::date, 3000);
 select public.create_monthly_budget(date_trunc('month', statement_timestamp() at time zone 'Asia/Tokyo')::date, 4000);
-insert into public.payments (date, amount) values (current_date, 20);
+insert into public.payments (date, amount)
+select date, amount from jsonb_to_recordset(:'monthly_totals'::jsonb #> '{given,otherBookPayments}')
+  as payment(date date, amount integer);
 reset role;
 
 create temp table publication_other_book as
@@ -72,8 +76,9 @@ select is((select name::text from public.users), 'Publication A updated', 'own p
 select is((select count(*) from public.books), 1::bigint, 'only own book is visible');
 select is((select count(*) from public.book_members), 1::bigint, 'only own membership is visible');
 select is((select count(*) from public.categories), 1::bigint, 'only own category is visible');
-select is((select sum(amount)::bigint from public.payments), 10::bigint, 'payments exclude other book');
-select is(public.get_monthly_total_amount(to_char(current_date, 'YYYY-MM'))::bigint, 10::bigint, 'monthly total excludes other book');
+select is((select sum(amount)::bigint from public.payments), (:'monthly_totals'::jsonb #>> '{then,totalYen}')::bigint, 'payments exclude other book');
+select is(public.get_monthly_total_amount(month), amount, 'monthly total for ' || month)
+from jsonb_to_recordset(:'monthly_totals'::jsonb #> '{then,months}') as expected(month text, amount numeric);
 select is((select count(*) from public.monthly_budgets), 1::bigint, 'monthly budgets exclude other book');
 select is((select count(*) from public.category_budgets), 1::bigint, 'category budgets exclude other book');
 select is((public.get_effective_monthly_budget(current_date) #>> '{monthly_budget,amount}')::numeric, 2000::numeric, 'effective monthly budget is preserved');
@@ -94,7 +99,7 @@ select throws_ok($$truncate public.payments$$, '42501', null, 'truncate is rejec
 -- 同じ接続でJWTを切り替えてもInitPlanの本人判定を次のstatementへ持ち越さない。
 select set_config('request.jwt.claims', '{"sub":"18850000-0000-0000-0000-000000000002","email":"publication-b@example.com"}', true);
 select is((select name::text from public.users), 'Publication B', 'next statement follows changed identity');
-select is((select sum(amount)::bigint from public.payments), 20::bigint, 'other user data remains intact');
+select is((select sum(amount)::bigint from public.payments), (:'monthly_totals'::jsonb #>> '{then,otherBookTotalYen}')::bigint, 'other user data remains intact');
 select set_config('request.jwt.claims', '{}', true);
 select is((select count(*) from public.users), 0::bigint, 'missing JWT cannot read profiles');
 reset role;

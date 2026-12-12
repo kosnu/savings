@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 
+import settings from "../../../../../../../docs/harness/contracts/categories/settings.json"
 import { createCategorySettingsHandlers } from "../../../../test/msw/handlers/categorySettings"
 import { server } from "../../../../test/msw/server"
 import { render, screen, waitFor, within } from "../../../../test/test-utils"
@@ -31,7 +32,10 @@ describe("DeleteCategoryModal", () => {
     ).toBeInTheDocument()
   })
 
-  test("削除成功後にダイアログを閉じて成功メッセージを表示する", async () => {
+  test.each(settings.delete)("$name", async ({ given, then }) => {
+    server.resetHandlers(
+      ...createCategorySettingsHandlers({ delete: { error: given.deletionFailed } }),
+    )
     const { user } = render(<DeleteCategoryModal category={category} />)
 
     await user.click(await screen.findByRole("button", { name: "Delete Food category" }))
@@ -40,26 +44,11 @@ describe("DeleteCategoryModal", () => {
     })
     await user.click(within(dialog).getByRole("button", { name: /^delete$/i }))
 
+    expect(await screen.findByText(then.message)).toBeInTheDocument()
     await waitFor(() => {
-      expect(
-        screen.queryByRole("dialog", { name: "Delete this category?" }),
-      ).not.toBeInTheDocument()
+      const openDialog = screen.queryByRole("dialog", { name: "Delete this category?" })
+      expect(openDialog !== null).toBe(then.dialogOpen)
     })
-    expect(await screen.findByText("Category deleted successfully.")).toBeInTheDocument()
-  })
-
-  test("削除失敗時にダイアログを閉じず失敗メッセージを表示する", async () => {
-    server.resetHandlers(...createCategorySettingsHandlers({ delete: { error: true } }))
-    const { user } = render(<DeleteCategoryModal category={category} />)
-
-    await user.click(await screen.findByRole("button", { name: "Delete Food category" }))
-    const dialog = await screen.findByRole("dialog", {
-      name: "Delete this category?",
-    })
-    await user.click(within(dialog).getByRole("button", { name: /^delete$/i }))
-
-    expect(await screen.findByText("Failed to delete category.")).toBeInTheDocument()
-    expect(screen.getByRole("dialog", { name: "Delete this category?" })).toBeInTheDocument()
   })
 
   test("カテゴリ未選択時はDeleteを無効化する", async () => {

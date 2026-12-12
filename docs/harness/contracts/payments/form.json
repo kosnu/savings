@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "kind": "payments_form",
+  "examples": [
+    {
+      "name": "金額と日付は入力中なら省略できるが送信には必要",
+      "given": {
+        "date": null,
+        "amount": null,
+        "noteLength": 0
+      },
+      "then": {
+        "validDraft": true,
+        "canSubmit": false
+      }
+    },
+    {
+      "name": "日付だけでは送信できない",
+      "given": {
+        "date": "2026-06-01",
+        "amount": null,
+        "noteLength": 0
+      },
+      "then": {
+        "validDraft": true,
+        "canSubmit": false
+      }
+    },
+    {
+      "name": "金額だけでは送信できない",
+      "given": {
+        "date": null,
+        "amount": "100",
+        "noteLength": 0
+      },
+      "then": {
+        "validDraft": true,
+        "canSubmit": false
+      }
+    },
+    {
+      "name": "0円で30文字のメモを付けて送信できる",
+      "given": {
+        "date": "2026-06-01",
+        "amount": "0",
+        "noteLength": 30
+      },
+      "then": {
+        "validDraft": true,
+        "canSubmit": true
+      }
+    },
+    {
+      "name": "31文字のメモは入力中から無効",
+      "given": {
+        "date": "2026-06-01",
+        "amount": "100",
+        "noteLength": 31
+      },
+      "then": {
+        "validDraft": false,
+        "canSubmit": false
+      }
+    },
+    {
+      "name": "負の金額は入力中から無効",
+      "given": {
+        "date": "2026-06-01",
+        "amount": "-1",
+        "noteLength": 0
+      },
+      "then": {
+        "validDraft": false,
+        "canSubmit": false
+      }
+    },
+    {
+      "name": "1円未満の端数がある金額は入力中から無効",
+      "given": {
+        "date": "2026-06-01",
+        "amount": "1.5",
+        "noteLength": 0
+      },
+      "then": {
+        "validDraft": false,
+        "canSubmit": false
+      }
+    }
+  ]
+}

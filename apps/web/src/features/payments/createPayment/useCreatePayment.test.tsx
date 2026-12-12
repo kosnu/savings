@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
+import entryExamples from "../../../../../../docs/harness/contracts/payments/entry.json"
 import { act, createTestQueryClient, renderHook, waitFor } from "../../../test/test-utils"
 import { summaryQueryKeys } from "../../summaryByMonth"
 import { paymentQueryKeys } from "../queryKeys"
@@ -21,7 +22,7 @@ describe("useCreatePayment", () => {
     mockInsert.mockReset()
   })
 
-  it("成功時に関連queryをinvalidateしてonSuccessを呼ぶ", async () => {
+  it.each(entryExamples.examples)("$name", async ({ given, then }) => {
     const queryClient = createTestQueryClient()
     const invalidateQueries = vi
       .spyOn(queryClient, "invalidateQueries")
@@ -30,16 +31,19 @@ describe("useCreatePayment", () => {
     const onError = vi.fn()
     mockInsert.mockResolvedValue({ error: null })
 
-    const { result } = renderHook(() => useCreatePayment(1, onSuccess, onError), {
-      queryClient,
-    })
+    const { result } = renderHook(
+      () => useCreatePayment(given.selectedBookId, onSuccess, onError),
+      {
+        queryClient,
+      },
+    )
 
     await act(async () => {
       const promise = result.current.createPayment({
-        date: new Date(2025, 5, 1),
-        categoryId: "10",
-        note: "lunch",
-        amount: 1000,
+        date: new Date(`${given.date}T00:00:00`),
+        categoryId: given.category,
+        note: given.note,
+        amount: given.amountYen,
       })
 
       expect(promise).toBeInstanceOf(Promise)
@@ -52,18 +56,18 @@ describe("useCreatePayment", () => {
     expect(onError).not.toHaveBeenCalled()
     expect(mockFrom).toHaveBeenCalledWith("payments")
     expect(mockInsert).toHaveBeenCalledWith({
-      amount: 1000,
-      book_id: 1,
-      category_id: 10,
-      date: "2025-06-01",
-      note: "lunch",
+      amount: then.amountYen,
+      book_id: then.bookId,
+      category_id: then.categoryId,
+      date: then.date,
+      note: then.note,
     })
     expect(invalidateQueries).toHaveBeenCalledWith(
-      { queryKey: paymentQueryKeys.book(1) },
+      { queryKey: paymentQueryKeys.book(then.bookId) },
       { throwOnError: true },
     )
     expect(invalidateQueries).toHaveBeenCalledWith(
-      { queryKey: paymentQueryKeys.detailsBook(1) },
+      { queryKey: paymentQueryKeys.detailsBook(then.bookId) },
       { throwOnError: true },
     )
     expect(invalidateQueries).toHaveBeenCalledWith(

@@ -3,6 +3,7 @@ import { AuthError } from "@supabase/supabase-js"
 import { http, HttpResponse } from "msw"
 import { afterEach, expect, test, vi } from "vite-plus/test"
 
+import deletion from "../../../../../../../docs/harness/contracts/account/deletion.json"
 import { createDeletionReceipt, type DeletionRequestResult } from "../../../../lib/accountDeletion"
 import { getSupabaseClient } from "../../../../lib/supabase"
 import * as snackbar from "../../../../providers/snackbar/SnackbarProvider"
@@ -35,30 +36,33 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-test("本人の送信が確定したら受付を通知し、端末のセッションを終了する", async () => {
-  const { signOut } = mockAuth()
-  const onSignedOut = vi.fn()
-  render(<Accepted submission={submission()} onSignedOut={onSignedOut} />)
-  await waitFor(() => expect(onSignedOut).toHaveBeenCalledTimes(1))
-  expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" })
-  expect(await screen.findByText(notification)).toBeInTheDocument()
-})
-
-test("照合情報のない別端末でpendingを検知した場合は、受付通知を表示せずログアウトする", async () => {
-  const { signOut } = mockAuth()
-  const onSignedOut = vi.fn()
-  render(<OtherDevice onSignedOut={onSignedOut} />)
-  await waitFor(() => expect(onSignedOut).toHaveBeenCalledTimes(1))
-  expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" })
-  expect(screen.queryByText(notification)).not.toBeInTheDocument()
-})
-
-test("受付後に別人のセッションへ切り替わっていても、そのセッションを終了しない", async () => {
+test.each(deletion.examples)("$name", async ({ given, then }) => {
   const { getSession, signOut } = mockAuth()
-  getSession.mockResolvedValue({ data: { session: mockSession() }, error: null })
-  render(<Accepted submission={submission()} />)
+  if (!given.sameUser) {
+    getSession.mockResolvedValue({ data: { session: mockSession() }, error: null })
+  }
+  const onSignedOut = vi.fn()
+  render(
+    given.submittedHere ? (
+      <Accepted submission={submission()} onSignedOut={onSignedOut} />
+    ) : (
+      <OtherDevice onSignedOut={onSignedOut} />
+    ),
+  )
+
   await waitFor(() => expect(getSession).toHaveBeenCalled())
-  expect(signOut).not.toHaveBeenCalled()
+  if (then.localSignOut) {
+    await waitFor(() => expect(onSignedOut).toHaveBeenCalledTimes(1))
+    expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" })
+  } else {
+    expect(signOut).not.toHaveBeenCalled()
+    expect(onSignedOut).not.toHaveBeenCalled()
+  }
+  if (then.showReceipt) {
+    expect(await screen.findByText(notification)).toBeInTheDocument()
+  } else {
+    expect(screen.queryByText(notification)).not.toBeInTheDocument()
+  }
 })
 
 test("本人切替後に届いた古いセッション照合結果で通知・ログアウトしない", async () => {

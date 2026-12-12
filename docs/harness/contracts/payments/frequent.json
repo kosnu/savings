@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "kind": "payments_frequent",
+  "examples": [
+    {
+      "name": "メモ・金額・カテゴリが同じ支払いは3回から候補になる",
+      "given": {
+        "note": "Lunch",
+        "amount": 1200,
+        "categoryId": 10,
+        "count": 3
+      },
+      "then": {
+        "candidates": [
+          {
+            "note": "Lunch",
+            "amount": 1200,
+            "categoryId": 10,
+            "categoryName": null,
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "2回では候補にならない",
+      "given": {
+        "note": "Lunch",
+        "amount": 1200,
+        "categoryId": 10,
+        "count": 2
+      },
+      "then": {
+        "candidates": []
+      }
+    },
+    {
+      "name": "カテゴリなしの0円の支払いも候補になる",
+      "given": {
+        "note": "Free entry",
+        "amount": 0,
+        "categoryId": null,
+        "count": 3
+      },
+      "then": {
+        "candidates": [
+          {
+            "note": "Free entry",
+            "amount": 0,
+            "categoryId": null,
+            "categoryName": null,
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "メモが空白だけなら3回を超えても候補にならない",
+      "given": {
+        "note": "   ",
+        "amount": 100,
+        "categoryId": null,
+        "count": 4
+      },
+      "then": {
+        "candidates": []
+      }
+    }
+  ]
+}

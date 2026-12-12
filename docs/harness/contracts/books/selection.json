@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "kind": "books_selection",
+  "examples": [
+    {
+      "name": "所属する既定の家計簿を操作対象にする",
+      "given": {
+        "membershipBookId": 42,
+        "isDefault": true,
+        "book": {
+          "id": 42,
+          "name": "Family Book"
+        }
+      },
+      "then": {
+        "selected": {
+          "id": 42,
+          "name": "Family Book"
+        }
+      }
+    },
+    {
+      "name": "既定でない家計簿は所属していても選択しない",
+      "given": {
+        "membershipBookId": 42,
+        "isDefault": false,
+        "book": {
+          "id": 42,
+          "name": "Family Book"
+        }
+      },
+      "then": {
+        "selected": null
+      }
+    },
+    {
+      "name": "所属先と異なる家計簿を選択しない",
+      "given": {
+        "membershipBookId": 1,
+        "isDefault": true,
+        "book": {
+          "id": 2,
+          "name": "Wrong Book"
+        }
+      },
+      "then": {
+        "selected": null
+      }
+    }
+  ]
+}

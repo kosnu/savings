@@ -26,7 +26,7 @@ const usageCases = z
     }),
   )
   .nonempty()
-  .parse(usage)
+  .parse(usage.examples)
 
 const { Default } = composeStories(stories)
 

@@ -1,6 +1,8 @@
 import i18nextSingleton from "i18next"
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 
+import startupLanguages from "../../../../docs/harness/contracts/account/language.json"
+
 beforeEach(() => {
   // 外部moduleのsingletonはresetModulesで破棄されないため、前回の購読を解除する。
   i18nextSingleton.off("languageChanged")
@@ -13,20 +15,9 @@ afterEach(() => {
 })
 
 // 翻訳instanceへ言語を注入せず、ブラウザ入力から本番の初期化を通して確認する。
-test.each([
-  { saved: "ja", languages: ["en-US"], expected: "ja" },
-  { saved: "en", languages: ["ja-JP"], expected: "en" },
-  { saved: null, languages: ["ja-JP", "en-US"], expected: "ja" },
-  { saved: null, languages: ["en-GB", "ja-JP"], expected: "en" },
-  { saved: null, languages: ["fr-FR", "ja-JP", "en-US"], expected: "ja" },
-  { saved: null, languages: ["fr-FR", "en-US", "ja-JP"], expected: "en" },
-  { saved: null, languages: ["JA-jp"], expected: "ja" },
-  { saved: null, languages: ["fr-FR"], expected: "ja" },
-  { saved: "invalid", languages: ["en-US"], expected: "en" },
-  { saved: "", languages: ["ja-JP"], expected: "ja" },
-])(
-  "保存値 $saved・ブラウザ $languages から $expected で起動する",
-  async ({ saved, languages, expected }) => {
+test.each(startupLanguages.examples)(
+  "$name",
+  async ({ given: { saved, languages }, then: { language: expected } }) => {
     const setItem = vi.fn()
     vi.stubGlobal("window", {
       localStorage: { getItem: () => saved, setItem },

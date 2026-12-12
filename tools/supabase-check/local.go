@@ -19,6 +19,7 @@ import (
 
 const localProject = "savings-security-ci"
 const budgetContract = "docs/harness/contracts/monthly-budget/changes.json"
+const totalsContract = "docs/harness/contracts/summary/monthly.json"
 const localConfig = `project_id = "savings-security-ci"
 [api]
 port = 56321
@@ -185,12 +186,19 @@ func localRun(ctx context.Context, root string, extra func(context.Context) erro
 			return e
 		}
 		var args []string
-		if filepath.Base(path) == "monthly_budget_write_boundary.test.sql" {
-			contract, err := os.ReadFile(filepath.Join(root, budgetContract))
+		var specPath, variable string
+		switch filepath.Base(path) {
+		case "monthly_budget_write_boundary.test.sql":
+			specPath, variable = budgetContract, "monthly_budget_changes"
+		case "publication_boundaries.test.sql":
+			specPath, variable = totalsContract, "monthly_totals"
+		}
+		if specPath != "" {
+			contract, err := os.ReadFile(filepath.Join(root, specPath))
 			if err != nil {
 				return err
 			}
-			args = []string{"-v", "monthly_budget_changes=" + string(contract)}
+			args = []string{"-v", variable + "=" + string(contract)}
 		}
 		result, e := sql(ctx, string(query), args...)
 		if e != nil {

@@ -1,6 +1,7 @@
 import { HttpResponse, http } from "msw"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
+import categories from "../../../../../../docs/harness/contracts/summary/categories.json"
 import { payments } from "../../../test/data/payments"
 import { createCategoryHandlers } from "../../../test/msw/handlers/categories"
 import { createPaymentHandlers } from "../../../test/msw/handlers/payments"
@@ -112,43 +113,41 @@ describe("fetchCategoryTotals", () => {
     })
   })
 
-  it("未分類支払いをUncategorizedに集計する", async () => {
-    const paymentRows = [
-      {
-        ...mapPaymentToRow(payments[0]),
-        category_id: 10,
-      },
-      {
-        ...mapPaymentToRow(payments[1]),
-        id: 999,
-        category_id: null,
-        amount: 2500,
-      },
-    ]
-
+  it.each(categories.examples)("$name", async ({ given, then }) => {
+    const paymentRows = given.payments.map(({ date, categoryId, amount }, index) => ({
+      ...mapPaymentToRow(payments[0]),
+      id: index + 1,
+      date,
+      category_id: categoryId,
+      amount,
+    }))
     server.resetHandlers(
       ...createCategoryHandlers({
         get: {
+          response: given.categories.map((category) => ({
+            ...category,
+            book_id: 1,
+            created_at: "2025-01-01T00:00:00.000Z",
+            updated_at: "2025-01-01T00:00:00.000Z",
+          })),
+          pinnedCategoryIds: given.pinnedCategoryIds,
+          budgetRows: given.budgets.map(({ categoryId, amount }) => ({
+            category_id: categoryId,
+            status: amount === null ? "none" : "amount",
+            amount,
+          })),
           paymentRows,
         },
       }),
-      ...createPaymentHandlers({
-        initialRows: paymentRows,
-      }),
+      ...createPaymentHandlers({ initialRows: paymentRows }),
     )
 
-    const totals = await fetchCategoryTotals([new Date("2025-06-01"), new Date("2025-06-30")])
+    const totals = await fetchCategoryTotals([
+      new Date(`${given.from}T00:00:00`),
+      new Date(`${given.to}T00:00:00`),
+    ])
 
-    expect(totals.find((total) => total.key === "category:10")).toMatchObject({
-      categoryName: "Food",
-      totalAmount: 1000,
-      budgetDifference: 29000,
-    })
-    expect(totals.find((total) => total.key === "uncategorized")).toMatchObject({
-      categoryName: "Uncategorized",
-      totalAmount: 2500,
-      budgetDifference: null,
-    })
+    expect(totals).toMatchObject(then.totals)
   })
 
   it("Unknownという名前のカテゴリと未分類支払いを別keyで返す", async () => {
@@ -260,27 +259,6 @@ describe("fetchCategoryTotals", () => {
     })
   })
 
-  it("ピン留めカテゴリを優先し、同一グループ内はID昇順で返す", async () => {
-    server.resetHandlers(
-      ...createCategoryHandlers({
-        get: {
-          pinnedCategoryIds: [30, 10],
-        },
-      }),
-      ...createPaymentHandlers(),
-    )
-
-    const totals = await fetchCategoryTotals([new Date("2025-06-01"), new Date("2025-06-30")])
-
-    expect(totals.map((total) => total.key)).toEqual([
-      "category:10",
-      "category:30",
-      "category:20",
-      "uncategorized",
-    ])
-    expect(totals.map((total) => total.pinned)).toEqual([true, true, false, false])
-  })
-
   it("カテゴリ、月内未分類支払い、有効予算を取得するqueryを送る", async () => {
     const requestCapture: {
       categoriesUrl: URL | null
@@ -329,33 +307,6 @@ describe("fetchCategoryTotals", () => {
       "lte.2025-06-30",
     ])
     expect(requestCapture.budgetBody).toEqual({ p_target_month: "2025-06-01" })
-  })
-
-  it("予算なし状態と0円予算を区別して差分を返す", async () => {
-    server.resetHandlers(
-      ...createCategoryHandlers({
-        get: {
-          budgetRows: [
-            { category_id: 10, status: "amount", amount: 0 },
-            { category_id: 20, status: "none", amount: null },
-          ],
-        },
-      }),
-      ...createPaymentHandlers(),
-    )
-
-    const totals = await fetchCategoryTotals([new Date("2025-06-01"), new Date("2025-06-30")])
-
-    expect(totals.find((total) => total.key === "category:10")).toMatchObject({
-      budgetStatus: "amount",
-      budgetAmount: 0,
-      budgetDifference: -1000,
-    })
-    expect(totals.find((total) => total.key === "category:20")).toMatchObject({
-      budgetStatus: "none",
-      budgetAmount: null,
-      budgetDifference: null,
-    })
   })
 
   it("レスポンスshapeが不正ならエラーにする", async () => {

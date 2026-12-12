@@ -3,6 +3,7 @@ import { runInNewContext } from "node:vm"
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test"
 
+import startupThemes from "../../../../../docs/harness/contracts/account/theme.json"
 import entryHtml from "../../../index.html?raw"
 import { act, cleanup, renderHook } from "../../test/test-utils"
 import { usePreferredTheme } from "./usePreferredTheme"
@@ -59,20 +60,9 @@ describe("ページ起動時の配色", () => {
     runInNewContext(startupCode, { document, window, localStorage, getComputedStyle })
   }
 
-  test.each([
-    ["light", false, false],
-    ["light", true, false],
-    ["dark", false, true],
-    ["dark", true, true],
-    ["system", false, false],
-    ["system", true, true],
-    [null, false, false],
-    [null, true, true],
-    ["invalid", false, false],
-    ["invalid", true, true],
-  ] as const)(
-    "React未起動でも設定=%s・OSダーク=%sからダーク=%sを適用する",
-    (preference, systemDark, expectedDark) => {
+  test.each(startupThemes.examples)(
+    "$name",
+    ({ given: { preference, systemDark }, then: { dark: expectedDark } }) => {
       if (preference !== null) localStorage.setItem("theme", preference)
       Object.assign(mediaQuery, { matches: systemDark })
 

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "kind": "account_deletion",
+  "examples": [
+    {
+      "name": "削除予約を送信した端末で本人に受付を通知しログアウトする",
+      "given": {
+        "submittedHere": true,
+        "sameUser": true
+      },
+      "then": {
+        "localSignOut": true,
+        "showReceipt": true
+      }
+    },
+    {
+      "name": "別端末で削除予約を検知したら受付通知を出さずログアウトする",
+      "given": {
+        "submittedHere": false,
+        "sameUser": true
+      },
+      "then": {
+        "localSignOut": true,
+        "showReceipt": false
+      }
+    },
+    {
+      "name": "削除予約の受付時に別の利用者に切り替わっていたら通知もログアウトもしない",
+      "given": {
+        "submittedHere": true,
+        "sameUser": false
+      },
+      "then": {
+        "localSignOut": false,
+        "showReceipt": false
+      }
+    }
+  ]
+}

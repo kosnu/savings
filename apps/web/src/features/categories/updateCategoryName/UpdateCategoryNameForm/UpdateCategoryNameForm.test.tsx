@@ -4,12 +4,12 @@ import type { ReactElement } from "react"
 import { fn } from "storybook/test"
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 
+import settings from "../../../../../../../docs/harness/contracts/categories/settings.json"
 import { createCategorySettingsHandlers } from "../../../../test/msw/handlers/categorySettings"
 import { server } from "../../../../test/msw/server"
 import { act, render, screen, waitFor, within } from "../../../../test/test-utils"
 import { createDeferred } from "../../../../test/utils/createDeferred"
 import { POSTGRES_UNIQUE_VIOLATION_CODE } from "../../../../utils/postgresError"
-import { categoryPinLimitErrorMessage } from "../../categoryPinLimitError"
 import * as stories from "./UpdateCategoryNameForm.stories"
 
 const { Default } = composeStories(stories)
@@ -72,7 +72,7 @@ describe("UpdateCategoryNameForm", () => {
     })
   })
 
-  test("ピン状態だけを変更して保存できる", async () => {
+  test.each(settings.update)("$name", async ({ given, then }) => {
     const onSuccess = fn()
     let requestBody: Record<string, unknown> | undefined
 
@@ -83,125 +83,48 @@ describe("UpdateCategoryNameForm", () => {
       }),
     )
 
-    const { user } = await renderStory(<Default onSuccess={onSuccess} />)
-
-    await user.click(screen.getByRole("checkbox", { name: "Pin category" }))
-    await user.click(screen.getByRole("button", { name: "Save" }))
-
-    await waitFor(() => {
-      expect(onSuccess).toHaveBeenCalledTimes(1)
-    })
-    expect(requestBody).toEqual({
-      p_budget_action: "keep",
-      p_budget_amount: null,
-      p_category_id: 10,
-      p_category_name: "Food",
-      p_effective_month: expect.any(String),
-      p_pinned: false,
-    })
-  })
-
-  test("カテゴリ名とピン状態を同時に変更して保存できる", async () => {
-    const onSuccess = fn()
-    let requestBody: Record<string, unknown> | undefined
-
-    server.resetHandlers(
-      http.post(UPDATE_CATEGORY_WITH_PIN_URL, async ({ request }) => {
-        requestBody = (await request.json()) as Record<string, unknown>
-        return HttpResponse.json(null)
-      }),
-    )
-
-    const { user } = await renderStory(<Default onSuccess={onSuccess} />)
-    const nameInput = screen.getByRole("textbox", { name: /Name/ })
-
-    await user.clear(nameInput)
-    await user.type(nameInput, "Groceries")
-    await user.click(screen.getByRole("checkbox", { name: "Pin category" }))
-    await user.click(screen.getByRole("button", { name: "Save" }))
-
-    await waitFor(() => {
-      expect(onSuccess).toHaveBeenCalledTimes(1)
-    })
-    expect(requestBody).toEqual({
-      p_budget_action: "keep",
-      p_budget_amount: null,
-      p_category_id: 10,
-      p_category_name: "Groceries",
-      p_effective_month: expect.any(String),
-      p_pinned: false,
-    })
-  })
-
-  test("予算額を入力するとset actionで保存する", async () => {
-    const onSuccess = fn()
-    let requestBody: Record<string, unknown> | undefined
-
-    server.resetHandlers(
-      http.post(UPDATE_CATEGORY_WITH_PIN_URL, async ({ request }) => {
-        requestBody = (await request.json()) as Record<string, unknown>
-        return HttpResponse.json(null)
-      }),
-    )
-
-    const { user } = await renderStory(<Default onSuccess={onSuccess} />)
-
-    await user.type(screen.getByRole("textbox", { name: "Budget" }), "0")
-    await user.click(screen.getByRole("button", { name: "Save" }))
-
-    await waitFor(() => {
-      expect(onSuccess).toHaveBeenCalledTimes(1)
-    })
-    expect(requestBody).toEqual({
-      p_budget_action: "set",
-      p_budget_amount: 0,
-      p_category_id: 10,
-      p_category_name: "Food",
-      p_effective_month: expect.any(String),
-      p_pinned: true,
-    })
-  })
-
-  test("既存予算を空欄にするとunset actionで保存する", async () => {
-    const onSuccess = fn()
-    let requestBody: Record<string, unknown> | undefined
-
-    server.resetHandlers(
-      http.post(UPDATE_CATEGORY_WITH_PIN_URL, async ({ request }) => {
-        requestBody = (await request.json()) as Record<string, unknown>
-        return HttpResponse.json(null)
-      }),
-    )
-
+    const { id, name, pinned, budgetYen } = given.category
     const { user } = await renderStory(
       <Default
         category={{
-          id: 10,
-          name: "Food",
-          pinned: true,
-          budgetStatus: "amount",
-          budgetAmount: 5000,
+          id,
+          name,
+          pinned,
+          budgetStatus: budgetYen === null ? "unset" : "amount",
+          budgetAmount: budgetYen,
         }}
         onSuccess={onSuccess}
       />,
     )
 
-    const budgetInput = screen.getByRole("textbox", { name: "Budget" })
-    expect(budgetInput).toHaveValue("5000")
-
-    await user.clear(budgetInput)
+    if (given.renameTo !== null) {
+      const nameInput = screen.getByRole("textbox", { name: /Name/ })
+      await user.clear(nameInput)
+      await user.type(nameInput, given.renameTo)
+    }
+    if (given.budgetInput !== null) {
+      const budgetInput = screen.getByRole("textbox", { name: "Budget" })
+      expect(budgetInput).toHaveValue(String(budgetYen ?? ""))
+      await user.clear(budgetInput)
+      if (given.budgetInput !== "") {
+        await user.type(budgetInput, given.budgetInput)
+      }
+    }
+    if (given.togglePin) {
+      await user.click(screen.getByRole("checkbox", { name: "Pin category" }))
+    }
     await user.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(() => {
       expect(onSuccess).toHaveBeenCalledTimes(1)
     })
     expect(requestBody).toEqual({
-      p_budget_action: "unset",
-      p_budget_amount: null,
-      p_category_id: 10,
-      p_category_name: "Food",
+      p_budget_action: then.budgetAction,
+      p_budget_amount: then.budgetYen,
+      p_category_id: id,
+      p_category_name: then.categoryName,
       p_effective_month: expect.any(String),
-      p_pinned: true,
+      p_pinned: then.pinned,
     })
   })
 
@@ -308,7 +231,7 @@ describe("UpdateCategoryNameForm", () => {
     expect(onSuccess).not.toHaveBeenCalled()
   })
 
-  test("pin数が3件ある状態で未ピン留めカテゴリをピン留めするとRPCを呼ばずエラーを表示する", async () => {
+  test.each(settings.pinLimit)("$name", async ({ given, then }) => {
     let requestCount = 0
 
     server.resetHandlers(
@@ -321,7 +244,7 @@ describe("UpdateCategoryNameForm", () => {
     const { user } = await renderStory(
       <Default
         category={{ id: 20, name: "Daily Necessities", pinned: false }}
-        currentPinnedCount={3}
+        currentPinnedCount={given.pinnedCount}
         onSuccess={onSuccess}
       />,
     )
@@ -329,9 +252,9 @@ describe("UpdateCategoryNameForm", () => {
     await user.click(screen.getByRole("checkbox", { name: "Pin category" }))
     await user.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText(categoryPinLimitErrorMessage)).toBeInTheDocument()
+    expect(await screen.findByText(then.message)).toBeInTheDocument()
     expect(screen.queryByText("Failed to save category.")).not.toBeInTheDocument()
-    expect(requestCount).toBe(0)
+    expect(requestCount).toBe(then.saveRequests)
     expect(onSuccess).not.toHaveBeenCalled()
   })
 })
