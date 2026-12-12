@@ -523,15 +523,99 @@ describe("HomePage", () => {
     expect(screen.queryByLabelText("Payments for June")).not.toBeInTheDocument()
   })
 
-  test("選択月の支払いから該当月の詳細へ移動できる", async () => {
+  test.each(["閉じるボタン", "Escape", "ブラウザバック"])(
+    "支払い詳細の読み込みから%sで閉じるまで同じ年月のホームを維持する",
+    async (closeMethod) => {
+      const response = createDeferred()
+      server.use(
+        http.get("*/rest/v1/payments", async ({ request }) => {
+          if (new URL(request.url).searchParams.has("id")) await response.promise
+        }),
+      )
+      // 一覧への一時的な遷移と履歴上の詳細URLも確認するため、本番のroute treeを使う。
+      const home = "/?year=2025&month=6"
+      const router = createRouter({
+        routeTree: appRouter.options.routeTree,
+        history: createMemoryHistory({ initialEntries: [home] }),
+        parseSearch: appRouter.options.parseSearch,
+        stringifySearch: appRouter.options.stringifySearch,
+        context: { authStatus: "authenticated", supabaseSession: mockSession() },
+      })
+      const paths: string[] = []
+      router.subscribe("onBeforeNavigate", ({ toLocation }) => paths.push(toLocation.pathname))
+      const { user } = render(<RouterProvider router={router} />)
+      const recent = await screen.findByLabelText("Payments for June")
+      const payment = await within(recent).findByRole("button", { name: /Jun 2, 2025/ })
+      const total = await screen.findByLabelText("Total spending")
+      await user.click(payment)
+      const dialog = await screen.findByRole("dialog", { name: /payment details/i })
+      expect(await within(dialog).findByLabelText("loading payment details")).toBeVisible()
+      expect(total).toBeVisible()
+      expect(screen.queryByLabelText("payment-list")).not.toBeInTheDocument()
+      response.resolve()
+
+      expect(await within(dialog).findByText("¥1,000")).toBeVisible()
+      expect(router.history.location.href).toBe("/payments/details/1?year=2025&month=6")
+      expect(total).toBeVisible()
+      expect(recent).toContainElement(payment)
+      expect(screen.queryByLabelText("payment-list")).not.toBeInTheDocument()
+
+      if (closeMethod === "ブラウザバック") {
+        router.history.back()
+      } else if (closeMethod === "Escape") {
+        await user.keyboard("{Escape}")
+      } else {
+        await user.click(within(dialog).getByRole("button", { name: /close payment details/i }))
+      }
+
+      await waitFor(() => expect(dialog).not.toBeInTheDocument())
+      expect(router.history.location.href).toBe(home)
+      expect(router.history.canGoBack()).toBe(false)
+      expect(new Set(paths)).toEqual(new Set(["/"]))
+      expect(screen.getByRole("button", { name: "June 2025" })).toBeVisible()
+      expect(payment).toBeVisible()
+
+      if (closeMethod === "ブラウザバック") {
+        router.history.forward()
+        const reopened = await screen.findByRole("dialog", { name: /payment details/i })
+        expect(await within(reopened).findByText("¥1,000")).toBeVisible()
+        expect(total).toBeVisible()
+      }
+    },
+  )
+
+  test("ホームで支払いを編集・削除すると明細と月次集計が更新される", async () => {
+    server.use(...createPaymentHandlers({ update: { persistFor: { id: 1, book_id: 1 } } }))
     const { user } = render(<Default />)
     const recent = await screen.findByLabelText("Payments for June")
     await user.click(await within(recent).findByRole("button", { name: /Jun 2, 2025/ }))
-    expect(await screen.findByRole("combobox", { name: "Year", hidden: true })).toHaveTextContent(
-      "2025",
+    const details = within(await screen.findByRole("dialog", { name: /payment details/i }))
+    await user.click(await details.findByRole("button", { name: /edit amount/i }))
+    const amount = details.getByRole("textbox", { name: /amount/i })
+    await user.clear(amount)
+    await user.type(amount, "2500")
+    await user.click(details.getByRole("button", { name: /save amount/i }))
+    expect(await details.findByText("¥2,500")).toBeVisible()
+    expect(await within(recent).findByText("¥2,500")).toBeVisible()
+    await waitFor(() => expect(screen.getByLabelText("Total spending")).toHaveTextContent("¥6,500"))
+
+    await user.click(details.getByRole("button", { name: /delete this payment/i }))
+    const confirmation = await screen.findByRole("dialog", { name: /delete this payment/i })
+    server.use(
+      ...createPaymentHandlers({
+        initialRows: [mapPaymentToRow(payments[1])],
+        delete: { response: { id: 1 } },
+      }),
     )
-    expect(screen.getByRole("combobox", { name: "Month", hidden: true })).toHaveTextContent("June")
-    expect(await screen.findByRole("dialog", { name: /payment details/i })).toBeInTheDocument()
+    await user.click(within(confirmation).getByRole("button", { name: /^delete$/i }))
+    await waitFor(() => {
+      expect(confirmation).not.toBeInTheDocument()
+      expect(screen.queryByRole("dialog", { name: /payment details/i })).not.toBeInTheDocument()
+    })
+    expect(screen.getByRole("button", { name: "June 2025" })).toBeVisible()
+    expect(within(recent).queryByText("¥2,500")).not.toBeInTheDocument()
+    expect(within(recent).getByText("¥4,000")).toBeVisible()
+    expect(screen.getByLabelText("Total spending")).toHaveTextContent("¥4,000")
   })
 
   test("空状態から追加すると案内が消え、選択月の支払い欄と月次集計が再取得される", async () => {

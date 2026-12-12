@@ -18,11 +18,10 @@ import {
 } from "../../../../test/test-utils"
 import { mapPaymentToRow } from "../../../../test/utils/mapPaymentToRow"
 import { paymentQueryKeys } from "../../queryKeys"
-import { paymentsSearchSchema } from "../paymentsSearchSchema"
 import { RecentPayments } from "./RecentPayments"
 import * as stories from "./RecentPayments.stories"
 
-const { Empty, Loading, Error: ErrorStory } = composeStories(stories)
+const { Default, Empty, Loading, Error: ErrorStory } = composeStories(stories)
 
 // Storyのrouterは初期argsを保持するため、同じ境界での条件変更は専用の操作で検証する。
 function renderRecoveryScenario() {
@@ -69,35 +68,21 @@ describe("RecentPayments", () => {
     ).toBeInTheDocument()
   })
 
-  test("選択月の支払いを詳細URLで開く", async () => {
+  test("選択した支払いの保存日を明細と詳細に表示する", async () => {
     const row = {
       ...mapPaymentToRow(payments[0]),
       date: "2025-06-15",
       note: "保存日を保持する支出",
     }
     server.resetHandlers(...createPaymentHandlers({ initialRows: [row] }))
-    // 詳細URLとsearchの遷移を検証するため、Storyの固定routerではなく遷移先を持つrouterを使う。
-    const { router, user } = renderWithRouter("/?year=2025&month=6", (root) => [
-      createRoute({
-        getParentRoute: () => root,
-        path: "/",
-        component: () => <RecentPayments {...stories.default.args} />,
-      }),
-      createRoute({
-        getParentRoute: () => root,
-        path: "/payments/details/$paymentId",
-        validateSearch: paymentsSearchSchema,
-        component: () => <div>詳細の遷移先</div>,
-      }),
-    ])
+    const { user } = render(<Default />)
     const payment = await screen.findByRole("button", { name: /保存日を保持する支出/ })
     expect(payment).toHaveTextContent("Jun 15, 2025")
 
     await user.click(payment)
 
-    expect(await screen.findByText("詳細の遷移先")).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe(`/payments/details/${row.id}`)
-    expect(router.state.location.search).toEqual({ year: "2025", month: "6" })
+    const dialog = await screen.findByRole("dialog", { name: /payment details/i })
+    expect(await within(dialog).findByText("Jun 15, 2025")).toBeVisible()
   })
 
   test("同じBookのまま再試行し、取得失敗から正常表示へ復帰する", async () => {

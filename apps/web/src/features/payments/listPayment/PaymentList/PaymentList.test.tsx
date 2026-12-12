@@ -64,6 +64,7 @@ function renderPaymentList(initialEntry: string) {
 describe("PaymentList", () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     server.resetHandlers(...createPaymentHandlers(), ...createCategoryHandlers())
   })
 
@@ -273,6 +274,30 @@ describe("PaymentList", () => {
     })
   })
 
+  test("一覧から詳細を開いて閉じるとスクロール位置と元の行のフォーカスを維持する", async () => {
+    const { user } = renderPaymentList("/payments?year=2025&month=6")
+    const payment = (await screen.findAllByRole("button", { name: /コンビニ/ }))[0]
+    // jsdom では scrollTo が空実装なので、ルーターと画面からのスクロールを反映する。
+    vi.stubGlobal("scrollY", 300)
+    vi.spyOn(window, "scrollTo").mockImplementation(
+      (options?: ScrollToOptions | number, y?: number) => {
+        const top = typeof options === "number" ? y : options?.top
+        if (top !== undefined) vi.stubGlobal("scrollY", top)
+      },
+    )
+
+    await user.click(payment)
+    const dialog = await screen.findByRole("dialog", { name: /payment details/i })
+    expect(window.scrollY).toBe(300)
+
+    await user.click(within(dialog).getByRole("button", { name: /close payment details/i }))
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument()
+      expect(payment).toHaveFocus()
+    })
+    expect(window.scrollY).toBe(300)
+  })
+
   test("一覧から開いた詳細は閉じて履歴を進めた後も元の一覧URLへ戻る", async () => {
     server.resetHandlers(...createPaymentHandlers(), ...createCategoryHandlers())
     const { router, user } = renderPaymentList("/payments?year=2025&month=6&category=10")
@@ -281,6 +306,7 @@ describe("PaymentList", () => {
     await user.click(paymentButton)
 
     const dialog = await screen.findByRole("dialog", { name: /payment details/i })
+    expect(screen.getByLabelText("payment-list")).toContainElement(paymentButton)
     await user.click(within(dialog).getByRole("button", { name: /close payment details/i }))
 
     await waitFor(() => {
@@ -289,6 +315,7 @@ describe("PaymentList", () => {
       expect(screen.queryByRole("dialog", { name: /payment details/i })).not.toBeInTheDocument()
     })
 
+    expect(paymentButton).toBeVisible()
     router.history.forward()
     const reopenedDialog = await screen.findByRole("dialog", { name: /payment details/i })
     await user.click(within(reopenedDialog).getByRole("button", { name: /close payment details/i }))
@@ -299,34 +326,6 @@ describe("PaymentList", () => {
       expect(screen.queryByRole("dialog", { name: /payment details/i })).not.toBeInTheDocument()
     })
   })
-
-  test.each(["閉じるボタン", "Escape"])(
-    "ホームから開いた詳細を%sで閉じると元のホームの年月へ戻る",
-    async (closeMethod) => {
-      server.resetHandlers(...createPaymentHandlers(), ...createCategoryHandlers())
-      const { router, user } = renderPaymentList("/?year=2025&month=6")
-
-      await user.click((await screen.findAllByRole("button", { name: /コンビニ/ }))[0])
-
-      const dialog = await screen.findByRole("dialog", { name: /payment details/i })
-      await within(dialog).findByText("Daily Necessities")
-      expect(router.state.location.pathname).toMatch(/^\/payments\/details\/\d+$/)
-      expect(router.state.location.search).toEqual({ year: "2025", month: "6" })
-
-      if (closeMethod === "Escape") {
-        await user.keyboard("{Escape}")
-      } else {
-        await user.click(within(dialog).getByRole("button", { name: /close payment details/i }))
-      }
-
-      await waitFor(() => {
-        expect(router.state.location.href).toBe("/?year=2025&month=6")
-        expect(router.state.location.state.__TSR_index).toBe(0)
-        expect(screen.queryByRole("dialog", { name: /payment details/i })).not.toBeInTheDocument()
-      })
-      expect(await screen.findByLabelText("Payments for June")).toBeInTheDocument()
-    },
-  )
 
   test("詳細URLを直接開いて閉じると年月を維持してホームへ置き換える", async () => {
     server.resetHandlers(...createPaymentHandlers(), ...createCategoryHandlers())

@@ -133,6 +133,26 @@ export const Default: Story = {
     ).not.toBeInTheDocument()
   },
 }
+
+export const PaymentDetails: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const total = await canvas.findByLabelText("Total spending")
+    const payment = await canvas.findByRole("button", { name: /Jun 2, 2025/ })
+    payment.focus()
+    await userEvent.keyboard("{Enter}")
+    const dialog = await body.findByRole("dialog", { name: /payment details/i })
+    await expect(await within(dialog).findByText("¥1,000")).toBeVisible()
+    await expect(total).toBeVisible()
+    await expect(canvas.queryByLabelText("payment-list")).not.toBeInTheDocument()
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument()
+      expect(payment).toHaveFocus()
+    })
+  },
+}
+
 export const Empty: Story = {
   parameters: {
     msw: {
