@@ -59,6 +59,8 @@ rm /tmp/harness-rule-paths.json
 
 機械で選べる必須コマンドに加え、Intentや規約が求める実動作、追加テスト、evalを個別に実行する。既存の `verify --base <比較元> --input <一時JSON>` も利用できる。入力は委任範囲の `paths`、実行するargv配列の `commands`、実差分に必要な規約IDの `rules`。既存形式では不足する必須コマンド・規約を拒否し、所定の工程記録の追加・更新を補助差分として扱う。path指定方式では工程記録も明示的に範囲へ含める。
 
+Supabaseのmigration・DBテスト・config・隔離検証が読むSQLや契約、検証器の実装が変わると、Coreは既存の[隔離検証](../../tools/supabase-check/README.md#実行)を選ぶ。事前に `pnpm ci` とGo・Dockerが必要。共有ローカルDBのresetやDev・Prdへの接続で代用しない。Docker等が使えない場合は隔離検証を成功扱いにせず、未確認の範囲を報告する。
+
 [検証順序](../../AGENTS.md#verification)と[ハーネス変更時のeval](workflow.md#ハーネス変更時のeval)も適用する。
 
 ## 工程結果の更新

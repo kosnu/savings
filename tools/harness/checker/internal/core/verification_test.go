@@ -212,3 +212,38 @@ func TestHarnessModulesRequireTheirOwnChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestSupabaseVerificationFollowsInputs(t *testing.T) {
+	s := fixture(t)
+	isolated := []string{"pnpm", "exec", "go", "-C", "tools/supabase-check", "run", ".", "local", "--root", "../.."}
+	unit := []string{"go", "-C", "tools/supabase-check", "test", "./..."}
+	vet := []string{"go", "-C", "tools/supabase-check", "vet", "./..."}
+	for _, tc := range []struct {
+		path string
+		want [][]string
+	}{
+		{"apps/api/supabase/migrations/example.sql", [][]string{isolated}},
+		{"apps/api/supabase/tests/example.test.sql", [][]string{isolated}},
+		{"apps/api/supabase/config.toml", [][]string{isolated}},
+		{"apps/api/supabase/operations/account_deletion_jobs.sql", [][]string{isolated}},
+		{"docs/harness/contracts/monthly-budget/changes.json", [][]string{isolated}},
+		{"docs/harness/contracts/summary/monthly.json", [][]string{isolated}},
+		{"tools/supabase-check/local.go", [][]string{unit, vet, isolated}},
+		{"tools/supabase-check/local_test.go", [][]string{unit, vet}},
+		{"tools/supabase-check/go.sum", [][]string{unit, vet, isolated}},
+		{"tools/supabase-check/README.md", nil},
+		{"apps/api/supabase/seed/example.sql", nil},
+		{"docs/harness/domain/payment.md", nil},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			got := s.mandatoryCommands([]string{tc.path, tc.path})
+			if !slices.EqualFunc(got[1:], tc.want, slices.Equal[[]string]) {
+				t.Fatalf("commands for %s: got %v, want %v", tc.path, got[1:], tc.want)
+			}
+			if slices.ContainsFunc(tc.want, func(c []string) bool { return slices.Equal(c, isolated) }) &&
+				requireCommandSet(got, got[:len(got)-1]) == nil {
+				t.Fatal("required isolated verification can be omitted")
+			}
+		})
+	}
+}
