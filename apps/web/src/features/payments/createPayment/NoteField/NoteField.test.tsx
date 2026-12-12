@@ -10,7 +10,7 @@ describe("CreatePayment NoteField", () => {
   test("Default story では入力値を更新できる", async () => {
     const { user } = render(<Default />)
 
-    const textfield = screen.getByRole("textbox", { name: /note/i })
+    const textfield = screen.getByRole("combobox", { name: /note/i })
     await user.type(textfield, "This is a note")
 
     expect(textfield).toHaveValue("This is a note")

@@ -166,7 +166,7 @@ function selectLastFrequentPayment(width: number, height: number): Story {
       expect(visible.left).toBeGreaterThanOrEqual(bounds.left - 1)
       expect(visible.right).toBeLessThanOrEqual(bounds.right + 1)
       await userEvent.click(last)
-      await expect(fields.getByRole("textbox", { name: "Note" })).toHaveValue(
+      await expect(fields.getByRole("combobox", { name: "Note" })).toHaveValue(
         "長い候補メモ5ABCDEFGHIJKLMNOPQRSTUVW",
       )
       await expect(fields.getByRole("textbox", { name: "Amount*" })).toHaveValue("1000")
@@ -240,6 +240,56 @@ export const JapaneseActionSizes: Story = {
 export const MobileActionSizes: Story = {
   ...actionSizes(MobileForm),
   tags: ["!visual-test", "browser-test", "dimension-test"],
+}
+
+const mobileWithNotes = openForm(390, 844, "en", true)
+
+export const NoteSelectionDuringViewportResize: Story = {
+  ...mobileWithNotes,
+  tags: ["!visual-test", "browser-test", "dimension-test"],
+  play: async (context) => {
+    await mobileWithNotes.play?.(context)
+    const body = within(context.canvasElement.ownerDocument.body)
+    const dialog = body.getByRole("dialog", { name: "Create payment" })
+    const fields = within(dialog)
+    const note = fields.getByRole("combobox", { name: "Note" })
+    const amount = fields.getByRole("textbox", { name: "Amount*" })
+    const viewport = window.visualViewport
+    if (!viewport) throw new Error("Visual Viewport がありません")
+
+    await userEvent.pointer({ keys: "[TouchA]", target: note })
+    const list = await body.findByRole("listbox")
+    const popup = list.parentElement
+    if (!popup) throw new Error("候補の表示領域がありません")
+    const initialHeight = viewport.height
+    // キーボードの表示中に使える高さが段階的に減る状況を再現する。
+    let height = initialHeight
+    Object.defineProperty(viewport, "height", { configurable: true, get: () => height })
+    try {
+      for (const decrease of [120, 240, 320]) {
+        height = initialHeight - decrease
+        viewport.dispatchEvent(new Event("resize"))
+        await waitFor(() => {
+          const input = note.getBoundingClientRect()
+          const bounds = popup.getBoundingClientRect()
+          expect(bounds.height).toBeGreaterThan(0)
+          expect(bounds.top).toBeGreaterThanOrEqual(0)
+          expect(bounds.bottom).toBeLessThanOrEqual(height)
+          expect(
+            Math.min(Math.abs(input.bottom - bounds.top), Math.abs(input.top - bounds.bottom)),
+          ).toBeLessThanOrEqual(10)
+        })
+      }
+      const first = within(list).getAllByRole("option")[0]
+      await userEvent.pointer({ keys: "[TouchA]", target: first })
+      await expect(note).toHaveValue("長い候補メモ1ABCDEFGHIJKLMNOPQRSTUVW")
+      await expect(note).toHaveFocus()
+      await expect(amount).toHaveValue("")
+    } finally {
+      Reflect.deleteProperty(viewport, "height")
+      viewport.dispatchEvent(new Event("resize"))
+    }
+  },
 }
 
 export const CategorySelectionDuringViewportResize: Story = {

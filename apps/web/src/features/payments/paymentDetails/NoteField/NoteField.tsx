@@ -136,6 +136,7 @@ export function NoteField({
           messages={messages}
         >
           <NoteInput
+            bookId={bookId}
             autoFocus
             disabled={isPending}
             id={id}

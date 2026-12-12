@@ -94,7 +94,7 @@ function detailsStory(
       const editNote = await dialog.findByRole("button", { name: /edit note/i })
       if (state === "note") {
         await userEvent.click(editNote)
-        await dialog.findByRole("textbox", { name: "Note" })
+        await dialog.findByRole("combobox", { name: "Note" })
       } else if (state === "amountError") {
         await userEvent.click(dialog.getByRole("button", { name: /edit amount/i }))
         const amount = dialog.getByRole("textbox", { name: /amount/i })

@@ -77,13 +77,13 @@ describe("PaymentDetailsOverlay", () => {
     const dialog = await screen.findByRole("dialog", { name: /payment details/i })
     await user.click(await within(dialog).findByRole("button", { name: /edit note/i }))
 
-    const noteInput = within(dialog).getByRole("textbox", { name: /note/i })
+    const noteInput = within(dialog).getByRole("combobox", { name: /note/i })
     await user.clear(noteInput)
     await user.type(noteInput, "ドラッグストア")
     await user.keyboard("{Escape}")
 
     expect(screen.getByRole("dialog", { name: /payment details/i })).toBeInTheDocument()
-    expect(within(dialog).queryByRole("textbox", { name: /note/i })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole("combobox", { name: /note/i })).not.toBeInTheDocument()
     expect(within(dialog).getByText("コンビニ")).toBeInTheDocument()
   })
 
@@ -93,7 +93,7 @@ describe("PaymentDetailsOverlay", () => {
     const dialog = await screen.findByRole("dialog", { name: /payment details/i })
     await user.click(await within(dialog).findByRole("button", { name: /edit note/i }))
 
-    const noteInput = within(dialog).getByRole("textbox", { name: /note/i })
+    const noteInput = within(dialog).getByRole("combobox", { name: /note/i })
     await user.clear(noteInput)
     await user.type(noteInput, "ドラッグストア")
 
@@ -103,7 +103,7 @@ describe("PaymentDetailsOverlay", () => {
     const reopenedDialog = await screen.findByRole("dialog", { name: /payment details/i })
     await user.click(await within(reopenedDialog).findByRole("button", { name: /edit note/i }))
 
-    expect(within(reopenedDialog).getByRole("textbox", { name: /note/i })).toHaveValue("コンビニ")
+    expect(within(reopenedDialog).getByRole("combobox", { name: /note/i })).toHaveValue("コンビニ")
   })
 
   test("note 編集中は amount の編集導線を無効化する", async () => {
