@@ -1,13 +1,15 @@
-import { Cross1Icon, ExclamationTriangleIcon } from "@radix-ui/react-icons"
+import { Dialog } from "@base-ui/react/dialog"
+import { Cross1Icon } from "@radix-ui/react-icons"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { useCallback, useRef, type RefObject, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button, IconButton } from "../../components/buttons/ActionButton"
+import { Callout } from "../../components/feedbacks/Callout"
 import { Flex } from "../../components/layout/Layout"
 import { Logo } from "../../components/misc/Logo"
-import { Callout, Separator } from "../../components/misc/Surface"
+import { Separator } from "../../components/misc/Surface"
 import { Text } from "../../components/misc/Typography"
 import { getSupabaseClient } from "../../lib/supabase"
 
@@ -16,12 +18,20 @@ import styles from "./Sidebar.module.css"
 interface SidebarProps {
   children?: ReactNode
   id?: string
+  menuButton?: RefObject<HTMLButtonElement | null>
   open: boolean
   permanent?: boolean
   onClose: () => void
 }
 
-export function Sidebar({ children, id, open, permanent = false, onClose }: SidebarProps) {
+export function Sidebar({
+  children,
+  id,
+  menuButton,
+  open,
+  permanent = false,
+  onClose,
+}: SidebarProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const supabase = getSupabaseClient()
@@ -29,20 +39,7 @@ export function Sidebar({ children, id, open, permanent = false, onClose }: Side
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [logoutFailed, setLogoutFailed] = useState(false)
   const closeButton = useRef<HTMLButtonElement>(null)
-  const drawerOpen = open && !permanent
   const collapsed = permanent && !open
-  const drawerHidden = !permanent && !open
-
-  useEffect(() => {
-    if (!drawerOpen) return
-
-    closeButton.current?.focus()
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) onClose()
-    }
-    document.addEventListener("keydown", closeOnEscape)
-    return () => document.removeEventListener("keydown", closeOnEscape)
-  }, [drawerOpen, onClose])
 
   const handleLogout = useCallback(async () => {
     if (isLoggingOut) return
@@ -69,77 +66,87 @@ export function Sidebar({ children, id, open, permanent = false, onClose }: Side
     }
   }, [isLoggingOut, navigate, onClose, queryClient, supabase])
 
-  return (
+  const content = (
     <>
-      {drawerOpen ? (
-        <div
-          aria-hidden="true"
-          className={styles.backdrop}
-          data-testid="sidebar-backdrop"
-          onClick={onClose}
-        />
-      ) : null}
-      <aside
-        id={id}
-        aria-hidden={drawerHidden || undefined}
-        inert={drawerHidden}
-        data-open={open}
-        data-permanent={permanent}
-        className={styles.sidebar}
-      >
-        <Flex className={styles.sidebarHeader} p="4" justify="between" align="center" gap="4">
-          <Button asChild variant="ghost" size="3" color="gray">
-            <Link to="/" aria-label={t("app.name")} onClick={onClose}>
-              <Logo width={24} height={24} alt="" />
-              {!collapsed && (
-                <Text size="3" weight="bold">
-                  {t("app.name")}
-                </Text>
-              )}
-            </Link>
-          </Button>
-          {!permanent && (
-            <IconButton
-              ref={closeButton}
-              aria-label={t("common.close", { target: "sidebar" })}
-              variant="ghost"
-              onClick={onClose}
-            >
-              <Cross1Icon />
-            </IconButton>
+      <Flex className={styles.sidebarHeader} justify="between" align="center" gap="4">
+        <Link className={styles.brand} to="/" aria-label={t("app.name")} onClick={onClose}>
+          <Logo width={24} height={24} alt="" />
+          {!collapsed && (
+            <Text size="3" weight="bold">
+              {t("app.name")}
+            </Text>
           )}
-        </Flex>
-        {!permanent && <Separator size="4" />}
-        <Flex asChild className={styles.sidebarContents} direction="column" gap="3" p="4">
-          <nav aria-label={t("navigation.main")}>{children}</nav>
-        </Flex>
-        {!permanent && <Separator size="4" />}
-        <Flex className={styles.sidebarFooter} direction="column" gap="3" p="4">
-          {logoutFailed ? (
-            <Callout.Root
-              aria-live="polite"
-              className={styles.logoutError}
-              role="alert"
-              color="red"
-              variant="surface"
-              size="1"
-            >
-              <Callout.Icon>
-                <ExclamationTriangleIcon />
-              </Callout.Icon>
-              <Callout.Text>{t("auth.logoutFailed")}</Callout.Text>
-            </Callout.Root>
-          ) : null}
-          <Button
-            color="gray"
-            loading={isLoggingOut}
-            variant="soft"
-            onClick={() => void handleLogout()}
-          >
-            {t("auth.logout")}
-          </Button>
-        </Flex>
-      </aside>
+        </Link>
+        {!permanent && (
+          <Dialog.Close
+            render={
+              <IconButton
+                ref={closeButton}
+                aria-label={t("common.close", { target: "sidebar" })}
+                variant="ghost"
+              >
+                <Cross1Icon />
+              </IconButton>
+            }
+          />
+        )}
+      </Flex>
+      {!permanent && <Separator />}
+      <Flex
+        as="nav"
+        className={styles.sidebarContents}
+        direction="column"
+        gap="3"
+        aria-label={t("navigation.main")}
+      >
+        {children}
+      </Flex>
+      {!permanent && <Separator />}
+      <Flex className={styles.sidebarFooter} direction="column" gap="3">
+        {logoutFailed ? (
+          <Callout aria-live="polite" className={styles.logoutError}>
+            {t("auth.logoutFailed")}
+          </Callout>
+        ) : null}
+        <Button
+          color="gray"
+          loading={isLoggingOut}
+          variant="soft"
+          onClick={() => void handleLogout()}
+        >
+          {t("auth.logout")}
+        </Button>
+      </Flex>
     </>
+  )
+
+  if (permanent) {
+    return (
+      <aside id={id} data-open={open} data-permanent className={styles.sidebar}>
+        {content}
+      </aside>
+    )
+  }
+
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose()
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Backdrop className={styles.backdrop} data-testid="sidebar-backdrop" />
+        <Dialog.Popup
+          id={id}
+          aria-label={t("navigation.main")}
+          initialFocus={closeButton}
+          finalFocus={menuButton}
+          className={styles.sidebar}
+        >
+          {content}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   )
 }

@@ -45,6 +45,24 @@ export const DismissMonth: Story = {
   },
 }
 
+export const SelectMonthByKeyboard: Story = {
+  ...Default,
+  tags: ["!visual-test", "browser-test"],
+  play: async ({ canvas }) => {
+    const month = await canvas.findByRole("combobox", { name: "Month" })
+    month.focus()
+    await userEvent.keyboard("{Enter}")
+    const list = await within(document.body).findByRole("listbox")
+    await waitFor(async () =>
+      expect(within(list).getByRole("option", { name: "June" })).toHaveFocus(),
+    )
+    await userEvent.keyboard("{ArrowDown}{Enter}")
+    await waitFor(async () => expect(month).toHaveTextContent("July"))
+    await waitFor(async () => expect(month).toHaveFocus())
+    await expect(canvas.getByRole("combobox", { name: "Year" })).toHaveTextContent("2025")
+  },
+}
+
 export const Filtered: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>

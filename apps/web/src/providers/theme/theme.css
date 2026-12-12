@@ -13,6 +13,7 @@
   --space-7: 40px;
   --space-8: 48px;
   --space-9: 64px;
+  --radius-full: 9999px;
   --radius-1: 3px;
   --radius-2: 4px;
   --radius-3: 6px;
@@ -70,6 +71,7 @@
   --section-1: var(--space-5);
   --section-2: var(--space-7);
   --section-3: var(--space-9);
+  --touch-target: 44px;
   --control-1: var(--space-5);
   --control-2: var(--space-6);
   --control-3: var(--space-7);
@@ -181,13 +183,9 @@ body {
   font-size: var(--font-size-3);
   line-height: var(--default-line-height);
 }
-.burneto-theme :focus-visible {
+/* Portal 内のボタンにも同じフォーカス枠を表示する。 */
+.burneto-theme :focus-visible,
+button:focus-visible {
   outline: 2px solid var(--focus-8);
   outline-offset: -1px;
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
 }

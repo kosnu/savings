@@ -1,1 +1,1 @@
-export { Select, type SelectOpenChange } from "./Select"
+export { Select, SelectOption } from "./Select"

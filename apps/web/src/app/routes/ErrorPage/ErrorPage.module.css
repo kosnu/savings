@@ -1,0 +1,17 @@
+.page {
+  --gutter: var(--space-4);
+}
+.home {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-2);
+  color: var(--accent-11);
+  background: var(--accent-a3);
+  text-decoration: none;
+  font-size: var(--control-font-2);
+  font-weight: var(--font-weight-medium);
+}
+.home:hover {
+  background: var(--accent-a4);
+}

@@ -58,7 +58,7 @@ const navigationLinks = (iconOnly = false) => (
       iconOnly={iconOnly}
       icon={<ListBulletIcon aria-hidden />}
     />
-    <Separator orientation="horizontal" size="4" decorative />
+    <Separator decorative />
     <SidebarButton
       to="/settings"
       ariaLabel="Settings"
@@ -95,8 +95,8 @@ export const ShortViewport: Story = {
     children: navigationLinks(),
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const sidebar = await canvas.findByRole("complementary")
+    const canvas = within(canvasElement.ownerDocument.body)
+    const sidebar = await canvas.findByRole("dialog")
     const logout = await canvas.findByRole("button", { name: "Log out" })
     const bounds = logout.getBoundingClientRect()
     const sidebarBounds = sidebar.getBoundingClientRect()
@@ -137,7 +137,8 @@ export const LandscapeViewport: Story = {
 export const Logout: Story = {
   ...ShortViewport,
   tags: ["browser-test"],
-  play: async ({ canvas, args }) => {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
     await userEvent.click(await canvas.findByRole("button", { name: "Log out" }))
     await waitFor(async () => expect(args.onClose).toHaveBeenCalledTimes(1))
   },
@@ -152,7 +153,7 @@ export const LoggingOut: Story = {
     return () => signOut.mockRestore()
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = within(canvasElement.ownerDocument.body)
     const logout = await canvas.findByRole("button", { name: i18next.t("auth.logout") })
     await userEvent.click(logout)
     await expect(logout).toBeDisabled()
@@ -168,7 +169,7 @@ export const LogoutError: Story = {
     return () => signOut.mockRestore()
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = within(canvasElement.ownerDocument.body)
     const logout = await canvas.findByRole("button", { name: i18next.t("auth.logout") })
     await userEvent.click(logout)
     await expect(await canvas.findByRole("alert")).toHaveTextContent(i18next.t("auth.logoutFailed"))

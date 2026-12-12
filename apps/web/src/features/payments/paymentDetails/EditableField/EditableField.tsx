@@ -1,9 +1,10 @@
+import { Button } from "@base-ui/react/button"
 import { Pencil1Icon } from "@radix-ui/react-icons"
 import type { ReactNode } from "react"
 
-import { Button } from "../../../../components/buttons/ActionButton"
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
-import { Box, Flex } from "../../../../components/layout/Layout"
+
+import styles from "./EditableField.module.css"
 
 interface EditableFieldProps {
   label: ReactNode
@@ -43,36 +44,15 @@ export function EditableField({
           <FieldMessages error={error} messages={messages} />
         </>
       ) : (
-        <Flex minHeight={{ initial: "44px", sm: "32px" }}>
-          <Button
-            type="button"
-            variant="ghost"
-            color="gray"
-            highContrast
-            aria-label={editButtonLabel}
-            disabled={disabled}
-            onClick={onEdit}
-            style={{
-              width: "100%",
-              boxSizing: "border-box",
-              height: "auto",
-              display: "inline-flex",
-              textAlign: "left",
-              justifyContent: "start",
-              alignItems: "center",
-              padding: "var(--space-1) var(--space-2)",
-              margin: 0,
-              whiteSpace: "normal",
-            }}
-          >
-            <Flex as="span" flexGrow="1" minWidth="0" style={{ overflowWrap: "anywhere" }}>
-              {view}
-            </Flex>
-            <Box asChild flexShrink="0">
-              <Pencil1Icon aria-hidden color="gray" />
-            </Box>
-          </Button>
-        </Flex>
+        <Button
+          className={styles.edit}
+          aria-label={editButtonLabel}
+          disabled={disabled}
+          onClick={onEdit}
+        >
+          <span className={styles.value}>{view}</span>
+          <Pencil1Icon aria-hidden className={styles.icon} />
+        </Button>
       )}
     </BaseField>
   )

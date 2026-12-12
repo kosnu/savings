@@ -1,10 +1,10 @@
+import { Button } from "@base-ui/react/button"
 import { ChevronRightIcon } from "@radix-ui/react-icons"
 import type { MouseEvent } from "react"
 import { useTranslation } from "react-i18next"
 
-import { Button } from "../../../../components/buttons/ActionButton"
 import { Flex } from "../../../../components/layout/Layout"
-import { Badge, Card } from "../../../../components/misc/Surface"
+import { Badge } from "../../../../components/misc/Surface"
 import { Text } from "../../../../components/misc/Typography"
 import { getDateFormat } from "../../../../i18n"
 import type { Payment, PaymentCategory } from "../../../../types/payment"
@@ -36,32 +36,22 @@ export function PaymentItem({ category, payment, onOpen }: PaymentItemProps) {
   }
 
   return (
-    <Button
-      className={styles.trigger}
-      variant="ghost"
-      highContrast
-      onClick={handleClick}
-      aria-label={label}
-    >
-      <Card data-payment-card size="2">
-        <Flex direction="column" gap="1">
-          <Flex direction="row" justify="between" align="center" gap="2">
-            <Flex direction="row" align="center" gap="2">
-              <Text size="3" color="gray">
-                {dateLabel}
-              </Text>
-              {category ? <Badge size="3">{category.name}</Badge> : null}
-            </Flex>
-            <ChevronRightIcon className={styles.chevron} width="20" height="20" aria-hidden />
-          </Flex>
-          <Text data-has-note={!!payment.note} className={styles.note} color="gray" size="5">
-            {noteValue}
+    <Button className={styles.trigger} onClick={handleClick} aria-label={label}>
+      <Flex as="span" direction="row" justify="between" align="center" gap="2">
+        <Flex as="span" direction="row" align="center" gap="2">
+          <Text size="3" color="gray">
+            {dateLabel}
           </Text>
-          <Text align="right" size="6" weight="bold">
-            {amountValue}
-          </Text>
+          {category ? <Badge large>{category.name}</Badge> : null}
         </Flex>
-      </Card>
+        <ChevronRightIcon className={styles.chevron} width="20" height="20" aria-hidden />
+      </Flex>
+      <Text data-has-note={!!payment.note} className={styles.note} color="gray" size="5">
+        {noteValue}
+      </Text>
+      <Text align="right" size="6" weight="bold">
+        {amountValue}
+      </Text>
     </Button>
   )
 }

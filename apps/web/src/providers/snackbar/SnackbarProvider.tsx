@@ -1,51 +1,26 @@
-import { createContext, type ReactNode, useCallback, useContext, useState } from "react"
+import { Toast } from "@base-ui/react/toast"
+import { type ReactNode, useCallback } from "react"
 
 import { Snackbar } from "../../components/feedbacks/Snackbar"
-import type { OpenSnackbarFn, SnackbarState, SnackbarType } from "./types"
 
-// NOTE: 外部公開してはいけない
-const SnackbarContext = createContext<{ openSnackbar: OpenSnackbarFn } | undefined>(undefined)
+const accentColor = { info: "gray", success: "green", warning: "yellow", error: "red" }
 
-interface SnackbarProviderProps {
-  children: ReactNode
-}
-
-export function SnackbarProvider({ children }: SnackbarProviderProps) {
-  const [snackbarProps, setSnackbarProps] = useState<SnackbarState | null>(null)
-
-  const openSnackbar = useCallback((type: SnackbarType, message: string, duration?: number) => {
-    setSnackbarProps({
-      type: type,
-      message: message,
-      duration: duration,
-    })
-  }, [])
-
-  const closeSnackbar = useCallback(() => {
-    setSnackbarProps(null)
-  }, [])
-
+export function SnackbarProvider({ children }: { children: ReactNode }) {
   return (
-    <SnackbarContext.Provider value={{ openSnackbar }}>
+    <Toast.Provider limit={1}>
       {children}
-      {snackbarProps && (
-        <Snackbar
-          type={snackbarProps.type}
-          open={!!snackbarProps}
-          message={snackbarProps.message}
-          duration={snackbarProps.duration}
-          onClose={closeSnackbar}
-        />
-      )}
-    </SnackbarContext.Provider>
+      <Snackbar />
+    </Toast.Provider>
   )
 }
 
-// NOTE: `SnackbarContext` を公開したくないので `useSnackbar()` をここで定義している
 export function useSnackbar() {
-  const ctx = useContext(SnackbarContext)
-  if (!ctx) {
-    throw new Error("useSnackbarContext must be used within SnackbarProvider")
-  }
-  return ctx
+  const { add } = Toast.useToastManager()
+  const openSnackbar = useCallback(
+    (type: keyof typeof accentColor, message: string, duration = 3000) => {
+      add({ id: "snackbar", type: accentColor[type], description: message, timeout: duration })
+    },
+    [add],
+  )
+  return { openSnackbar }
 }

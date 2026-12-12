@@ -14,7 +14,7 @@ export function ThemeSelect() {
   const { t } = useTranslation()
 
   const handleValueChange = useCallback(
-    (nextTheme: string) => {
+    (nextTheme: string | null) => {
       if (isThemePreference(nextTheme)) changeTheme(nextTheme)
     },
     [changeTheme],
@@ -25,19 +25,16 @@ export function ThemeSelect() {
       <Text as="label" htmlFor={selectId} size="2" weight="bold">
         {t("theme.label")}
       </Text>
-      <Select.Root
-        items={{ system: t("theme.system"), light: t("theme.light"), dark: t("theme.dark") }}
-        size="2"
+      <Select
+        id={selectId}
+        items={[
+          { value: "system", label: t("theme.system") },
+          { value: "light", label: t("theme.light") },
+          { value: "dark", label: t("theme.dark") },
+        ]}
         value={themePreference}
         onValueChange={handleValueChange}
-      >
-        <Select.Trigger id={selectId} />
-        <Select.Content>
-          <Select.Item value="system">{t("theme.system")}</Select.Item>
-          <Select.Item value="light">{t("theme.light")}</Select.Item>
-          <Select.Item value="dark">{t("theme.dark")}</Select.Item>
-        </Select.Content>
-      </Select.Root>
+      />
     </Flex>
   )
 }

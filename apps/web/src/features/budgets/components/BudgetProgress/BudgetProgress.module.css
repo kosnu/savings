@@ -1,7 +1,21 @@
-.progress [data-progress-fill] {
+.track {
+  height: calc(var(--space-3) / 2);
+  border-radius: var(--radius-3);
+  background: var(--gray-a3);
+  outline: 1px solid var(--gray-a4);
+  outline-offset: -1px;
+}
+
+.indicator {
   border-radius: inherit;
+  background: var(--green-9);
+  transform-origin: left center;
   animation: progress-fill 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.indicator[data-over] {
+  background: var(--yellow-track);
 }
 
 @keyframes progress-fill {
@@ -11,7 +25,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .progress [data-progress-fill] {
+  .indicator {
     animation: none;
     transition: none;
   }

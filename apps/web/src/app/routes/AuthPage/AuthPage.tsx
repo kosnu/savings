@@ -2,11 +2,14 @@ import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "../../../components/buttons/ActionButton"
+import { Callout } from "../../../components/feedbacks/Callout"
 import { Container, Flex } from "../../../components/layout/Layout"
 import { Logo } from "../../../components/misc/Logo"
-import { Heading, Link as ThemeLink, Text } from "../../../components/misc/Typography"
+import { Heading, Text } from "../../../components/misc/Typography"
 import { useAuthCallbackError } from "../../../utils/auth/useAuthCallbackError"
 import { useSupabaseSignIn } from "../../../utils/auth/useSupabaseSignIn"
+
+import links from "../../../components/misc/Typography/Typography.module.css"
 
 export function AuthPage() {
   const { signIn: signInWithSupabase } = useSupabaseSignIn()
@@ -15,7 +18,7 @@ export function AuthPage() {
 
   return (
     <main>
-      <Container p="4" size="2">
+      <Container padded size="2">
         <Flex direction="column" gap="4">
           <Logo width={48} height={48} alt="" />
           <Heading as="h1" size="6">
@@ -25,30 +28,22 @@ export function AuthPage() {
             {t("auth.startDescription")}
           </Text>
           {authError && (
-            <Flex
-              aria-live="polite"
-              direction="column"
-              gap="1"
-              p="3"
-              style={{
-                border: "1px solid var(--red-7)",
-                borderRadius: "var(--radius-3)",
-                backgroundColor: "var(--red-2)",
-              }}
-            >
-              <Text color="red" size="3" weight="bold">
-                {t("auth.callbackErrorTitle")}
-              </Text>
-              <Text size="2">{t("auth.callbackErrorDescription")}</Text>
-            </Flex>
+            <Callout aria-live="polite">
+              <Flex direction="column" gap="1">
+                <Text color="red" size="3" weight="bold">
+                  {t("auth.callbackErrorTitle")}
+                </Text>
+                <Text size="2">{t("auth.callbackErrorDescription")}</Text>
+              </Flex>
+            </Callout>
           )}
           <Flex direction="column" gap="3">
             <Button onClick={signInWithSupabase} variant="outline">
               {t("auth.login")}
             </Button>
-            <ThemeLink asChild size="2">
-              <Link to="/privacy">{t("privacy.title")}</Link>
-            </ThemeLink>
+            <Link className={links.smallLink} to="/privacy">
+              {t("privacy.title")}
+            </Link>
           </Flex>
         </Flex>
       </Container>

@@ -1,31 +1,31 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { useState } from "react"
 
-import { Select } from "./Select"
+import { Select, SelectOption } from "./Select"
 
 const meta = {
   title: "Components/Inputs/Select",
-  component: Select.Root,
+  component: Select,
+  subcomponents: { SelectOption },
   parameters: { layout: "centered" },
-} satisfies Meta<typeof Select.Root>
+  render: (args) => {
+    const [value, setValue] = useState<string | null>(args.value)
+    return <Select {...args} value={value} onValueChange={setValue} />
+  },
+  args: {
+    value: null,
+    "aria-label": "Category",
+    placeholder: "Choose a category",
+    items: [
+      { value: "food", label: "Food" },
+      { value: "transport", label: "Transport" },
+    ],
+  },
+} satisfies Meta<typeof Select>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-const items = { food: "Food", transport: "Transport" }
-
-export const Default: Story = {
-  render: (args) => (
-    <Select.Root items={items} {...args}>
-      <Select.Trigger aria-label="Category" placeholder="Choose a category" />
-      <Select.Content>
-        <Select.Item value="food">{items.food}</Select.Item>
-        <Select.Item value="transport">{items.transport}</Select.Item>
-      </Select.Content>
-    </Select.Root>
-  ),
-}
-export const Expanded: Story = {
-  ...Default,
-  args: { defaultOpen: true, defaultValue: "food" },
-}
-export const Disabled: Story = { ...Default, args: { disabled: true } }
+export const Default: Story = {}
+export const Expanded: Story = { args: { defaultOpen: true, value: "food" } }
+export const Disabled: Story = { args: { disabled: true } }

@@ -2,16 +2,27 @@ import { Fragment, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { translateMessage } from "../../../i18n/translateMessage"
-import { Flex, type LayoutProps as FlexProps } from "../../layout/Layout"
+import { Flex } from "../../layout/Layout"
 import { Text } from "../../misc/Typography"
+
+import styles from "./BaseField.module.css"
 
 export type BaseFieldProps = {
   children?: ReactNode
-} & FlexProps
+  width?: string
+  maxWidth?: string
+  pb?: "1"
+  gap?: "1" | "2"
+}
 
-export function BaseField({ children, ...props }: BaseFieldProps) {
+export function BaseField({ children, maxWidth, pb, ...props }: BaseFieldProps) {
   return (
-    <Flex direction="column" gap="1" {...props}>
+    <Flex
+      direction="column"
+      gap="1"
+      style={{ maxWidth, paddingBottom: pb && "var(--space-1)" }}
+      {...props}
+    >
       {children}
     </Flex>
   )
@@ -28,7 +39,7 @@ export function FieldLabel({ children, htmlFor, required = false, ...props }: Fi
     <Text as="label" htmlFor={htmlFor} size="2" weight="bold" {...props}>
       {children}
       {required && (
-        <Text as="span" size="2" weight="bold" color="red" ml="1">
+        <Text as="span" size="2" weight="bold" color="red" className={styles.required}>
           *
         </Text>
       )}

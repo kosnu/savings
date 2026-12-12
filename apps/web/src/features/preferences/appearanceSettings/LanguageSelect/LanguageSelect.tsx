@@ -19,7 +19,8 @@ export function LanguageSelect() {
   const value = toAppLanguage(i18n.resolvedLanguage)
 
   const handleValueChange = useCallback(
-    (nextLanguage: string) => {
+    (nextLanguage: string | null) => {
+      if (nextLanguage === null) return
       const nextAppLanguage = toAppLanguage(nextLanguage)
       const previousAppLanguage = toAppLanguage(i18n.resolvedLanguage)
       if (isSaving || nextAppLanguage === previousAppLanguage) return
@@ -54,22 +55,16 @@ export function LanguageSelect() {
       <Text as="label" htmlFor={selectId} size="2" weight="bold">
         {t("language.label")}
       </Text>
-      <Select.Root
-        items={appLanguageLabels}
+      <Select
+        id={selectId}
+        items={appLanguages.map((language) => ({
+          value: language,
+          label: <span lang={language}>{appLanguageLabels[language]}</span>,
+        }))}
         disabled={isSaving}
-        size="2"
         value={value}
         onValueChange={handleValueChange}
-      >
-        <Select.Trigger id={selectId} />
-        <Select.Content>
-          {appLanguages.map((language) => (
-            <Select.Item key={language} value={language}>
-              <span lang={language}>{appLanguageLabels[language]}</span>
-            </Select.Item>
-          ))}
-        </Select.Content>
-      </Select.Root>
+      />
     </Flex>
   )
 }

@@ -73,16 +73,21 @@ describe("AppLayout", () => {
       await user.click(menu)
       expect(menu).toHaveAttribute("aria-expanded", "true")
       const close = screen.getByRole("button", { name: "Close sidebar" })
-      expect(close).toHaveFocus()
+      await waitFor(() => expect(close).toHaveFocus())
       await user.click(close)
       expect(menu).toHaveAttribute("aria-expanded", "false")
-      expect(menu).toHaveFocus()
+      await waitFor(() => expect(menu).toHaveFocus())
 
-      await user.click(menu)
+      await user.keyboard("{Enter}")
       expect(menu).toHaveAttribute("aria-expanded", "true")
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Close sidebar" })).toHaveFocus(),
+      )
+      await user.tab()
+      expect(screen.getByRole("link", { name: "Navigate to Home page" })).toHaveFocus()
       await user.keyboard("{Escape}")
       expect(menu).toHaveAttribute("aria-expanded", "false")
-      expect(menu).toHaveFocus()
+      await waitFor(() => expect(menu).toHaveFocus())
 
       await user.click(menu)
       await user.click(screen.getByTestId("sidebar-backdrop"))
@@ -95,14 +100,14 @@ describe("AppLayout", () => {
     const { router, user } = renderAppLayout()
 
     await user.click(await screen.findByLabelText("Menu button"))
-    expect(await screen.findByRole("complementary")).toHaveAttribute("data-open", "true")
+    expect(await screen.findByRole("dialog", { name: "Main navigation" })).toBeVisible()
 
     expect(
       await screen.findByRole("link", { name: "Navigate to Payments page" }),
     ).toBeInTheDocument()
 
     expect(screen.getByRole("link", { name: "Navigate to Home page" })).toHaveAttribute("href", "/")
-    expect(screen.getByRole("link", { name: "Burneto — Home" })).toHaveAttribute("href", "/")
+    expect(screen.getByRole("link", { name: "Burneto" })).toHaveAttribute("href", "/")
 
     const settingsLink = await screen.findByRole("link", { name: "Navigate to Settings page" })
     expect(settingsLink).toHaveAttribute("href", "/settings")

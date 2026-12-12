@@ -1,13 +1,12 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
 import { useForm } from "@tanstack/react-form"
 import { useEffect, useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
+import { Callout } from "../../../../components/feedbacks/Callout"
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
 import { DatePicker } from "../../../../components/inputs/DatePicker"
 import { Flex } from "../../../../components/layout/Layout"
-import { Callout } from "../../../../components/misc/Surface"
 import { Heading, Text } from "../../../../components/misc/Typography"
 import { parseDateOnlyStringToLocalDate, toDateOnlyString } from "../../../../domain/date"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"
@@ -17,6 +16,8 @@ import { fetchSelectedBook } from "../../../books"
 import { downloadPaymentsCsv } from "../downloadPaymentsCsv"
 import { exportPaymentsEditingSchema, exportPaymentsSchema } from "../exportPaymentsSchema"
 import { fetchExportPayments, PaymentExportLimitError } from "../fetchExportPayments"
+
+import styles from "./ExportPayments.module.css"
 
 export function ExportPayments() {
   const { t } = useTranslation()
@@ -73,20 +74,9 @@ export function ExportPayments() {
           {(isSubmitting) => (
             <Flex direction="column" gap="4" align="start">
               {result && result !== "empty" ? (
-                <Callout.Root
-                  aria-live="polite"
-                  role="alert"
-                  color="red"
-                  variant="surface"
-                  size="1"
-                >
-                  <Callout.Icon>
-                    <ExclamationTriangleIcon />
-                  </Callout.Icon>
-                  <Callout.Text>{t(`exportPayments.${result}`)}</Callout.Text>
-                </Callout.Root>
+                <Callout aria-live="polite">{t(`exportPayments.${result}`)}</Callout>
               ) : null}
-              <Flex direction={{ initial: "column", sm: "row" }} gap="3" wrap="wrap">
+              <Flex className={styles.range} gap="3" wrap="wrap">
                 {(["startDate", "endDate"] as const).map((name) => (
                   <form.Field key={name} name={name}>
                     {(field) => {
@@ -140,8 +130,8 @@ export function ExportPayments() {
                 </SubmitButton>
               </Flex>
               {result === "empty" ? (
-                <Text asChild size="2" color="gray">
-                  <output>{t("exportPayments.empty")}</output>
+                <Text as="output" size="2" color="gray">
+                  {t("exportPayments.empty")}
                 </Text>
               ) : null}
             </Flex>

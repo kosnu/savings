@@ -4,12 +4,12 @@ import { useTranslation } from "react-i18next"
 
 import { CancelButton } from "../../../../components/buttons/CancelButton"
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
+import { Checkbox } from "../../../../components/inputs/Checkbox"
 import { Flex } from "../../../../components/layout/Layout"
 import { getErrorMessages } from "../../../../utils/getErrorMessages"
 import { paymentFormSubmitSchema } from "../../paymentFormSchema"
 import { AmountField } from "../AmountField/AmountField"
 import { CategoryField } from "../CategoryField"
-import { ContinueCreatingCheckbox } from "../ContinueCreatingCheckbox"
 import {
   createPaymentDefaultValues,
   mapSubmitFormValuesToPaymentWriteInput,
@@ -175,7 +175,8 @@ export function CreatePaymentForm({
       </Flex>
       <Flex mt="4" gap="3" align="center" justify={onContinuousModeChange ? "between" : "end"}>
         {onContinuousModeChange ? (
-          <ContinueCreatingCheckbox
+          <Checkbox
+            label={t("payments.create.continue")}
             checked={continuousMode ?? false}
             onCheckedChange={onContinuousModeChange}
           />
@@ -183,12 +184,8 @@ export function CreatePaymentForm({
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <Flex gap="3" flexShrink="0" justify="end">
-              <CancelButton
-                size={{ initial: "3", sm: "2" }}
-                disabled={isSubmitting}
-                onClick={handleCancel}
-              />
-              <SubmitButton size={{ initial: "3", sm: "2" }} loading={isSubmitting}>
+              <CancelButton size="largeOnMobile" disabled={isSubmitting} onClick={handleCancel} />
+              <SubmitButton size="largeOnMobile" loading={isSubmitting}>
                 {t("common.create")}
               </SubmitButton>
             </Flex>

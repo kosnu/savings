@@ -23,24 +23,11 @@
   border-radius: var(--radius-2);
   box-shadow: var(--shadow-3);
 
-  /* 開閉時のアニメーション */
-  transition: width 0.2s ease;
-  /* width: 0 の時に中身がはみ出ないようにする */
+  width: min(15rem, 100vw);
   overflow-x: hidden;
   overflow-y: auto;
   /* アニメーション中にテキストが改行されないようにする */
   white-space: nowrap;
-}
-
-.sidebar[data-open="true"] {
-  /* 開いているときの幅 */
-  width: min(15rem, 100vw);
-}
-
-.sidebar[data-open="false"] {
-  /* 閉じているときの幅 */
-  width: 0px;
-  box-shadow: none;
 }
 
 .sidebar[data-permanent="true"] {
@@ -62,19 +49,13 @@
   padding-inline: var(--space-2);
 }
 
-.sidebar[data-permanent="true"] .sidebarContents > a {
-  /* ghost の負の余白を除き、ボタン間の gap を確保する。 */
-  margin: 0;
-  box-sizing: border-box;
-}
-
 .sidebar[data-permanent="true"][data-open="false"] .sidebarHeader {
   padding-inline: var(--space-2);
 }
 
-.sidebar[data-permanent="true"][data-open="false"] .sidebarHeader > a {
+.sidebar[data-permanent="true"][data-open="false"] .brand {
+  flex-shrink: 0;
   margin-inline: 0;
-  padding-inline: var(--space-2);
 }
 
 .sidebar[data-permanent="true"][data-open="false"] .sidebarFooter {
@@ -82,7 +63,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sidebar,
   .sidebar[data-permanent="true"] {
     transition: none;
   }
@@ -90,6 +70,7 @@
 
 /* Sidebar Headerのスタイル */
 .sidebarHeader {
+  padding: var(--space-4);
   flex-shrink: 0;
   padding-top: calc(var(--space-4) + env(safe-area-inset-top));
 }
@@ -101,6 +82,7 @@
 
 /* Sidebar Contentsのスタイル */
 .sidebarContents {
+  padding: var(--space-4);
   /* コンテンツ部分を伸縮可能にする */
   flex-grow: 1;
   min-height: 0;
@@ -109,6 +91,7 @@
 
 /* Sidebar Footerのスタイル */
 .sidebarFooter {
+  padding: var(--space-4);
   flex-shrink: 0;
   padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
 }
@@ -117,4 +100,16 @@
   white-space: normal;
 }
 
-/* リンクのスタイル */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  text-decoration: none;
+  color: var(--gray-a11);
+  padding: var(--space-1) var(--space-2);
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
+  border-radius: var(--radius-3);
+}
+.brand:hover {
+  background: var(--gray-a4);
+}

@@ -1,113 +1,95 @@
 import { Select as Primitive } from "@base-ui/react/select"
 import { CheckIcon, ChevronDownIcon } from "@radix-ui/react-icons"
-import {
-  createContext,
-  useContext,
-  type ComponentProps,
-  type CSSProperties,
-  type ReactNode,
-} from "react"
+import type { ReactNode, Ref } from "react"
 
-import type { Responsive } from "../../layout/Layout"
+import type { ControlSize } from "../../controlSize"
 
+import sizes from "../../controlSize.module.css"
 import styles from "./Select.module.css"
 
-type Size = Responsive<"1" | "2" | "3">
-const SizeContext = createContext<Size>("2")
-
-export type SelectOpenChange = NonNullable<Primitive.Root.Props<string>["onOpenChange"]>
-
-type RootProps = Omit<Primitive.Root.Props<string>, "onValueChange" | "modal"> & {
-  size?: Size
-  onValueChange?: (value: string) => void
-}
-
-function Root({ size = "2", onValueChange, ...props }: RootProps) {
-  return (
-    <SizeContext.Provider value={size}>
-      <Primitive.Root<string>
-        {...props}
-        modal={false}
-        onValueChange={(value) => onValueChange?.(value ?? "")}
-      />
-    </SizeContext.Provider>
-  )
-}
-
-function Trigger({
-  placeholder,
-  className,
-  style,
-  ...props
-}: Omit<ComponentProps<typeof Primitive.Trigger>, "className" | "style"> & {
-  placeholder?: string
-  className?: string
-  style?: CSSProperties
-}) {
-  const size = useContext(SizeContext)
-  const initial = typeof size === "string" ? size : (size.initial ?? "2")
-  const sm = typeof size === "object" ? size.sm : undefined
-  const padding = (value: string) => `var(--space-${Number(value) + 1})`
-  const radius = (value: string) => `var(--radius-${value})`
-  const gap = (value: string) => (value === "2" ? "6px" : `var(--space-${value === "1" ? 1 : 2})`)
-  const css: CSSProperties & { [key: `--${string}`]: string | undefined } = {
-    "--select-padding": padding(initial),
-    "--select-padding-sm": sm ? padding(sm) : undefined,
-    "--select-radius": radius(initial),
-    "--select-radius-sm": sm ? radius(sm) : undefined,
-    "--select-gap": gap(initial),
-    "--select-gap-sm": sm ? gap(sm) : undefined,
-    "--select-height": `var(--control-${initial})`,
-    "--select-font": `var(--control-font-${initial})`,
-    "--select-height-sm": sm ? `var(--control-${sm})` : undefined,
-    "--select-font-sm": sm ? `var(--control-font-${sm})` : undefined,
-    ...style,
-  }
-  return (
-    <Primitive.Trigger
-      {...props}
-      className={[styles.trigger, className].filter(Boolean).join(" ")}
-      style={css}
-    >
-      <Primitive.Value className={styles.value} placeholder={placeholder} />
-      <Primitive.Icon className={styles.icon}>
-        <ChevronDownIcon />
-      </Primitive.Icon>
-    </Primitive.Trigger>
-  )
-}
-
-function Content({
-  children,
-  position = "item-aligned",
-}: {
+type SelectProps = Pick<
+  Primitive.Root.Props<string>,
+  "defaultOpen" | "disabled" | "name" | "onOpenChange" | "onValueChange" | "open"
+> & {
+  value: string | null
+  items: readonly { value: string; label: ReactNode; muted?: boolean }[]
+  // 非同期の選択肢は利用側の Suspense 境界で描画し、選択済みの表示を別に渡す。
+  valueLabel?: ReactNode
   children?: ReactNode
-  position?: "item-aligned" | "popper"
-}) {
-  const size = useContext(SizeContext)
-  const initial = typeof size === "string" ? size : (size.initial ?? "2")
-  const sm = typeof size === "object" ? size.sm : undefined
+  id?: string
+  "aria-label"?: string
+  ref?: Ref<HTMLButtonElement>
+  autoFocus?: boolean
+  placeholder?: string
+  alignItemWithTrigger?: boolean
+  size?: ControlSize
+  fullWidth?: boolean
+}
+
+export function Select({
+  items,
+  children,
+  id,
+  "aria-label": ariaLabel,
+  ref,
+  autoFocus,
+  placeholder,
+  alignItemWithTrigger,
+  size = "2",
+  fullWidth,
+  valueLabel,
+  ...rootProps
+}: SelectProps) {
+  const mutedValue = items.find((item) => item.value === rootProps.value)?.muted
+
   return (
-    <Primitive.Positioner
-      alignItemWithTrigger={position === "item-aligned"}
-      positionMethod="fixed"
-      sideOffset={4}
-      className={styles.positioner}
-    >
-      <Primitive.Popup className={styles.popup} data-size={initial} data-size-sm={sm}>
-        {children}
-      </Primitive.Popup>
-    </Primitive.Positioner>
+    <Primitive.Root<string> {...rootProps} items={items} modal={false}>
+      <Primitive.Trigger
+        data-size={size}
+        id={id}
+        aria-label={ariaLabel}
+        ref={ref}
+        autoFocus={autoFocus}
+        data-full-width={fullWidth ? true : undefined}
+        data-muted={mutedValue ? true : undefined}
+        className={`${sizes.control} ${sizes.field} ${styles.trigger}`}
+      >
+        <Primitive.Value className={styles.value} placeholder={placeholder}>
+          {valueLabel}
+        </Primitive.Value>
+        <Primitive.Icon className={styles.icon}>
+          <ChevronDownIcon />
+        </Primitive.Icon>
+      </Primitive.Trigger>
+      <Primitive.Positioner
+        alignItemWithTrigger={alignItemWithTrigger}
+        positionMethod="fixed"
+        sideOffset={4}
+        className={styles.positioner}
+      >
+        <Primitive.Popup data-size={size} className={`${sizes.control} ${styles.popup}`}>
+          {items.map(({ value, label, muted }) => (
+            <SelectOption key={value} value={value} muted={muted}>
+              {label}
+            </SelectOption>
+          ))}
+          {children}
+        </Primitive.Popup>
+      </Primitive.Positioner>
+    </Primitive.Root>
   )
 }
 
-function Item({
-  children,
-  className,
-  ...props
-}: Omit<ComponentProps<typeof Primitive.Item>, "className"> & { className?: string }) {
+interface SelectOptionProps {
+  value: string
+  children: ReactNode
+  disabled?: boolean
+  muted?: boolean
+}
+
+export function SelectOption({ children, muted, ...props }: SelectOptionProps) {
   return (
-    <Primitive.Item {...props} className={[styles.item, className].filter(Boolean).join(" ")}>
+    <Primitive.Item {...props} className={styles.item} data-muted={muted ? true : undefined}>
       <Primitive.ItemIndicator className={styles.indicator}>
         <CheckIcon />
       </Primitive.ItemIndicator>
@@ -115,5 +97,3 @@ function Item({
     </Primitive.Item>
   )
 }
-
-export const Select = { Root, Trigger, Content, Item }

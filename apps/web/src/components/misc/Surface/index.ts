@@ -1,1 +1,1 @@
-export { Badge, Callout, Card, Separator, Skeleton } from "./Surface"
+export { Badge, Card, Separator, Skeleton } from "./Surface"

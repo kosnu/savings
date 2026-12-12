@@ -4,10 +4,9 @@ import { useTranslation } from "react-i18next"
 
 import { AmountInput } from "../../../../components/inputs/AmountInput"
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
-import { Checkbox } from "../../../../components/inputs/FormControls"
+import { Checkbox } from "../../../../components/inputs/Checkbox"
 import { TextField } from "../../../../components/inputs/TextField"
 import { Flex } from "../../../../components/layout/Layout"
-import { Text } from "../../../../components/misc/Typography"
 import { getErrorMessages } from "../../../../utils/getErrorMessages"
 
 interface CategoryFormFieldsProps {
@@ -37,7 +36,6 @@ export function CategoryFormFields({
   const nameErrorId = useId()
   const budgetInputId = useId()
   const budgetMessagesId = useId()
-  const pinnedInputId = useId()
   const { t } = useTranslation()
   const nameErrorMessages = getErrorMessages(nameErrors) ?? []
   const hasNameError = nameErrorMessages.length > 0
@@ -84,20 +82,13 @@ export function CategoryFormFields({
           <FieldMessages error={hasBudgetError} messages={budgetMessages} />
         </span>
       </BaseField>
-      <Text as="label" size="2" htmlFor={pinnedInputId}>
-        <Flex gap="2" align="center">
-          <Checkbox
-            id={pinnedInputId}
-            name="pinned"
-            checked={pinned}
-            disabled={disabled}
-            onCheckedChange={(nextChecked) => {
-              onPinnedChange(nextChecked === true)
-            }}
-          />
-          {t("categories.pinCategory")}
-        </Flex>
-      </Text>
+      <Checkbox
+        label={t("categories.pinCategory")}
+        name="pinned"
+        checked={pinned}
+        disabled={disabled}
+        onCheckedChange={onPinnedChange}
+      />
     </Flex>
   )
 }

@@ -51,7 +51,7 @@ function CurrentBookDetails({ book }: { book: SelectedBook }) {
         <Heading as="h2" size="5">
           {book.name}
         </Heading>
-        <Badge variant="soft">{t("books.current")}</Badge>
+        <Badge>{t("books.current")}</Badge>
       </Flex>
       <Text color="gray">{t("books.settingsDescription")}</Text>
     </Flex>
@@ -70,7 +70,7 @@ function CurrentBookInformationLoading() {
           </Heading>
         </Skeleton>
         <Skeleton>
-          <Badge variant="soft">{t("books.current")}</Badge>
+          <Badge>{t("books.current")}</Badge>
         </Skeleton>
       </Flex>
       <Skeleton loading>

@@ -8,7 +8,6 @@ import {
   CategorySelect,
   ErrorCategoryOption,
   LoadingCategoryOption,
-  NoneCategoryOption,
 } from "./CategorySelect"
 
 const categoryOptions = categories.map((category) => (
@@ -20,7 +19,7 @@ const meta = {
   component: CategorySelect,
   tags: ["visual-test"],
   args: { items: categories },
-  subcomponents: { CategoryOption, NoneCategoryOption, LoadingCategoryOption },
+  subcomponents: { CategoryOption, ErrorCategoryOption, LoadingCategoryOption },
   parameters: {
     layout: "centered",
   },

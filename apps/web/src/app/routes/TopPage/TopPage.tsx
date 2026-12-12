@@ -2,14 +2,14 @@ import { ArrowRightIcon, BarChartIcon, Pencil1Icon, TargetIcon } from "@radix-ui
 import { Link } from "@tanstack/react-router"
 import { Trans, useTranslation } from "react-i18next"
 
-import { Button } from "../../../components/buttons/ActionButton"
-import { Box, Container, Flex, Grid } from "../../../components/layout/Layout"
+import { Container, Flex } from "../../../components/layout/Layout"
 import { Logo } from "../../../components/misc/Logo"
 import { Separator } from "../../../components/misc/Surface"
-import { Heading, Link as ThemeLink, Text } from "../../../components/misc/Typography"
+import { Heading, Text } from "../../../components/misc/Typography"
 import { BudgetProgress } from "../../../features/budgets"
 import { toCurrency } from "../../../utils/toCurrency"
 
+import links from "../../../components/misc/Typography/Typography.module.css"
 import styles from "./TopPage.module.css"
 
 const exampleBudget = 100000
@@ -21,60 +21,37 @@ export function TopPage() {
 
   return (
     <main className={styles.page}>
-      <Container size="4" px={{ initial: "4", sm: "6" }}>
-        <Flex asChild align="center" justify="between" gap="4" py="5">
-          <header>
-            <Flex align="center" gap="2">
-              <Logo width={32} height={32} alt="" />
-              <Text size="4" weight="bold">
-                {t("app.name")}
-              </Text>
-            </Flex>
-            <Button asChild variant="ghost" size="2">
-              <Link to="/auth">
-                {t("auth.login")}
-                <ArrowRightIcon aria-hidden="true" />
-              </Link>
-            </Button>
-          </header>
+      <Container size="4" className={styles.container}>
+        <Flex as="header" align="center" justify="between" gap="4" className={styles.header}>
+          <Flex align="center" gap="2">
+            <Logo width={32} height={32} alt="" />
+            <Text size="4" weight="bold">
+              {t("app.name")}
+            </Text>
+          </Flex>
+          <Link to="/auth" className={styles.login}>
+            {t("auth.login")}
+            <ArrowRightIcon aria-hidden="true" />
+          </Link>
         </Flex>
 
-        <Grid
-          columns={{ initial: "1", md: "2" }}
-          gap={{ initial: "7", md: "8" }}
-          align="center"
-          py={{ initial: "6", md: "9" }}
-        >
+        <div className={styles.hero}>
           <Flex direction="column" align="start" gap="5" className={styles.heroCopy}>
-            <Heading
-              as="h1"
-              size={{ initial: "7", md: "8" }}
-              wrap="balance"
-              className={styles.heroHeading}
-            >
+            <Heading as="h1" size="7" className={styles.heroHeading}>
               <Trans t={t} i18nKey="introduction.heading" components={{ lineBreak: <wbr /> }} />
             </Heading>
             <Text as="p" size="3" className={styles.description}>
               {t("introduction.description", { appName: t("app.name") })}
             </Text>
-            <Flex direction="column" align="start" gap="3" pt="2">
-              <Button asChild size="3" highContrast>
-                <Link to="/auth">
-                  {t("introduction.start", { appName: t("app.name") })}
-                  <ArrowRightIcon aria-hidden="true" />
-                </Link>
-              </Button>
-            </Flex>
+            <Link to="/auth" className={styles.start}>
+              {t("introduction.start", { appName: t("app.name") })}
+              <ArrowRightIcon aria-hidden="true" />
+            </Link>
           </Flex>
 
-          <Box className={styles.previewStage} p={{ initial: "3", sm: "5" }}>
+          <div className={styles.previewStage}>
             <figure className={styles.figure}>
-              <Flex
-                direction="column"
-                className={styles.preview}
-                p={{ initial: "4", sm: "5" }}
-                gap="5"
-              >
+              <Flex direction="column" className={styles.preview} gap="5">
                 <Flex align="center" justify="between" gap="3">
                   <Text size="2" weight="bold">
                     {t("app.name")}
@@ -87,162 +64,131 @@ export function TopPage() {
                   <Text as="p" size="2" color="gray">
                     {t("introduction.example.available")}
                   </Text>
-                  <Text
-                    as="p"
-                    size={{ initial: "7", sm: "8" }}
-                    weight="bold"
-                    color="green"
-                    className={styles.amount}
-                  >
+                  <Text as="p" weight="bold" color="green" className={styles.amount}>
                     {remaining}
                   </Text>
                   <BudgetProgress
                     amount={exampleSpending}
                     budget={exampleBudget}
-                    status="remaining"
                     ariaLabel={t("summary.monthlyBudgetProgress")}
-                    ariaValueText={t("summary.budgetProgressValue", {
-                      amount: toCurrency(exampleSpending),
-                      budget: toCurrency(exampleBudget),
-                      difference: remaining,
-                    })}
+                    difference={remaining}
                   />
                 </Flex>
-                <Grid asChild columns="2" gap="3">
-                  <dl className={styles.budgetDetails}>
-                    <div>
-                      <Text asChild size="1" color="gray">
-                        <dt>{t("introduction.example.budget")}</dt>
-                      </Text>
-                      <Text asChild size="3" weight="medium">
-                        <dd>{toCurrency(exampleBudget)}</dd>
-                      </Text>
-                    </div>
-                    <div>
-                      <Text asChild size="1" color="gray">
-                        <dt>{t("payments.total.label")}</dt>
-                      </Text>
-                      <Text asChild size="3" weight="medium">
-                        <dd>{toCurrency(exampleSpending)}</dd>
-                      </Text>
-                    </div>
-                  </dl>
-                </Grid>
-                <Separator size="4" />
+                <dl className={styles.budgetDetails}>
+                  <div>
+                    <Text as="dt" size="1" color="gray">
+                      {t("introduction.example.budget")}
+                    </Text>
+                    <Text as="dd" size="3" weight="medium">
+                      {toCurrency(exampleBudget)}
+                    </Text>
+                  </div>
+                  <div>
+                    <Text as="dt" size="1" color="gray">
+                      {t("payments.total.label")}
+                    </Text>
+                    <Text as="dd" size="3" weight="medium">
+                      {toCurrency(exampleSpending)}
+                    </Text>
+                  </div>
+                </dl>
+                <Separator />
                 <Flex direction="column" gap="3">
                   <Text as="p" size="2" weight="medium">
                     {t("introduction.example.categories")}
                   </Text>
-                  <Flex asChild direction="column" gap="3">
-                    <ul className={styles.categories}>
-                      <li>
-                        <span>{t("introduction.example.food")}</span>
-                        <span>{toCurrency(32000)}</span>
-                      </li>
-                      <li>
-                        <span>{t("introduction.example.shopping")}</span>
-                        <span>{toCurrency(22000)}</span>
-                      </li>
-                      <li>
-                        <span>{t("introduction.example.other")}</span>
-                        <span>{toCurrency(14000)}</span>
-                      </li>
-                    </ul>
+                  <Flex as="ul" direction="column" gap="3" className={styles.categories}>
+                    <li>
+                      <span>{t("introduction.example.food")}</span>
+                      <span>{toCurrency(32000)}</span>
+                    </li>
+                    <li>
+                      <span>{t("introduction.example.shopping")}</span>
+                      <span>{toCurrency(22000)}</span>
+                    </li>
+                    <li>
+                      <span>{t("introduction.example.other")}</span>
+                      <span>{toCurrency(14000)}</span>
+                    </li>
                   </Flex>
                 </Flex>
               </Flex>
-              <Text asChild align="center" size="1" color="gray">
-                <figcaption className={styles.caption}>
-                  {t("introduction.example.caption")}
-                </figcaption>
+              <Text as="figcaption" align="center" size="1" color="gray" className={styles.caption}>
+                {t("introduction.example.caption")}
               </Text>
             </figure>
-          </Box>
-        </Grid>
+          </div>
+        </div>
 
-        <Box asChild py={{ initial: "7", md: "9" }} className={styles.everyday}>
-          <section aria-labelledby="everyday-heading">
-            <Flex direction="column" gap="3" mb="7">
-              <Heading
-                as="h2"
-                id="everyday-heading"
-                size={{ initial: "6", sm: "7" }}
-                className={styles.sectionHeading}
-              >
-                {t("introduction.everyday.title")}
+        <section className={styles.everyday} aria-labelledby="everyday-heading">
+          <Flex direction="column" gap="3" className={styles.intro}>
+            <Heading as="h2" id="everyday-heading" className={styles.sectionHeading}>
+              {t("introduction.everyday.title")}
+            </Heading>
+            <Text as="p" size="3" color="gray">
+              {t("introduction.everyday.description")}
+            </Text>
+          </Flex>
+          <ol className={styles.steps}>
+            <li>
+              <Flex align="center" gap="3" className={styles.stepLabel}>
+                <TargetIcon aria-hidden="true" />
+                <Text size="2">01</Text>
+              </Flex>
+              <Heading as="h3" size="4">
+                {t("introduction.everyday.budgetTitle")}
               </Heading>
               <Text as="p" size="3" color="gray">
-                {t("introduction.everyday.description")}
+                {t("introduction.example.description")}
               </Text>
-            </Flex>
-            <Grid asChild columns={{ initial: "1", sm: "3" }} gap={{ initial: "6", sm: "7" }}>
-              <ol className={styles.steps}>
-                <li>
-                  <Flex align="center" gap="3" mb="4" className={styles.stepLabel}>
-                    <TargetIcon aria-hidden="true" />
-                    <Text size="2">01</Text>
-                  </Flex>
-                  <Heading as="h3" size="4" mb="3">
-                    {t("introduction.everyday.budgetTitle")}
-                  </Heading>
-                  <Text as="p" size="3" color="gray">
-                    {t("introduction.example.description")}
-                  </Text>
-                </li>
-                <li>
-                  <Flex align="center" gap="3" mb="4" className={styles.stepLabel}>
-                    <Pencil1Icon aria-hidden="true" />
-                    <Text size="2">02</Text>
-                  </Flex>
-                  <Heading as="h3" size="4" mb="3">
-                    {t("introduction.everyday.recordTitle")}
-                  </Heading>
-                  <Text as="p" size="3" color="gray">
-                    {t("introduction.everyday.record")}
-                  </Text>
-                </li>
-                <li>
-                  <Flex align="center" gap="3" mb="4" className={styles.stepLabel}>
-                    <BarChartIcon aria-hidden="true" />
-                    <Text size="2">03</Text>
-                  </Flex>
-                  <Heading as="h3" size="4" mb="3">
-                    {t("introduction.everyday.reviewTitle")}
-                  </Heading>
-                  <Text as="p" size="3" color="gray">
-                    {t("introduction.everyday.review")}
-                  </Text>
-                </li>
-              </ol>
-            </Grid>
-          </section>
-        </Box>
+            </li>
+            <li>
+              <Flex align="center" gap="3" className={styles.stepLabel}>
+                <Pencil1Icon aria-hidden="true" />
+                <Text size="2">02</Text>
+              </Flex>
+              <Heading as="h3" size="4">
+                {t("introduction.everyday.recordTitle")}
+              </Heading>
+              <Text as="p" size="3" color="gray">
+                {t("introduction.everyday.record")}
+              </Text>
+            </li>
+            <li>
+              <Flex align="center" gap="3" className={styles.stepLabel}>
+                <BarChartIcon aria-hidden="true" />
+                <Text size="2">03</Text>
+              </Flex>
+              <Heading as="h3" size="4">
+                {t("introduction.everyday.reviewTitle")}
+              </Heading>
+              <Text as="p" size="3" color="gray">
+                {t("introduction.everyday.review")}
+              </Text>
+            </li>
+          </ol>
+        </section>
 
+        <div className={styles.closing}>
+          <Link to="/auth" className={styles.start}>
+            {t("introduction.start", { appName: t("app.name") })}
+            <ArrowRightIcon aria-hidden="true" />
+          </Link>
+        </div>
         <Flex
-          direction={{ initial: "column", sm: "row" }}
-          align={{ initial: "start", sm: "center" }}
+          as="footer"
+          align="center"
           justify="between"
-          gap="5"
-          py="7"
-          mb="7"
-          className={styles.closing}
+          gap="3"
+          wrap="wrap"
+          className={styles.footer}
         >
-          <Button asChild size="3" highContrast className={styles.closingAction}>
-            <Link to="/auth">
-              {t("introduction.start", { appName: t("app.name") })}
-              <ArrowRightIcon aria-hidden="true" />
-            </Link>
-          </Button>
-        </Flex>
-        <Flex asChild align="center" justify="between" gap="3" wrap="wrap" pb="5">
-          <footer>
-            <Text as="p" size="1" color="gray">
-              {t("app.name")}
-            </Text>
-            <ThemeLink asChild size="2">
-              <Link to="/privacy">{t("privacy.title")}</Link>
-            </ThemeLink>
-          </footer>
+          <Text as="p" size="1" color="gray">
+            {t("app.name")}
+          </Text>
+          <Link className={links.smallLink} to="/privacy">
+            {t("privacy.title")}
+          </Link>
         </Flex>
       </Container>
     </main>

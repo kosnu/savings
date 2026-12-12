@@ -23,7 +23,7 @@ export function AmountField({ error, messages, value, onChange, autoFocus }: Amo
         {t("amount.label")}
       </FieldLabel>
       <AmountInput
-        size={{ initial: "3", sm: "2" }}
+        size="largeOnMobile"
         id={id}
         value={toAmountFormValue(value)}
         onChange={onChange}

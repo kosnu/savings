@@ -114,6 +114,25 @@ export const NarrowForm: Story = openForm(320, 568, "en", true)
 export const NarrowJapaneseForm: Story = openForm(320, 568, "ja", true)
 export const MobileForm: Story = openForm(390, 844, "en")
 
+export const ContinuousModeKeyboard: Story = {
+  ...Open,
+  tags: ["!visual-test", "browser-test"],
+  play: async (context) => {
+    await Open.play?.(context)
+    const form = within(await within(context.canvasElement.ownerDocument.body).findByRole("dialog"))
+    const checkbox = form.getByRole("checkbox", { name: i18next.t("payments.create.continue") })
+    const cancel = form.getByRole("button", { name: i18next.t("common.cancel") })
+    cancel.focus()
+    await userEvent.tab({ shift: true })
+    await expect(checkbox).toHaveFocus()
+    await userEvent.keyboard("[Space]")
+    await expect(checkbox).toBeChecked()
+    await expect(checkbox).toHaveFocus()
+    await userEvent.tab()
+    await expect(cancel).toHaveFocus()
+  },
+}
+
 function selectLastFrequentPayment(width: number, height: number): Story {
   const story = openForm(width, height, "en", true)
   return {
@@ -285,4 +304,37 @@ export const CategorySelectionDuringViewportResize: Story = {
     await waitFor(async () => expect(dialog.queryByRole("listbox")).not.toBeInTheDocument())
     await expect(category).toHaveTextContent("Food")
   },
+}
+
+function cancelDateSelection(width: number, height: number): Story {
+  const story = openForm(width, height, "en")
+  return {
+    ...story,
+    play: async (context) => {
+      await story.play?.(context)
+      const body = within(context.canvasElement.ownerDocument.body)
+      const dialog = body.getByRole("dialog", { name: "Create payment" })
+      const date = within(dialog).getByRole("textbox", { name: /date/i })
+      if (!(date instanceof HTMLInputElement)) throw new Error("日付入力欄が見つかりません")
+      const initialDate = date.value
+      date.focus()
+      await userEvent.keyboard("{Enter}")
+      const calendar = await body.findByRole("dialog", { name: "Pick a date" })
+      await waitFor(async () => expect(calendar.contains(document.activeElement)).toBe(true))
+      await userEvent.keyboard("{Escape}")
+      await waitFor(async () => expect(date).toHaveFocus())
+      await expect(calendar).not.toBeInTheDocument()
+      await expect(date).toHaveValue(initialDate)
+      await expect(dialog).toBeVisible()
+    },
+  }
+}
+
+export const DesktopCancelDateSelection: Story = {
+  ...cancelDateSelection(1280, 900),
+  tags: ["browser-test", "!visual-test"],
+}
+export const MobileCancelDateSelection: Story = {
+  ...cancelDateSelection(390, 844),
+  tags: ["browser-test", "!visual-test"],
 }

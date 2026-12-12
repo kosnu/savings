@@ -1,19 +1,18 @@
-.sidebarButtonLink {
-  /* ボタンのスタイル */
-  width: 100%;
-  cursor: pointer;
-  text-decoration: none;
-}
-
 .sidebarButton {
-  width: 100%;
   display: flex;
-  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  text-decoration: none;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-3);
+  color: var(--gray-a11);
+  font-weight: var(--font-weight-medium);
 }
 
+.sidebarButton:hover,
 .sidebarButton[aria-current="page"] {
   background-color: var(--gray-a4);
-  font-weight: var(--font-weight-medium);
 }
 
 .icon {

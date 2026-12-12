@@ -16,7 +16,7 @@ interface MonthPickerProps {
   id?: string
   name?: string
   onChange?: (date: Date | undefined) => void
-  size?: ComponentProps<typeof Select.Root>["size"]
+  size?: ComponentProps<typeof Select>["size"]
   value?: Date
 }
 
@@ -32,13 +32,14 @@ export function MonthPicker(props: MonthPickerProps) {
   const { i18n, t } = useTranslation()
 
   const supportedValue = value && isSupportedDate(value) ? value : undefined
-  const currentMonth = supportedValue ? (supportedValue.getMonth() + 1).toString() : ""
-  const currentYear = supportedValue ? supportedValue.getFullYear().toString() : ""
+  const currentMonth = supportedValue ? (supportedValue.getMonth() + 1).toString() : null
+  const currentYear = supportedValue ? supportedValue.getFullYear().toString() : null
 
   const handleMonthChange = useCallback(
-    (month: string) => {
+    (month: string | null) => {
+      if (month === null) return
       const targetMonth = resolveTargetMonth(
-        currentYear || undefined,
+        currentYear ?? undefined,
         month,
         clampDateToSupportedRange(new Date()),
       )
@@ -48,10 +49,11 @@ export function MonthPicker(props: MonthPickerProps) {
   )
 
   const handleYearChange = useCallback(
-    (year: string) => {
+    (year: string | null) => {
+      if (year === null) return
       const targetMonth = resolveTargetMonth(
         year,
-        currentMonth || undefined,
+        currentMonth ?? undefined,
         clampDateToSupportedRange(new Date()),
       )
       onChange?.(new Date(targetMonth.year, targetMonth.month - 1, 1))
@@ -61,18 +63,16 @@ export function MonthPicker(props: MonthPickerProps) {
 
   return (
     <Flex gap="2" align="center">
-      <Select.Root items={YEARS} size={size} value={currentYear} onValueChange={handleYearChange}>
-        <Select.Trigger aria-label={t("date.year")} placeholder={t("date.selectYear")} />
-        <Select.Content>
-          {YEARS.map((year) => (
-            <Select.Item key={year.value} value={year.value}>
-              {year.label}
-            </Select.Item>
-          ))}
-        </Select.Content>
-      </Select.Root>
+      <Select
+        items={YEARS}
+        size={size}
+        value={currentYear}
+        onValueChange={handleYearChange}
+        aria-label={t("date.year")}
+        placeholder={t("date.selectYear")}
+      />
       <span>/</span>
-      <Select.Root
+      <Select
         items={MONTH_VALUES.map((month) => ({
           value: String(month),
           label: formatMonthLabel(month, i18n.resolvedLanguage),
@@ -81,16 +81,10 @@ export function MonthPicker(props: MonthPickerProps) {
         name={name}
         value={currentMonth}
         onValueChange={handleMonthChange}
-      >
-        <Select.Trigger aria-label={t("date.month")} id={id} placeholder={t("date.selectMonth")} />
-        <Select.Content>
-          {MONTH_VALUES.map((month) => (
-            <Select.Item key={month} value={month.toString()}>
-              {formatMonthLabel(month, i18n.resolvedLanguage)}
-            </Select.Item>
-          ))}
-        </Select.Content>
-      </Select.Root>
+        aria-label={t("date.month")}
+        id={id}
+        placeholder={t("date.selectMonth")}
+      />
     </Flex>
   )
 }

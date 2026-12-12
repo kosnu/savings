@@ -4,11 +4,12 @@ import { useTranslation } from "react-i18next"
 
 import { Flex } from "../../../../components/layout/Layout"
 import { Skeleton } from "../../../../components/misc/Surface"
-import { Table } from "../../../../components/misc/Table"
 import { Text } from "../../../../components/misc/Typography"
 import { toCurrency } from "../../../../utils/toCurrency"
 import type { MonthlyBudget } from "../../types"
 import { useMonthlyBudgets } from "../useMonthlyBudgets"
+
+import styles from "./MonthlyBudgetList.module.css"
 
 const monthlyBudgetListLimit = 10
 
@@ -20,21 +21,23 @@ export function MonthlyBudgetList() {
       <Text as="p" size="4" weight="medium">
         {t("budgets.title")}
       </Text>
-      <Table.Root aria-label={t("budgets.title")}>
-        <Table.Header>
-          <Table.Row>
-            <Table.ColumnHeaderCell>{t("date.month")}</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell align="right">{t("amount.label")}</Table.ColumnHeaderCell>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
+      <table className={styles.table} aria-label={t("budgets.title")}>
+        <thead>
+          <tr>
+            <th scope="col">{t("date.month")}</th>
+            <th scope="col" className={styles.amount}>
+              {t("amount.label")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
           <ErrorBoundary fallback={<StatusRow color="red" text={t("budgets.loadError")} />}>
             <Suspense fallback={<LoadingRows />}>
               <MonthlyBudgetRows />
             </Suspense>
           </ErrorBoundary>
-        </Table.Body>
-      </Table.Root>
+        </tbody>
+      </table>
     </Flex>
   )
 }
@@ -66,37 +69,37 @@ function LoadingRow() {
   const { t } = useTranslation()
 
   return (
-    <Table.Row aria-label={t("budgets.loadingList")}>
-      <Table.Cell>
+    <tr aria-label={t("budgets.loadingList")}>
+      <td aria-hidden="true">
         <Skeleton loading>
           <Text>0000/00</Text>
         </Skeleton>
-      </Table.Cell>
-      <Table.Cell align="right">
+      </td>
+      <td aria-hidden="true" className={styles.amount}>
         <Skeleton loading>
           <Text>¥000,000</Text>
         </Skeleton>
-      </Table.Cell>
-    </Table.Row>
+      </td>
+    </tr>
   )
 }
 
 function StatusRow({ color, text }: { color: "gray" | "red"; text: string }) {
   return (
-    <Table.Row>
-      <Table.Cell colSpan={2}>
+    <tr>
+      <td colSpan={2}>
         <Text color={color}>{text}</Text>
-      </Table.Cell>
-    </Table.Row>
+      </td>
+    </tr>
   )
 }
 
 function MonthlyBudgetRow({ monthlyBudget }: { monthlyBudget: MonthlyBudget }) {
   return (
-    <Table.Row>
-      <Table.RowHeaderCell>{formatMonthlyBudgetMonth(monthlyBudget)}</Table.RowHeaderCell>
-      <Table.Cell align="right">{toCurrency(monthlyBudget.amount)}</Table.Cell>
-    </Table.Row>
+    <tr>
+      <th scope="row">{formatMonthlyBudgetMonth(monthlyBudget)}</th>
+      <td className={styles.amount}>{toCurrency(monthlyBudget.amount)}</td>
+    </tr>
   )
 }
 

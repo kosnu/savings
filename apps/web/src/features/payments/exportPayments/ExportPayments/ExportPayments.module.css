@@ -1,0 +1,5 @@
+@media (width < 768px) {
+  .range {
+    flex-direction: column;
+  }
+}

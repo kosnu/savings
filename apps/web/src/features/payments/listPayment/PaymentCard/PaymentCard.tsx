@@ -25,7 +25,7 @@ export function PaymentCard({
   const { t } = useTranslation()
 
   return (
-    <Card aria-label={loading ? "loading-payment-item" : "payment-item"} size="2">
+    <Card aria-label={loading ? "loading-payment-item" : "payment-item"}>
       <Flex direction="column" gap="1">
         <Flex direction="row" justify="between" align="center" gap="2">
           <Skeleton loading={loading}>
@@ -33,7 +33,7 @@ export function PaymentCard({
               <Text size="3" color="gray">
                 {date}
               </Text>
-              <Badge size="3">{loading ? t("categories.namePlaceholder") : categoryName}</Badge>
+              <Badge large>{loading ? t("categories.namePlaceholder") : categoryName}</Badge>
             </Flex>
           </Skeleton>
           {interactive ? <ChevronRightIcon width="20" height="20" aria-hidden /> : null}

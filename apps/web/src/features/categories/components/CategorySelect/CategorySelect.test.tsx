@@ -4,10 +4,8 @@ import { describe, expect, test, vi } from "vite-plus/test"
 import { Theme } from "../../../../providers/theme/ThemeProvider"
 import { render, screen } from "../../../../test/test-utils"
 import type { Category } from "../../../../types/category"
-import { CategoryOption, CategorySelect } from "./CategorySelect"
+import { CategoryOption } from "./CategorySelect"
 import * as stories from "./CategorySelect.stories"
-
-import styles from "./CategorySelect.module.css"
 
 const { Default, Empty, ErrorState, Filled, Loading } = composeStories(stories)
 
@@ -20,7 +18,7 @@ describe("CategorySelect", () => {
     renderWithTheme(<Empty />)
 
     expect(screen.getByRole("combobox")).toHaveTextContent("None")
-    expect(screen.getByRole("combobox")).toHaveClass(styles.systemLabel)
+    expect(screen.getByRole("combobox")).toHaveAttribute("data-muted")
     expect(screen.queryByText("No category")).not.toBeInTheDocument()
   })
 
@@ -33,7 +31,7 @@ describe("CategorySelect", () => {
 
     expect(handleChange).toHaveBeenCalledWith("")
     expect(screen.getByRole("combobox")).toHaveTextContent("None")
-    expect(screen.getByRole("combobox")).toHaveClass(styles.systemLabel)
+    expect(screen.getByRole("combobox")).toHaveAttribute("data-muted")
     expect(screen.queryByText("No category")).not.toBeInTheDocument()
   })
 
@@ -46,17 +44,17 @@ describe("CategorySelect", () => {
       updatedDate: new Date(),
     }
     const { user } = renderWithTheme(
-      <CategorySelect>
+      <Default items={[noneCategory]}>
         <CategoryOption category={noneCategory} />
-      </CategorySelect>,
+      </Default>,
     )
 
     await user.click(screen.getByRole("combobox"))
 
     const noneOptions = await screen.findAllByRole("option", { name: /^none$/i })
     expect(noneOptions).toHaveLength(2)
-    expect(noneOptions[0]).toHaveClass(styles.systemLabel)
-    expect(noneOptions[1]).not.toHaveClass(styles.systemLabel)
+    expect(noneOptions[0]).toHaveAttribute("data-muted")
+    expect(noneOptions[1]).not.toHaveAttribute("data-muted")
     expect(screen.queryByText("No category")).not.toBeInTheDocument()
   })
 

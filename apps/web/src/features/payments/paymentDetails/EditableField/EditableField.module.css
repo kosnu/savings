@@ -1,0 +1,36 @@
+.edit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-2);
+  color: var(--gray-12);
+  background: transparent;
+  min-height: var(--touch-target);
+  text-align: start;
+  cursor: pointer;
+  padding: var(--space-1) var(--space-2);
+}
+.edit:enabled:hover {
+  background: var(--gray-a4);
+}
+.edit:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.value {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.icon {
+  flex: none;
+  color: var(--gray-11);
+}
+@media (width >= 768px) {
+  .edit {
+    min-height: var(--control-2);
+  }
+}

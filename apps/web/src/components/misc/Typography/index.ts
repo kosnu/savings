@@ -1,1 +1,1 @@
-export { Heading, Link, Text } from "./Typography"
+export { Heading, Text } from "./Typography"

@@ -3,7 +3,7 @@ import { memo, Suspense, useCallback } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
-import { Select } from "../../../../components/inputs/Select"
+import { Select, SelectOption } from "../../../../components/inputs/Select"
 import {
   CategoryOption,
   ErrorCategoryOption,
@@ -12,8 +12,6 @@ import {
 } from "../../../categories"
 import { toPaymentCategoryId, toPaymentCategorySearch } from "../paymentCategorySearch"
 import { PAYMENT_SEARCH_CATEGORY_NONE_VALUE } from "../paymentsSearchSchema"
-
-import styles from "./PaymentCategoryFilter.module.css"
 
 const PAYMENT_SEARCH_CATEGORY_ALL_VALUE = "all"
 
@@ -29,7 +27,8 @@ export const PaymentCategoryFilter = memo(function PaymentCategoryFilter({ id }:
   const selectedCategoryValue = typeof categoryId === "number" ? String(categoryId) : undefined
 
   const handleChange = useCallback(
-    (nextValue: string) => {
+    (nextValue: string | null) => {
+      if (nextValue === null) return
       const nextCategorySearch =
         nextValue === PAYMENT_SEARCH_CATEGORY_ALL_VALUE
           ? undefined
@@ -43,46 +42,37 @@ export const PaymentCategoryFilter = memo(function PaymentCategoryFilter({ id }:
     [navigate],
   )
 
+  const selectedLabel = selectedCategoryValue
+    ? (categories?.find((category) => String(category.id) === selectedCategoryValue)?.name ??
+      (categories ? t("payments.category.unknown") : t("payments.category.loading")))
+    : undefined
+
   return (
-    <Select.Root
-      items={{
-        [PAYMENT_SEARCH_CATEGORY_ALL_VALUE]: t("payments.category.all"),
-        [PAYMENT_SEARCH_CATEGORY_NONE_VALUE]: t("payments.category.uncategorized"),
-        ...(selectedCategoryValue
-          ? {
-              [selectedCategoryValue]: categories
-                ? t("payments.category.unknown")
-                : t("payments.category.loading"),
-            }
-          : {}),
-        ...Object.fromEntries(categories?.map((category) => [category.id, category.name]) ?? []),
-      }}
+    <Select
+      id={id}
+      aria-label={t("payments.category.filter")}
+      fullWidth
+      items={[
+        { value: PAYMENT_SEARCH_CATEGORY_ALL_VALUE, label: t("payments.category.all") },
+        {
+          value: PAYMENT_SEARCH_CATEGORY_NONE_VALUE,
+          label: t("payments.category.uncategorized"),
+          muted: true,
+        },
+      ]}
       name="category-filter"
       value={value}
+      valueLabel={selectedLabel}
       onValueChange={handleChange}
     >
-      <Select.Trigger
-        id={id}
-        aria-label={t("payments.category.filter")}
-        className={categoryId === null ? styles.systemLabel : undefined}
-        style={{ width: "100%" }}
-      />
-      <Select.Content>
-        <Select.Item value={PAYMENT_SEARCH_CATEGORY_ALL_VALUE}>
-          {t("payments.category.all")}
-        </Select.Item>
-        <Select.Item className={styles.systemLabel} value={PAYMENT_SEARCH_CATEGORY_NONE_VALUE}>
-          {t("payments.category.uncategorized")}
-        </Select.Item>
-        <ErrorBoundary fallback={<ErrorCategoryOption />}>
-          <Suspense
-            fallback={<LoadingSelectedCategoryOption selectedValue={selectedCategoryValue} />}
-          >
-            <PaymentCategoryOptions selectedValue={selectedCategoryValue} />
-          </Suspense>
-        </ErrorBoundary>
-      </Select.Content>
-    </Select.Root>
+      <ErrorBoundary fallback={<ErrorCategoryOption />}>
+        <Suspense
+          fallback={<LoadingSelectedCategoryOption selectedValue={selectedCategoryValue} />}
+        >
+          <PaymentCategoryOptions selectedValue={selectedCategoryValue} />
+        </Suspense>
+      </ErrorBoundary>
+    </Select>
   )
 })
 
@@ -112,9 +102,9 @@ function LoadingSelectedCategoryOption({ selectedValue }: { selectedValue?: stri
   const { t } = useTranslation()
 
   return (
-    <Select.Item disabled value={selectedValue ?? "loading"}>
+    <SelectOption disabled value={selectedValue ?? "loading"}>
       {t("payments.category.loading")}
-    </Select.Item>
+    </SelectOption>
   )
 }
 
@@ -122,9 +112,9 @@ function UnknownCategoryOption({ value }: { value: string }) {
   const { t } = useTranslation()
 
   return (
-    <Select.Item disabled value={value}>
+    <SelectOption disabled value={value}>
       {t("payments.category.unknown")}
-    </Select.Item>
+    </SelectOption>
   )
 }
 

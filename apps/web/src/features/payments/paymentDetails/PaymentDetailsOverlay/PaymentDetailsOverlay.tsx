@@ -14,6 +14,8 @@ import { NoteField } from "../NoteField"
 import { PaymentDateField } from "../PaymentDateField"
 import { usePaymentDetails } from "../usePaymentDetails"
 
+import styles from "./PaymentDetailsOverlay.module.css"
+
 interface PaymentDetailsOverlayProps {
   bookId: number
   paymentId: PaymentId | null
@@ -56,16 +58,11 @@ export function PaymentDetailsOverlay({
     setIsEditingField(false)
   }, [])
 
-  function handleEscapeKeyDown(event: KeyboardEvent) {
-    if (!isEditingField) return
-    event.preventDefault()
-  }
-
   const details = (
     <ResponsiveOverlay
       open={open}
       onOpenChange={handleOpenChange}
-      onEscapeKeyDown={handleEscapeKeyDown}
+      canCloseOnEscape={() => !isEditingField}
       title={t("payments.details.title")}
       description={description}
     >
@@ -73,42 +70,40 @@ export function PaymentDetailsOverlay({
         <PaymentDetailsLoading />
       ) : hasPaymentDetails ? (
         <Flex direction="column" gap="4">
-          <Flex direction="column" gap="4">
-            <PaymentDateField
-              bookId={bookId}
-              paymentId={payment.id}
-              date={payment.date}
-              disabled={isEditingField}
-              onEditStart={handleEditStart}
-              onEditEnd={handleEditEnd}
-            />
-            <AmountField
-              bookId={bookId}
-              paymentId={payment.id}
-              amount={payment.amount}
-              disabled={isEditingField}
-              onEditStart={handleEditStart}
-              onEditEnd={handleEditEnd}
-            />
-            <CategoryField
-              bookId={bookId}
-              paymentId={payment.id}
-              categoryId={payment.category?.id ?? null}
-              categoryName={payment.category?.name ?? t("payments.category.none")}
-              disabled={isEditingField}
-              onEditStart={handleEditStart}
-              onEditEnd={handleEditEnd}
-            />
-            <NoteField
-              bookId={bookId}
-              paymentId={payment.id}
-              note={payment.note}
-              disabled={isEditingField}
-              onEditStart={handleEditStart}
-              onEditEnd={handleEditEnd}
-            />
-          </Flex>
-          <Separator size="4" />
+          <PaymentDateField
+            bookId={bookId}
+            paymentId={payment.id}
+            date={payment.date}
+            disabled={isEditingField}
+            onEditStart={handleEditStart}
+            onEditEnd={handleEditEnd}
+          />
+          <AmountField
+            bookId={bookId}
+            paymentId={payment.id}
+            amount={payment.amount}
+            disabled={isEditingField}
+            onEditStart={handleEditStart}
+            onEditEnd={handleEditEnd}
+          />
+          <CategoryField
+            bookId={bookId}
+            paymentId={payment.id}
+            categoryId={payment.category?.id ?? null}
+            categoryName={payment.category?.name ?? t("payments.category.none")}
+            disabled={isEditingField}
+            onEditStart={handleEditStart}
+            onEditEnd={handleEditEnd}
+          />
+          <NoteField
+            bookId={bookId}
+            paymentId={payment.id}
+            note={payment.note}
+            disabled={isEditingField}
+            onEditStart={handleEditStart}
+            onEditEnd={handleEditEnd}
+          />
+          <Separator />
           <Flex justify="end" pt="2">
             <Button
               color="red"
@@ -146,7 +141,7 @@ function PaymentDetailsLoading() {
       <LoadingField label={t("amount.label")} />
       <LoadingField label={t("payments.category.label")} />
       <LoadingField label={t("payments.note.label")} />
-      <Separator size="4" decorative />
+      <Separator decorative />
       <Flex justify="end" pt="2">
         <Skeleton>
           <Button variant="soft" disabled>
@@ -167,7 +162,7 @@ function LoadingField({ label }: { label: string }) {
         {label}
       </Text>
       <Skeleton>
-        <Flex minHeight={{ initial: "44px", sm: "var(--control-2)" }} py="1">
+        <Flex className={styles.loadingField}>
           <Text size="4">{t("payments.details.loading")}</Text>
         </Flex>
       </Skeleton>

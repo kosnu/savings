@@ -1,0 +1,9 @@
+.loadingField {
+  min-height: var(--touch-target);
+  padding-block: var(--space-1);
+}
+@media (width >= 768px) {
+  .loadingField {
+    min-height: var(--control-2);
+  }
+}

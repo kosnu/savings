@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
-import { Heading, Link, Text } from "./Typography"
+import { Heading, Text } from "./Typography"
 
 const meta = {
   title: "Components/Misc/Typography",
@@ -18,7 +18,6 @@ export const Default: Story = {
       <Text as="p" color="gray">
         Track your payments by category.
       </Text>
-      <Link href="#details">View details</Link>
     </div>
   ),
 }

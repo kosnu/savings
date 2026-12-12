@@ -4,7 +4,7 @@ import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "../../../../components/buttons/ActionButton"
-import { Box, Flex } from "../../../../components/layout/Layout"
+import { Flex } from "../../../../components/layout/Layout"
 import { Badge, Separator, Skeleton } from "../../../../components/misc/Surface"
 import { Text } from "../../../../components/misc/Typography"
 import { i18next } from "../../../../i18n"
@@ -52,7 +52,7 @@ function CategorySettingsListContent() {
           <CategorySettingsHeader />
           {items.map((item) => (
             <Fragment key={item.category.id}>
-              <Separator className={styles.separator} orientation="horizontal" size="4" />
+              <Separator className={styles.separator} />
               <CategorySettingsRow item={item} currentPinnedCount={currentPinnedCount} />
             </Fragment>
           ))}
@@ -82,7 +82,6 @@ function CategorySettingsHeader() {
     <div className={styles.header}>
       <Text color="gray">{t("categories.name")}</Text>
       <Text color="gray">{t("categories.budget")}</Text>
-      <Box aria-hidden />
     </div>
   )
 }
@@ -109,7 +108,7 @@ function CategorySettingsLoadingRows() {
         <CategorySettingsHeader />
         {[0, 1, 2].map((row) => (
           <Fragment key={row}>
-            <Separator className={styles.separator} size="4" decorative />
+            <Separator className={styles.separator} decorative />
             <CategorySettingsRow />
           </Fragment>
         ))}
@@ -131,7 +130,7 @@ function CategorySettingsRow(props: CategoryRowProps) {
   const budget = item ? (
     <CategoryBudgetText item={item} />
   ) : (
-    <Skeleton>
+    <Skeleton className={styles.cellPlaceholder}>
       <Text>¥0,000</Text>
     </Skeleton>
   )
@@ -142,21 +141,17 @@ function CategorySettingsRow(props: CategoryRowProps) {
       aria-hidden={item ? undefined : true}
       aria-label={item ? t("categories.rowSettings", { name: item.category.name }) : undefined}
     >
-      <Flex align="center" gap="3" justify="between">
-        <Flex direction="column" gap="1" minWidth="0">
-          {item ? (
-            <CategoryNameCell item={item} />
-          ) : (
-            <Skeleton>
-              <Text>{t("categories.namePlaceholder")}</Text>
-            </Skeleton>
-          )}
-          <Box display={{ initial: "block", sm: "none" }}>{budget}</Box>
-        </Flex>
-        <CategoryActionsCell {...props} placement="mobile" />
-      </Flex>
-      <Box display={{ initial: "none", sm: "block" }}>{budget}</Box>
-      <CategoryActionsCell {...props} placement="desktop" />
+      <div className={styles.name}>
+        {item ? (
+          <CategoryNameCell item={item} />
+        ) : (
+          <Skeleton className={styles.cellPlaceholder}>
+            <Text>{t("categories.namePlaceholder")}</Text>
+          </Skeleton>
+        )}
+      </div>
+      {budget}
+      <CategoryActionsCell {...props} />
     </div>
   )
 }
@@ -176,19 +171,10 @@ function CategoryBudgetText({ item }: { item: CategorySettingsItem }) {
   )
 }
 
-function CategoryActionsCell({
-  item,
-  currentPinnedCount,
-  placement,
-}: CategoryRowProps & { placement: "mobile" | "desktop" }) {
+function CategoryActionsCell({ item, currentPinnedCount }: CategoryRowProps) {
   const { t } = useTranslation()
-  const display =
-    placement === "mobile"
-      ? { initial: "flex" as const, sm: "none" as const }
-      : { initial: "none" as const, sm: "flex" as const }
-
   return (
-    <Flex align="center" display={display} flexShrink="0" gap="2">
+    <Flex align="center" className={styles.actions} gap="2">
       {item ? (
         <>
           <UpdateCategoryNameModal
@@ -241,9 +227,5 @@ function formatBudget(item: CategorySettingsItem): string {
 function PinBadge() {
   const { t } = useTranslation()
 
-  return (
-    <Badge color="blue" variant="soft">
-      {t("categories.pin")}
-    </Badge>
-  )
+  return <Badge color="blue">{t("categories.pin")}</Badge>
 }

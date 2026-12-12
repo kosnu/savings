@@ -2,8 +2,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-4);
-
+  justify-content: flex-end;
+  padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--gray-6);
   position: sticky;
   top: 0;
@@ -17,4 +17,17 @@
 .header[data-desktop-menu="true"] {
   box-sizing: border-box;
   min-block-size: var(--app-header-height);
+}
+
+.brand {
+  padding: var(--space-2);
+  margin: calc(-1 * var(--space-2));
+  border-radius: var(--radius-full);
+}
+.brand:hover {
+  background: var(--accent-a4);
+}
+.header[data-desktop-menu="true"] .menu,
+.brand {
+  margin-inline-end: auto;
 }

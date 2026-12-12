@@ -4,9 +4,9 @@ import { ErrorBoundary } from "react-error-boundary"
 import { Trans, useTranslation } from "react-i18next"
 
 import { Button } from "../../../components/buttons/ActionButton"
-import { Box, Flex } from "../../../components/layout/Layout"
+import { Flex } from "../../../components/layout/Layout"
 import { Skeleton } from "../../../components/misc/Surface"
-import { Link as ThemeLink, Text } from "../../../components/misc/Typography"
+import { Text } from "../../../components/misc/Typography"
 import { formatTargetMonthKey, toTargetMonth } from "../../../domain/date"
 import { i18next } from "../../../i18n"
 import { toCurrency } from "../../../utils/toCurrency"
@@ -15,6 +15,7 @@ import { BudgetProgress } from "../../budgets"
 import type { CategoryTotals as CategoryTotalsData } from "./fetchCategoryTotals"
 import { useCategoryTotals } from "./useCategoryTotals"
 
+import links from "../../../components/misc/Typography/Typography.module.css"
 import styles from "./CategoryTotals.module.css"
 
 const initialVisibleCount = 3
@@ -113,9 +114,9 @@ function CategoryTotalsContent({ categoryTotals }: CategoryTotalsContentProps) {
             i18nKey="summary.noCategories"
             components={{
               bookSettings: (
-                <ThemeLink asChild>
-                  <Link to="/settings/book">{t("summary.bookSettingsLink")}</Link>
-                </ThemeLink>
+                <Link className={links.link} to="/settings/book">
+                  {t("summary.bookSettingsLink")}
+                </Link>
               ),
             }}
           />
@@ -125,9 +126,8 @@ function CategoryTotalsContent({ categoryTotals }: CategoryTotalsContentProps) {
         {visibleTotals.map((total) => (
           <Flex key={total.key} direction="column" gap="1" width="100%">
             <Flex align="center" justify="between" gap="2" width="100%">
-              <Box flexGrow="1" minWidth="0">
-                <CategoryTotalName total={total} />
-              </Box>
+              <CategoryTotalName total={total} />
+
               <CategoryTotalAmount amount={total.totalAmount} />
             </Flex>
             <CategoryBudgetProgress total={total} />
@@ -166,19 +166,13 @@ function CategoryBudgetProgress({ total }: { total: CategoryTotalsData[number] }
 
   const categoryName =
     total.kind === "uncategorized" ? t("payments.category.uncategorized") : total.categoryName
-  const difference = formatBudgetDifference(total)
 
   return (
     <BudgetProgress
       amount={total.totalAmount}
       ariaLabel={t("summary.categoryBudgetProgress", { category: categoryName })}
-      ariaValueText={t("summary.budgetProgressValue", {
-        amount: toCurrency(total.totalAmount),
-        budget: toCurrency(total.budgetAmount),
-        difference,
-      })}
       budget={total.budgetAmount}
-      status={total.budgetDifference !== null && total.budgetDifference < 0 ? "over" : "remaining"}
+      difference={formatBudgetDifference(total)}
     />
   )
 }
@@ -189,7 +183,7 @@ function CategoryTotalName({ total }: { total: CategoryTotalsData[number] }) {
     total.kind === "uncategorized" ? t("payments.category.uncategorized") : total.categoryName
 
   return (
-    <Flex align="center" gap="2">
+    <Flex align="center" gap="2" flexGrow="1" minWidth="0">
       <Text className={total.kind === "uncategorized" ? styles.systemLabel : undefined}>
         {categoryName}
       </Text>

@@ -11,6 +11,12 @@
 }
 
 .candidate {
+  composes: card from "../../../../components/misc/Surface/Surface.module.css";
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
   appearance: none;
   flex-shrink: 0;
   max-width: 100%;
@@ -34,9 +40,16 @@
   overflow-wrap: anywhere;
 }
 
+.details {
+  gap: var(--space-3);
+}
 @media (width < 768px) {
+  .candidate,
+  .details {
+    gap: var(--space-1);
+  }
   .candidate {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   /* 長いメモでも次の候補が見えるようにする。 */

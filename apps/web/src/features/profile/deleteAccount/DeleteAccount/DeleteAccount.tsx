@@ -1,14 +1,17 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
+import { Dialog } from "@base-ui/react/dialog"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "../../../../components/buttons/ActionButton"
+import { Callout } from "../../../../components/feedbacks/Callout"
 import { Flex } from "../../../../components/layout/Layout"
-import { Callout, Skeleton } from "../../../../components/misc/Surface"
-import { Heading, Link, Text } from "../../../../components/misc/Typography"
-import { Dialog } from "../../../../components/overlay/Dialog"
+import { Skeleton } from "../../../../components/misc/Surface"
+import { Heading, Text } from "../../../../components/misc/Typography"
+import { DialogPanel } from "../../../../components/overlay/DialogPanel"
 import { deletionTime } from "../deletionTime"
 import { useDeleteAccount } from "../useDeleteAccount"
+
+import links from "../../../../components/misc/Typography/Typography.module.css"
 
 const explanationKeys = [
   "deletion.scope",
@@ -51,26 +54,21 @@ export function DeleteAccount({ headingLevel = "h2" }: { headingLevel?: "h2" | "
             </Button>
           }
         />
-        <Dialog.Content maxWidth="600px" initialFocus={cancelRef}>
-          <Dialog.Title>
-            {t(requestsPaused ? "deletion.heading" : "deletion.confirmTitle")}
-          </Dialog.Title>
-          <Dialog.Description size="2" mb="4" aria-live="polite">
-            {t(requestsPaused ? "deletion.requestsPaused" : "deletion.introduction")}
-          </Dialog.Description>
+        <DialogPanel
+          initialFocus={cancelRef}
+          title={t(requestsPaused ? "deletion.heading" : "deletion.confirmTitle")}
+          description={
+            <span aria-live="polite">
+              {t(requestsPaused ? "deletion.requestsPaused" : "deletion.introduction")}
+            </span>
+          }
+        >
           <Flex direction="column" gap="3">
-            {error && (
-              <Callout.Root color="red" variant="surface" size="1" role="alert">
-                <Callout.Icon>
-                  <ExclamationTriangleIcon />
-                </Callout.Icon>
-                <Callout.Text>{t("deletion.prepareError")}</Callout.Text>
-              </Callout.Root>
-            )}
+            {error && <Callout>{t("deletion.prepareError")}</Callout>}
             {requestsPaused && (
-              <Link href="/privacy#privacy-contact" size="2">
+              <a href="/privacy#privacy-contact" className={links.smallLink}>
                 {t("privacy.contact.title")}
-              </Link>
+              </a>
             )}
             {(isPreparing || preview?.accepting_requests) && (
               <Flex
@@ -151,7 +149,7 @@ export function DeleteAccount({ headingLevel = "h2" }: { headingLevel?: "h2" | "
               )}
             </Flex>
           </Flex>
-        </Dialog.Content>
+        </DialogPanel>
       </Dialog.Root>
     </Flex>
   )
