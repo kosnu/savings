@@ -77,6 +77,7 @@ async function fillAndSubmit(
 
   const noteInput = within(dialog).getByLabelText(/note/i)
   await user.type(noteInput, note)
+  await user.tab()
 
   await user.click(within(dialog).getByRole("button", { name: /create/i }))
 }
@@ -110,10 +111,39 @@ describe("CreatePaymentModal", () => {
     })
   })
 
+  test("メモ欄の再クリック、外側クリック、Escape は入力やモーダルを保って候補だけを閉じる", async () => {
+    server.use(...createPaymentHandlers({ initialRows: [createFrequentPaymentRow(1)] }))
+    const { user } = await renderStory(<Default />)
+    const dialog = await openCreatePaymentModal()
+    const note = within(dialog).getByRole("combobox", { name: "Note" })
+    const amount = within(dialog).getByRole("textbox", { name: /amount/i })
+    await user.click(note)
+    await screen.findByRole("listbox")
+    await user.keyboard("{Escape}")
+    expect(dialog).toBeInTheDocument()
+    expect(note).toHaveFocus()
+    expect(note).toHaveValue("")
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
+
+    await user.type(note, "lunch")
+    await screen.findByRole("listbox")
+    await user.click(note)
+    expect(note).toHaveFocus()
+    expect(note).toHaveValue("lunch")
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
+
+    await user.click(note)
+    await screen.findByRole("listbox")
+    await user.click(amount)
+    expect(amount).toHaveFocus()
+    expect(note).toHaveValue("lunch")
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
+  })
+
   test("未保存の入力を保持し、初期値に戻すと Escape で閉じる", async () => {
     const { user } = await renderStory(<Default />)
     const dialog = await openCreatePaymentModal()
-    const note = await within(dialog).findByRole("textbox", { name: /note/i })
+    const note = await within(dialog).findByRole("combobox", { name: /note/i })
 
     await user.type(note, "Draft")
     await user.keyboard("{Escape}")
@@ -244,7 +274,7 @@ describe("CreatePaymentModal", () => {
       }),
     ).toBeEnabled()
     expect(within(currentDialog).getByRole("textbox", { name: /^amount/i })).toHaveValue("")
-    expect(within(currentDialog).getByRole("textbox", { name: /^note/i })).toHaveValue("")
+    expect(within(currentDialog).getByRole("combobox", { name: /^note/i })).toHaveValue("")
     expect(within(currentDialog).getByRole("combobox", { name: /category/i })).toHaveTextContent(
       "None",
     )

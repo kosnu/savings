@@ -2,9 +2,11 @@ import { composeStories } from "@storybook/react-vite"
 import { HttpResponse, http } from "msw"
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test"
 
+import { payments } from "../../../../test/data/payments"
 import { createPaymentHandlers } from "../../../../test/msw/handlers/payments"
 import { server } from "../../../../test/msw/server"
 import { render, screen, waitFor } from "../../../../test/test-utils"
+import { mapPaymentToRow } from "../../../../test/utils/mapPaymentToRow"
 import { PAYMENT_NOTE_MAX_LENGTH } from "../../paymentFormSchema"
 import * as stories from "./NoteField.stories"
 
@@ -35,26 +37,78 @@ describe("PaymentDetails NoteField", () => {
 
     await user.click(screen.getByRole("button", { name: /edit note/i }))
 
-    expect(screen.getByRole("textbox", { name: /note/i })).toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: /note/i })).toBeInTheDocument()
+  })
+
+  test("編集開始時に候補を開き、Escape では下書きを保ち、選択後の保存でメモだけを更新する", async () => {
+    const patch = vi.fn()
+    server.use(
+      ...createPaymentHandlers({
+        initialRows: [mapPaymentToRow({ ...payments[0], date: new Date(), note: "Lunch" })],
+      }),
+    )
+    server.use(
+      http.patch(PAYMENTS_REST_URL, async ({ request }) => {
+        patch(await request.json())
+        return HttpResponse.json({ id: Default.args.paymentId })
+      }),
+    )
+
+    const { user } = render(<Default />)
+    await user.click(screen.getByRole("button", { name: /edit note/i }))
+    const input = screen.getByRole("combobox", { name: "Note" })
+    await screen.findByRole("option", { name: "Lunch" })
+    await user.keyboard("{Escape}")
+    expect(input).toHaveFocus()
+    expect(input).toHaveValue("コンビニ")
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
+
+    await user.click(input)
+    await user.click(await screen.findByRole("option", { name: "Lunch" }))
+    expect(input).toHaveValue("Lunch")
+    expect(input).toHaveFocus()
+    expect(patch).not.toHaveBeenCalled()
+    await user.click(screen.getByRole("button", { name: /save note/i }))
+    await waitFor(() => expect(input).not.toBeInTheDocument())
+    expect(patch).toHaveBeenCalledExactlyOnceWith({ note: "Lunch" })
+  })
+
+  test("候補の取得に失敗しても空欄への変更を保存できる", async () => {
+    const patch = vi.fn()
+    server.use(...createPaymentHandlers({ get: { error: true } }))
+    server.use(
+      http.patch(PAYMENTS_REST_URL, async ({ request }) => {
+        patch(await request.json())
+        return HttpResponse.json({ id: Default.args.paymentId })
+      }),
+    )
+
+    const { user } = render(<Default />)
+    await user.click(screen.getByRole("button", { name: /edit note/i }))
+    const input = screen.getByRole("combobox", { name: "Note" })
+    await user.clear(input)
+    await user.click(screen.getByRole("button", { name: /save note/i }))
+    await waitFor(() => expect(input).not.toBeInTheDocument())
+    expect(patch).toHaveBeenCalledExactlyOnceWith({ note: null })
   })
 
   test("Enter でノートを保存できる", async () => {
     const { user } = render(<Default />)
 
     await user.click(screen.getByRole("button", { name: /edit note/i }))
-    const noteInput = screen.getByRole("textbox", { name: /note/i })
+    const noteInput = screen.getByRole("combobox", { name: /note/i })
     await user.clear(noteInput)
     await user.type(noteInput, "ドラッグストア{Enter}")
 
     await waitFor(() => {
-      expect(screen.queryByRole("textbox", { name: /note/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole("combobox", { name: /note/i })).not.toBeInTheDocument()
     })
   })
 
   test("長すぎるメモは入力を保持し、修正すると保存できる", async () => {
     let updateRequested = false
 
-    server.resetHandlers(
+    server.use(
       http.patch(PAYMENTS_REST_URL, () => {
         updateRequested = true
         return HttpResponse.json({ id: Default.args.paymentId })
@@ -64,7 +118,7 @@ describe("PaymentDetails NoteField", () => {
     const { user } = render(<Default />)
 
     await user.click(screen.getByRole("button", { name: /edit note/i }))
-    const noteInput = screen.getByRole("textbox", { name: /note/i })
+    const noteInput = screen.getByRole("combobox", { name: /note/i })
     await user.clear(noteInput)
     await user.type(noteInput, "a".repeat(PAYMENT_NOTE_MAX_LENGTH + 1))
     await user.click(screen.getByRole("button", { name: /save note/i }))
@@ -74,7 +128,7 @@ describe("PaymentDetails NoteField", () => {
         selector: "span",
       }),
     ).toBeInTheDocument()
-    expect(screen.getByRole("textbox", { name: /note/i })).toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: /note/i })).toBeInTheDocument()
     expect(updateRequested).toBe(false)
     expect(noteInput).toHaveValue("a".repeat(PAYMENT_NOTE_MAX_LENGTH + 1))
 
@@ -89,12 +143,12 @@ describe("PaymentDetails NoteField", () => {
     const { user } = render(<Default />)
 
     await user.click(screen.getByRole("button", { name: /edit note/i }))
-    const noteInput = screen.getByRole("textbox", { name: /note/i })
+    const noteInput = screen.getByRole("combobox", { name: /note/i })
     await user.clear(noteInput)
     await user.type(noteInput, "ドラッグストア")
     await user.keyboard("{Escape}")
 
-    expect(screen.queryByRole("textbox", { name: /note/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("combobox", { name: /note/i })).not.toBeInTheDocument()
     expect(screen.getByText("コンビニ")).toBeInTheDocument()
   })
 
@@ -108,7 +162,7 @@ describe("PaymentDetails NoteField", () => {
     const { user } = render(<Default />)
 
     await user.click(screen.getByRole("button", { name: /edit note/i }))
-    const noteInput = screen.getByRole("textbox", { name: /note/i })
+    const noteInput = screen.getByRole("combobox", { name: /note/i })
     await user.clear(noteInput)
     await user.type(noteInput, "ドラッグストア")
     await user.click(screen.getByRole("button", { name: /save note/i }))
@@ -116,7 +170,7 @@ describe("PaymentDetails NoteField", () => {
     expect(
       await screen.findByText("Failed to update note.", { selector: "span" }),
     ).toBeInTheDocument()
-    expect(screen.getByRole("textbox", { name: /note/i })).toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: /note/i })).toBeInTheDocument()
   })
 
   test("保存中は入力欄と保存ボタンを操作不可にする", async () => {
@@ -129,7 +183,7 @@ describe("PaymentDetails NoteField", () => {
     const { user } = render(<Default />)
 
     await user.click(screen.getByRole("button", { name: /edit note/i }))
-    const noteInput = screen.getByRole("textbox", { name: /note/i })
+    const noteInput = screen.getByRole("combobox", { name: /note/i })
     await user.clear(noteInput)
     await user.type(noteInput, "ドラッグストア")
     const saveButton = screen.getByRole("button", { name: /save note/i })
@@ -148,7 +202,7 @@ describe("PaymentDetails NoteField", () => {
     await user.click(screen.getByRole("button", { name: /edit note/i }))
     await user.click(screen.getByRole("button", { name: /save note/i }))
 
-    expect(screen.queryByRole("textbox", { name: /note/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("combobox", { name: /note/i })).not.toBeInTheDocument()
     expect(onEditStart).toHaveBeenCalledTimes(1)
     expect(onEditEnd).toHaveBeenCalledTimes(1)
   })

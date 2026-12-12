@@ -27,6 +27,13 @@ export function InlineForm({
   function handleKeyDown(event: KeyboardEvent<HTMLFormElement>) {
     if (event.key !== "Escape") return
 
+    // 候補を開いている間は Combobox が先に Escape を処理する。
+    if (
+      event.target instanceof Element &&
+      event.target.matches('[role="combobox"][aria-expanded="true"]')
+    )
+      return
+
     event.preventDefault()
     event.stopPropagation()
     if (!saving) {

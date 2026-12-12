@@ -62,11 +62,11 @@ export const Saving: Story = {
     const canvas = within(canvasElement)
 
     await userEvent.click(canvas.getByRole("button", { name: /edit note/i }))
-    const input = canvas.getByRole("textbox", { name: /note/i })
+    const input = canvas.getByRole("combobox", { name: /note/i })
     await userEvent.clear(input)
     await userEvent.type(input, "Updated note")
     await userEvent.click(canvas.getByRole("button", { name: /save note/i }))
-    await expect(canvas.getByRole("textbox", { name: /note/i })).toBeDisabled()
+    await expect(canvas.getByRole("combobox", { name: /note/i })).toBeDisabled()
   },
 }
 
@@ -77,7 +77,7 @@ export const SaveError: Story = {
     const canvas = within(canvasElement)
     const body = within(document.body)
     await userEvent.click(canvas.getByRole("button", { name: /edit note/i }))
-    const input = canvas.getByRole("textbox", { name: /note/i })
+    const input = canvas.getByRole("combobox", { name: /note/i })
     await userEvent.clear(input)
     await userEvent.type(input, "Updated note")
     await userEvent.click(canvas.getByRole("button", { name: /save note/i }))
@@ -95,7 +95,7 @@ function cancelEdit(desktop: boolean): Story {
     args: { ...Default.args, note: longNote },
     play: async ({ canvas }) => {
       await userEvent.click(canvas.getByRole("button", { name: /edit note/i }))
-      const note = canvas.getByRole("textbox", { name: "Note" })
+      const note = canvas.getByRole("combobox", { name: "Note" })
       expect(note).toHaveFocus()
       await userEvent.clear(note)
       if (desktop) {
@@ -108,7 +108,7 @@ function cancelEdit(desktop: boolean): Story {
       const edit = canvas.getByRole("button", { name: /edit note/i })
       expect(edit).toHaveTextContent(longNote)
       await userEvent.click(edit)
-      expect(canvas.getByRole("textbox", { name: "Note" })).toHaveValue(longNote)
+      expect(canvas.getByRole("combobox", { name: "Note" })).toHaveValue(longNote)
     },
   }
 }
@@ -122,7 +122,7 @@ export const DesktopSaveSize: Story = {
   args: Default.args,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: /edit note/i }))
-    const field = canvas.getByRole("textbox", { name: "Note" })
+    const field = canvas.getByRole("combobox", { name: "Note" })
     const save = canvas.getByRole("button", { name: /save note/i }).getBoundingClientRect()
     expect(save.width).toBeCloseTo(32, 0)
     expect(save.height).toBeCloseTo(32, 0)

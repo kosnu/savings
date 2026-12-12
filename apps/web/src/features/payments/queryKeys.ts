@@ -22,6 +22,8 @@ export const paymentQueryKeys = {
     [...paymentQueryKeys.book(bookId), "monthly-spending", targetMonth] as const,
   frequent: (bookId: number, startDate: string, endDate: string) =>
     [...paymentQueryKeys.book(bookId), "frequent", startDate, endDate] as const,
+  noteSuggestions: (bookId: number, startDate: string, endDate: string) =>
+    [...paymentQueryKeys.book(bookId), "note-suggestions", startDate, endDate] as const,
   detailsAll: ["paymentDetails"] as const,
   detailsBook: (bookId: number) => ["paymentDetails", bookId] as const,
   details: (bookId: number, paymentId: PaymentId | null) =>

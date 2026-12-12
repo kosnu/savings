@@ -72,7 +72,7 @@ describe("CreatePaymentForm", () => {
     await user.click(await screen.findByRole("textbox", { name: /date/i }))
     await selectFoodCategory(user)
 
-    const noteInput = screen.getByRole("textbox", { name: /note/i })
+    const noteInput = screen.getByRole("combobox", { name: /note/i })
     await user.type(noteInput, "Test_FSf5qxLNxAC265uSTcNa")
 
     const amountInput = screen.getByRole("textbox", { name: /amount/i })
@@ -81,6 +81,44 @@ describe("CreatePaymentForm", () => {
     expect(screen.getByRole("combobox", { name: /category/i })).toHaveTextContent("Food")
     expect(noteInput).toHaveValue("Test_FSf5qxLNxAC265uSTcNa")
     expect(amountInput).toHaveValue("1080")
+  })
+
+  test("空欄からキーボードで候補を選んでも他の欄と送信は変わらず、その後も追記できる", async () => {
+    const post = vi.fn()
+    server.use(...createPaymentHandlers({ initialRows: createFrequentPaymentRows() }))
+    server.use(
+      http.post(PAYMENTS_REST_URL, async ({ request }) => {
+        post(await request.json())
+        return new HttpResponse(null, { status: 201 })
+      }),
+    )
+
+    const { user } = await renderStory(<Default />)
+    const date = screen.getByRole("textbox", { name: /date/i }) as HTMLInputElement
+    const originalDate = date.value
+    const amount = screen.getByRole("textbox", { name: /amount/i })
+    await user.type(amount, "580")
+    const category = screen.getByRole("combobox", { name: /category/i })
+    await user.tab()
+    expect(category).toHaveFocus()
+    await user.tab()
+    const note = screen.getByRole("combobox", { name: "Note" })
+    expect(note).toHaveFocus()
+    await screen.findByRole("option", { name: "Lunch" })
+    await user.keyboard("{ArrowDown}{Enter}")
+    expect(note).toHaveValue("Lunch")
+    expect(amount).toHaveValue("580")
+    expect(date).toHaveValue(originalDate)
+    expect(category).toHaveTextContent("None")
+    expect(post).not.toHaveBeenCalled()
+
+    await user.keyboard(" club")
+    await user.click(screen.getByRole("button", { name: "Create" }))
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ amount: 580, category_id: null, note: "Lunch club" }),
+      ),
+    )
   })
 
   test("金額エラー後に候補を選ぶとメモ・金額・カテゴリだけを置換し、明示的な送信で作成する", async () => {
@@ -101,7 +139,7 @@ describe("CreatePaymentForm", () => {
     const dateInput = screen.getByRole("textbox", { name: /date/i })
     const dateBeforeSelection = (dateInput as HTMLInputElement).value
     const amountInput = screen.getByRole("textbox", { name: /amount/i })
-    const noteInput = screen.getByRole("textbox", { name: /note/i })
+    const noteInput = screen.getByRole("combobox", { name: /note/i })
 
     await user.type(amountInput, "-1")
     await user.type(noteInput, "Before")
@@ -163,7 +201,7 @@ describe("CreatePaymentForm", () => {
 
     await user.type(screen.getByRole("textbox", { name: /amount/i }), "1080")
     await user.type(
-      screen.getByRole("textbox", { name: /note/i }),
+      screen.getByRole("combobox", { name: /note/i }),
       "a".repeat(PAYMENT_NOTE_MAX_LENGTH + 1),
     )
     await user.click(screen.getByRole("button", { name: /create/i }))
@@ -218,7 +256,7 @@ describe("CreatePaymentForm", () => {
     const { user } = await renderStory(<Default onSuccess={onSuccess} />)
 
     await selectFoodCategory(user)
-    await user.type(screen.getByRole("textbox", { name: /note/i }), "dinner")
+    await user.type(screen.getByRole("combobox", { name: /note/i }), "dinner")
     await user.type(screen.getByRole("textbox", { name: /amount/i }), "1080")
 
     await user.click(screen.getByRole("button", { name: /create/i }))
@@ -326,7 +364,7 @@ describe("CreatePaymentForm", () => {
       expect(frequentPaymentRequestCount).toBe(1)
     })
     await user.type(screen.getByRole("textbox", { name: /amount/i }), "1080")
-    await user.type(screen.getByRole("textbox", { name: /note/i }), "Manual")
+    await user.type(screen.getByRole("combobox", { name: /note/i }), "Manual")
     await user.click(screen.getByRole("button", { name: /create/i }))
 
     await waitFor(() => {

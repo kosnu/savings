@@ -190,7 +190,7 @@ export const SavedEdits: Story = {
     const dialog = await body.findByRole("dialog", { name: /payment details/i })
     const details = within(dialog)
     await userEvent.click(await details.findByRole("button", { name: /edit note/i }))
-    const note = details.getByRole("textbox", { name: "Note" })
+    const note = details.getByRole("combobox", { name: "Note" })
     await userEvent.clear(note)
     await userEvent.type(note, "Updated note")
     await userEvent.click(details.getByRole("button", { name: /save note/i }))

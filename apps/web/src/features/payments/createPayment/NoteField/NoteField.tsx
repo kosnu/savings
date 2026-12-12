@@ -7,18 +7,27 @@ import { NoteInput } from "../../components/NoteInput"
 interface NoteFieldProps {
   error?: boolean
   messages?: string[]
-  value?: string
-  onChange?: (note: string) => void
+  bookId: number
+  disabled?: boolean
+  value: string
+  onChange: (note: string) => void
 }
 
-export function NoteField({ error, messages, value, onChange }: NoteFieldProps) {
+export function NoteField({ bookId, disabled, error, messages, value, onChange }: NoteFieldProps) {
   const id = useId()
   const { t } = useTranslation()
 
   return (
     <BaseField>
       <FieldLabel htmlFor={id}>{t("payments.note.label")}</FieldLabel>
-      <NoteInput size="largeOnMobile" id={id} value={value} onChange={onChange} />
+      <NoteInput
+        bookId={bookId}
+        disabled={disabled}
+        size="largeOnMobile"
+        id={id}
+        value={value}
+        onChange={onChange}
+      />
       <FieldMessages error={error} messages={messages} />
     </BaseField>
   )

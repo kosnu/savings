@@ -154,12 +154,18 @@ export function CreatePaymentForm({
             const isValid = field.state.meta.isValid
             const errorMessages = getErrorMessages(field.state.meta.errors)
             return (
-              <NoteField
-                value={field.state.value}
-                onChange={(note) => field.handleChange(note)}
-                error={!isValid}
-                messages={errorMessages}
-              />
+              <form.Subscribe selector={(state) => state.isSubmitting}>
+                {(isSubmitting) => (
+                  <NoteField
+                    bookId={bookId}
+                    disabled={isSubmitting}
+                    value={field.state.value}
+                    onChange={(note) => field.handleChange(note)}
+                    error={!isValid}
+                    messages={errorMessages}
+                  />
+                )}
+              </form.Subscribe>
             )
           }}
         </form.Field>
