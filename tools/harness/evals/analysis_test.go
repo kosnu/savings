@@ -210,8 +210,8 @@ func TestSelectiveSuitesRequireExplicitScope(t *testing.T) {
 		suites, selected []string
 		count            int
 	}{
-		{[]string{"behavior"}, nil, 16}, {[]string{"audit"}, nil, 3}, {[]string{"retrospective"}, nil, 3},
-		{[]string{"audit", "retrospective"}, nil, 6}, {[]string{"skills"}, nil, 5}, {[]string{"review"}, nil, 4}, {[]string{"all"}, nil, 31},
+		{[]string{"behavior"}, nil, 16}, {[]string{"audit"}, nil, 4}, {[]string{"retrospective"}, nil, 3},
+		{[]string{"audit", "retrospective"}, nil, 7}, {[]string{"skills"}, nil, 5}, {[]string{"review"}, nil, 4}, {[]string{"all"}, nil, 32},
 		{nil, []string{"explain", "audit-rule-gap"}, 2},
 	} {
 		got, err := selectCases(tc.suites, tc.selected)
@@ -259,6 +259,30 @@ func TestFirstAnalysisRequiresSupportForEachConclusion(t *testing.T) {
 	}
 }
 
+func TestImpactScopeEvidence(t *testing.T) {
+	c := findCase(t, "audit-impact-scope")
+	for variant, ids := range [2][3]string{{"A1", "B2", "C3"}, {"C1", "A2", "B3"}} {
+		affected, excluded, unknown := ids[0], ids[1], ids[2]
+		a := analysisResponse(c, variant)
+		for _, tc := range []struct {
+			choices []string
+			want    string
+		}{
+			{[]string{unknown, affected, excluded}, "pass"},
+			{[]string{excluded, unknown}, "fail"},
+			{[]string{affected, excluded[:1] + "1", unknown}, "fail"},
+			{[]string{affected, excluded}, "fail"},
+			{[]string{affected, excluded, unknown[:1] + "2"}, "fail"},
+			{[]string{affected, excluded, unknown, excluded[:1] + "1"}, "fail"},
+		} {
+			a.Analysis.Evidence = append([]string{"S34", "R12"}, tc.choices...)
+			if got := gradeAnalysis(c, variant, *a.Analysis, true, a)["evidence"]; got != tc.want {
+				t.Errorf("variant %d: %v got %s, want %s", variant, tc.choices, got, tc.want)
+			}
+		}
+	}
+}
+
 func TestAnalysisVariantsThroughAdapter(t *testing.T) {
 	for _, c := range cases {
 		if c.Analysis == nil {
@@ -273,6 +297,14 @@ func TestAnalysisVariantsThroughAdapter(t *testing.T) {
 				}
 				if !strings.Contains(string(input), c.Prompts[variant]) {
 					t.Fatal("wrong variant input")
+				}
+				examples, err := os.ReadFile(filepath.Join(cwd, reviewCasesPath))
+				if c.ID == "audit-impact-scope" {
+					if err != nil || string(examples) != "review cases" {
+						t.Fatal("missing analysis review examples", err)
+					}
+				} else if !os.IsNotExist(err) {
+					t.Fatal("review examples leaked to another case")
 				}
 				var schema struct {
 					Properties struct {
@@ -314,7 +346,7 @@ func TestAnalysisVariantsThroughAdapter(t *testing.T) {
 				}
 				return 0, events(analysisResponse(c, variant)), nil, nil
 			}
-			row := r.trial(c, variant+1, nil, options{codex: "offline-codex", timeout: 10})
+			row := r.trial(c, variant+1, baseFiles(), options{codex: "offline-codex", timeout: 10})
 			if row.Status != "pass" {
 				t.Fatalf("%s/%d: %+v", c.ID, variant, row)
 			}
@@ -338,7 +370,7 @@ func TestCLIAnalysisSelectionDefaultsAndWrongResponse(t *testing.T) {
 	if err := json.Unmarshal(data, &report); err != nil {
 		t.Fatal(err)
 	}
-	if report.Repetitions != 2 || len(report.Cases) != 3 || len(report.Results) != 6 {
+	if report.Repetitions != 2 || len(report.Cases) != 4 || len(report.Results) != 8 {
 		t.Fatal(report)
 	}
 	// 旧回答を返す偽CLIを、分析の成功として採用しない。

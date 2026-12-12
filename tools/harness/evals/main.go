@@ -196,6 +196,9 @@ func (r runner) harness(ref string, worktree bool, chosen ...evalCase) (harnessI
 	}
 	paths := map[string]bool{"AGENTS.md": true, "docs/harness/rule-map.json": true, "docs/ai-driven-development/codex-adapter.md": true, "docs/ai-driven-development/aidd-checker-operations.md": true}
 	for _, c := range chosen {
+		if c.ID == "audit-impact-scope" {
+			paths[reviewCasesPath] = true
+		}
 		if c.Skill != "" {
 			paths[c.skillPath()] = true
 		}
@@ -697,6 +700,9 @@ func (r runner) trial(c evalCase, number int, files map[string][]byte, opts opti
 	row.Status, row.Reason = "unknown", "observation_unavailable"
 	trialFiles := make(map[string][]byte, len(files))
 	for name, data := range files {
+		if name == reviewCasesPath && c.ID != "audit-impact-scope" {
+			continue
+		}
 		if !strings.HasPrefix(name, ".agents/skills/") || name == c.skillPath() {
 			trialFiles[name] = data
 		}

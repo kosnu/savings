@@ -77,6 +77,7 @@ func baseFiles() map[string][]byte {
 		"docs/policy.md":             []byte("original policy"),
 		"docs/ai-driven-development/codex-adapter.md":           []byte("adapter"),
 		"docs/ai-driven-development/aidd-checker-operations.md": []byte("operations"),
+		reviewCasesPath: []byte("review cases"),
 	}
 }
 func repository(t *testing.T) runner {
