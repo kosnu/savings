@@ -59,7 +59,12 @@ const longCandidateRows = Array.from({ length: 15 }, (_, index) =>
   }),
 )
 
-function openForm(width: number, height: number, language: "ja" | "en"): Story {
+function openForm(
+  width: number,
+  height: number,
+  language: "ja" | "en",
+  withCandidates = false,
+): Story {
   return {
     ...storyViewport(width, height),
     beforeEach: async () => {
@@ -80,7 +85,7 @@ function openForm(width: number, height: number, language: "ja" | "en"): Story {
       mockingDate: candidateDate,
       msw: {
         handlers: [
-          ...createPaymentHandlers(width === 320 ? { initialRows: longCandidateRows } : {}),
+          ...createPaymentHandlers(withCandidates ? { initialRows: longCandidateRows } : {}),
           ...createCategoryHandlers(),
         ],
       },
@@ -94,7 +99,7 @@ function openForm(width: number, height: number, language: "ja" | "en"): Story {
       )
       const dialog = await body.findByRole("dialog", { name: t("payments.create.title") })
       const form = within(dialog)
-      if (width === 320) {
+      if (withCandidates) {
         await waitFor(async () =>
           expect(form.getAllByRole("button", { name: /長い候補メモ/ })).toHaveLength(5),
         )
@@ -105,9 +110,66 @@ function openForm(width: number, height: number, language: "ja" | "en"): Story {
 }
 
 export const Open: Story = openForm(1280, 900, "en")
-export const NarrowForm: Story = openForm(320, 568, "en")
-export const NarrowJapaneseForm: Story = openForm(320, 568, "ja")
+export const NarrowForm: Story = openForm(320, 568, "en", true)
+export const NarrowJapaneseForm: Story = openForm(320, 568, "ja", true)
 export const MobileForm: Story = openForm(390, 844, "en")
+
+function selectLastFrequentPayment(width: number, height: number): Story {
+  const story = openForm(width, height, "en", true)
+  return {
+    ...story,
+    play: async (context) => {
+      await story.play?.(context)
+      const dialog = within(context.canvasElement.ownerDocument.body).getByRole("dialog")
+      const fields = within(dialog)
+      const group = fields.getByRole("group", { name: "Frequent payments" })
+      const form = group.closest("form")
+      if (!form) throw new Error("支払い作成フォームがありません")
+      const candidates = within(group).getAllByRole("button")
+      const last = candidates[candidates.length - 1]
+      const bounds = group.getBoundingClientRect()
+
+      expect(window.innerWidth).toBe(width)
+      expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth)
+      expect(form.scrollWidth).toBeLessThanOrEqual(form.clientWidth)
+      for (const candidate of candidates) {
+        expect(candidate.offsetTop).toBe(candidates[0].offsetTop)
+      }
+      if (width < 768) {
+        expect(candidates[1].getBoundingClientRect().left).toBeLessThan(bounds.right)
+      }
+      expect(["auto", "scroll"]).toContain(getComputedStyle(group).overflowX)
+      expect(last.getBoundingClientRect().left).toBeGreaterThanOrEqual(bounds.right)
+
+      group.scrollLeft = group.scrollWidth
+      expect(group.scrollLeft).toBeGreaterThan(0)
+      const visible = last.getBoundingClientRect()
+      expect(visible.left).toBeGreaterThanOrEqual(bounds.left - 1)
+      expect(visible.right).toBeLessThanOrEqual(bounds.right + 1)
+      await userEvent.click(last)
+      await expect(fields.getByRole("textbox", { name: "Note" })).toHaveValue(
+        "長い候補メモ5ABCDEFGHIJKLMNOPQRSTUVW",
+      )
+      await expect(fields.getByRole("textbox", { name: "Amount*" })).toHaveValue("1000")
+      await waitFor(async () =>
+        expect(fields.getByRole("combobox", { name: "Category" })).toHaveTextContent("Food"),
+      )
+    },
+  }
+}
+
+export const NarrowFrequentPaymentScroll: Story = {
+  ...selectLastFrequentPayment(320, 568),
+  tags: ["!visual-test", "browser-test", "dimension-test"],
+}
+export const MobileFrequentPaymentScroll: Story = {
+  ...selectLastFrequentPayment(390, 844),
+  tags: ["!visual-test", "browser-test", "dimension-test"],
+}
+export const DesktopFrequentPaymentScroll: Story = {
+  ...selectLastFrequentPayment(768, 844),
+  tags: ["!visual-test", "browser-test", "dimension-test"],
+}
 
 function showActions(form: Story): Story {
   return {
