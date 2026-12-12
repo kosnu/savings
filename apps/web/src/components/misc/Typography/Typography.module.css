@@ -1,38 +1,18 @@
-.text {
-  margin-block: 0;
-  letter-spacing: var(--text-spacing, inherit);
-  font-size: var(--text-size, inherit);
-  line-height: var(--text-line, inherit);
-}
-@media (width >= 768px) {
-  .text {
-    letter-spacing: var(--text-spacing-sm, var(--text-spacing, inherit));
-    font-size: var(--text-size-sm, var(--text-size, inherit));
-    line-height: var(--text-line-sm, var(--text-line, inherit));
-  }
-}
-@media (width >= 1024px) {
-  .text {
-    letter-spacing: var(--text-spacing-md, var(--text-spacing-sm, var(--text-spacing, inherit)));
-    font-size: var(--text-size-md, var(--text-size-sm, var(--text-size, inherit)));
-    line-height: var(--text-line-md, var(--text-line-sm, var(--text-line, inherit)));
-  }
-}
-.text:is([data-trim="start"], [data-trim="both"])::before,
-.text:is([data-trim="end"], [data-trim="both"])::after {
-  content: "";
-  display: table;
-}
-.text:is([data-trim="start"], [data-trim="both"])::before {
-  margin-bottom: calc(0.42em - var(--text-line, 1.5em) / 2);
-}
-.text:is([data-trim="end"], [data-trim="both"])::after {
-  margin-top: calc(0.36em - var(--text-line, 1.5em) / 2);
-}
 .link {
   color: var(--accent-11);
   text-decoration: none;
 }
 .link:hover {
   text-decoration: underline;
+}
+.smallLink {
+  composes: link;
+  font-size: var(--font-size-2);
+  line-height: var(--line-height-2);
+}
+
+:where(.text) {
+  font-size: var(--text-size, inherit);
+  line-height: var(--text-line, inherit);
+  letter-spacing: var(--text-spacing, inherit);
 }

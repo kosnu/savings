@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
-import { Badge, Callout, Card, Separator, Skeleton } from "./Surface"
+import { Badge, Card, Separator, Skeleton } from "./Surface"
 
 const meta = {
   title: "Components/Misc/Surface",
@@ -15,10 +15,7 @@ export const Default: Story = {
   render: () => (
     <Card>
       <Badge>Budget</Badge>
-      <Separator size="4" />
-      <Callout.Root color="yellow">
-        <Callout.Text>Approaching this month’s limit</Callout.Text>
-      </Callout.Root>
+      <Separator />
     </Card>
   ),
 }

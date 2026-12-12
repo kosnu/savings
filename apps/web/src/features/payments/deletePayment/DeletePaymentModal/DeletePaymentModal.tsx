@@ -1,10 +1,11 @@
+import { Dialog } from "@base-ui/react/dialog"
 import { useCallback } from "react"
 import { useTranslation } from "react-i18next"
 
 import { CancelButton } from "../../../../components/buttons/CancelButton"
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
 import { Flex } from "../../../../components/layout/Layout"
-import { Dialog } from "../../../../components/overlay/Dialog"
+import { DialogPanel } from "../../../../components/overlay/DialogPanel"
 import { getDateFormat } from "../../../../i18n"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"
 import type { Payment } from "../../../../types/payment"
@@ -57,9 +58,7 @@ export function DeletePaymentModal({
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Content>
-        <Dialog.Title>{t("payments.delete.title")}</Dialog.Title>
-        <Dialog.Description>{paymentInfo}</Dialog.Description>
+      <DialogPanel title={t("payments.delete.title")} description={paymentInfo}>
         <Flex gap="3" mt="4" justify="end">
           <Dialog.Close render={<CancelButton disabled={isPending} />} />
           <SubmitButton
@@ -72,7 +71,7 @@ export function DeletePaymentModal({
             {t("common.delete")}
           </SubmitButton>
         </Flex>
-      </Dialog.Content>
+      </DialogPanel>
     </Dialog.Root>
   )
 }

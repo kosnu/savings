@@ -100,7 +100,16 @@ function loadingLayout(width: number, height: number): Story {
       const noteTop = () =>
         details.getByText("Note").getBoundingClientRect().top - dialog.getBoundingClientRect().top
       const before = noteTop()
-      const heightBefore = dialog.getBoundingClientRect().height
+      const { width: panelWidth, height: heightBefore } = dialog.getBoundingClientRect()
+      if (width < 768) {
+        expect(panelWidth).toBe(window.innerWidth)
+        expect(heightBefore).toBe(window.innerHeight)
+      } else {
+        expect(panelWidth).toBeLessThanOrEqual(
+          32 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+        )
+        expect(heightBefore).toBeLessThan(window.innerHeight)
+      }
       await details.findByRole("button", { name: /edit note/i }, { timeout: 5000 })
       expect(Math.abs(noteTop() - before)).toBeLessThanOrEqual(8)
       expect(Math.abs(dialog.getBoundingClientRect().height - heightBefore)).toBeLessThanOrEqual(8)

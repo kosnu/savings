@@ -43,11 +43,7 @@ export function CreatePaymentModal({ bookId, onSuccess, trigger }: CreatePayment
       open={open}
       onOpenChange={onOpenChange}
       dismissible={false}
-      onEscapeKeyDown={(event) => {
-        if (!event.defaultPrevented && formRef.current?.canCloseOnEscape()) {
-          closeDialog()
-        }
-      }}
+      canCloseOnEscape={() => formRef.current?.canCloseOnEscape() ?? false}
       trigger={trigger ?? <Button>{t("payments.create.trigger")}</Button>}
       title={t("payments.create.title")}
       description={t("payments.create.description")}

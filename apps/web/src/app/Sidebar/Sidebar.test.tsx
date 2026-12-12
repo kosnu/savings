@@ -81,18 +81,16 @@ describe("Sidebar", () => {
   test("Default story では開いたサイドバーを表示する", async () => {
     render(<Default />)
 
-    const sidebar = await screen.findByRole("complementary")
+    const sidebar = await screen.findByRole("dialog", { name: "Main navigation" })
     expect(await screen.findByText("Burneto")).toBeInTheDocument()
     expect(await screen.findByText("Sidebar Content")).toBeInTheDocument()
-    expect(sidebar).toHaveAttribute("data-open", "true")
+    expect(sidebar).toContainElement(screen.getByRole("navigation"))
   })
 
   test("Closed story では閉じたメニューを操作対象から外す", async () => {
     render(<Closed />)
 
-    const sidebar = await screen.findByRole("complementary", { hidden: true })
-    expect(sidebar).toHaveAttribute("data-open", "false")
-    expect(sidebar).toHaveAttribute("inert")
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument()
   })
 

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next"
 
 import { Flex } from "../../../../components/layout/Layout"
 import { Skeleton } from "../../../../components/misc/Surface"
-import { Link as ThemeLink, Text } from "../../../../components/misc/Typography"
+import { Text } from "../../../../components/misc/Typography"
 import { formatTargetMonthKey, toTargetMonth } from "../../../../domain/date"
 import { toCurrency } from "../../../../utils/toCurrency"
 import { useEffectiveMonthlyBudget } from "../../getMonthlyBudget/useEffectiveMonthlyBudget"
@@ -14,6 +14,9 @@ import {
   type MonthlyBudgetUsageStatus,
 } from "../../utils/monthlyBudgetUsage"
 import { BudgetProgress } from "../BudgetProgress"
+
+import links from "../../../../components/misc/Typography/Typography.module.css"
+import styles from "./MonthlyBudgetUsage.module.css"
 
 export interface MonthlyBudgetUsageProps {
   targetDate: Date | null
@@ -126,21 +129,16 @@ function MonthlyBudgetUsageResolved({
         <BudgetProgress
           amount={totalExpenditures}
           ariaLabel={t("summary.monthlyBudgetProgress")}
-          ariaValueText={t("summary.budgetProgressValue", {
-            amount: toCurrency(totalExpenditures),
-            budget: toCurrency(budgetAmount),
-            difference: display.text,
-          })}
           budget={budgetAmount}
-          status={display.status}
+          difference={display.text}
         />
       )}
       {display && <MonthlyBudgetUsageText status={display.status} text={display.text} />}
       {showSettingsLink && (
         <Flex justify="end">
-          <ThemeLink asChild size="2">
-            <Link to="/settings/book">{t("budgets.openSettings")}</Link>
-          </ThemeLink>
+          <Link className={links.smallLink} to="/settings/book">
+            {t("budgets.openSettings")}
+          </Link>
         </Flex>
       )}
     </Flex>
@@ -159,7 +157,14 @@ function SpendingAmount({
   const { t } = useTranslation()
 
   return (
-    <Flex align="baseline" justify="end" gap="1" minWidth="0" ml="auto" wrap="wrap">
+    <Flex
+      align="baseline"
+      justify="end"
+      gap="1"
+      minWidth="0"
+      className={styles.comparison}
+      wrap="wrap"
+    >
       <Skeleton loading={amount === undefined}>
         <Text color="gray" size="2">
           {t("payments.total.heading")}

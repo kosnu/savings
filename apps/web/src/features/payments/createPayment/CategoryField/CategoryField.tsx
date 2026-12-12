@@ -1,9 +1,9 @@
+import type { SelectRootOpenChangeEventDetails } from "@base-ui/react/select"
 import { memo, Suspense, useCallback, useId, useRef, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
-import type { SelectOpenChange } from "../../../../components/inputs/Select"
 import {
   CategoryOption,
   CategorySelect,
@@ -49,7 +49,7 @@ export const CategoryField = memo(function CategoryField({
     }
   }, [])
 
-  const handleOpenChange: SelectOpenChange = (next, details) => {
+  const handleOpenChange = (next: boolean, details: SelectRootOpenChangeEventDetails) => {
     if (cancelPending.current) {
       details.cancel()
       cancelPending.current()
@@ -128,15 +128,14 @@ export const CategoryField = memo(function CategoryField({
       <FieldLabel htmlFor={id}>{t("payments.category.label")}</FieldLabel>
       <CategorySelect
         items={categories}
-        size={{ initial: "3", sm: "2" }}
-        width="100%"
-        position="popper"
+        size="largeOnMobile"
+        alignItemWithTrigger={false}
         id={id}
         value={value}
         onChange={onChange}
         open={open}
         onOpenChange={handleOpenChange}
-        triggerRef={attachTrigger}
+        ref={attachTrigger}
       >
         <ErrorBoundary fallback={<ErrorCategoryOption />}>
           <Suspense fallback={<LoadingCategoryOption />}>

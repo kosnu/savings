@@ -1,8 +1,8 @@
+import { Button } from "@base-ui/react/button"
 import { memo, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Flex } from "../../../../components/layout/Layout"
-import { Card } from "../../../../components/misc/Surface"
 import { Heading, Text } from "../../../../components/misc/Typography"
 import { toCurrency } from "../../../../utils/toCurrency"
 import type { FrequentPayment } from "../frequentPayment"
@@ -41,38 +41,30 @@ export const FrequentPaymentSuggestions = memo(function FrequentPaymentSuggestio
           const category = payment.categoryName ?? t("payments.category.none")
 
           return (
-            <Card
+            <Button
               key={JSON.stringify([payment.note, payment.amount, payment.categoryId])}
-              asChild
-              size="1"
-              variant="surface"
+              type="button"
+              disabled={disabled}
+              className={styles.candidate}
+              aria-label={t("payments.create.frequent.select", {
+                note: payment.note,
+                amount,
+                category,
+              })}
+              onClick={() => onSelect(payment)}
             >
-              <button
-                type="button"
-                disabled={disabled}
-                className={styles.candidate}
-                aria-label={t("payments.create.frequent.select", {
-                  note: payment.note,
-                  amount,
-                  category,
-                })}
-                onClick={() => onSelect(payment)}
-              >
-                <Flex direction="column" align="start" gap={{ initial: "1", sm: "2" }}>
-                  <Text size="2" weight="medium" className={styles.value}>
-                    {payment.note}
-                  </Text>
-                  <Flex gap={{ initial: "1", sm: "3" }} wrap="wrap">
-                    <Text size="1" color="gray" className={styles.value}>
-                      {amount}
-                    </Text>
-                    <Text size="1" color="gray" className={styles.value}>
-                      {category}
-                    </Text>
-                  </Flex>
-                </Flex>
-              </button>
-            </Card>
+              <Text size="2" weight="medium" className={styles.value}>
+                {payment.note}
+              </Text>
+              <Flex as="span" className={styles.details} wrap="wrap">
+                <Text size="1" color="gray" className={styles.value}>
+                  {amount}
+                </Text>
+                <Text size="1" color="gray" className={styles.value}>
+                  {category}
+                </Text>
+              </Flex>
+            </Button>
           )
         })}
       </fieldset>

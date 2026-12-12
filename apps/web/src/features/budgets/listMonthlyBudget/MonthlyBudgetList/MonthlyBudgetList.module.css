@@ -13,3 +13,6 @@
   text-align: start;
   font-weight: var(--font-weight-medium);
 }
+.table .amount {
+  text-align: right;
+}

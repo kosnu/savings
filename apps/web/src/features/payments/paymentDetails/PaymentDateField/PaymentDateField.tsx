@@ -137,7 +137,7 @@ export function PaymentDateField({
           size="3"
           value={draftDate}
           onChange={handleChange}
-          onEscapeKeyDown={handleCancel}
+          onCancel={handleCancel}
         />
       }
     />

@@ -187,7 +187,7 @@ describe("CreatePaymentModal", () => {
     await within(dialog).findByLabelText(/amount/i)
 
     const checkbox = within(dialog).getByRole("checkbox", { name: /continue creating/i })
-    await user.click(checkbox)
+    await user.click(within(dialog).getByText(/continue creating/i))
     expect(checkbox).toBeChecked()
 
     await fillAndSubmit(user, dialog, body, "Test payment")

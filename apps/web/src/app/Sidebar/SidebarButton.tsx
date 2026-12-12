@@ -1,8 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
-import { Button } from "../../components/buttons/ActionButton"
-
 import styles from "./SidebarButton.module.css"
 
 interface SidebarButtonProps {
@@ -23,24 +21,16 @@ export function SidebarButton({
   onClick,
 }: SidebarButtonProps) {
   return (
-    <Button
-      asChild
-      aria-label={ariaLabel}
+    <Link
+      to={to}
+      activeOptions={{ exact: to === "/", includeSearch: false }}
       className={styles.sidebarButton}
-      variant="ghost"
-      color="gray"
-      size="3"
+      aria-label={ariaLabel}
       onClick={onClick}
+      title={iconOnly ? ariaLabel : undefined}
     >
-      <Link
-        to={to}
-        activeOptions={{ exact: to === "/", includeSearch: false }}
-        className={styles.sidebarButtonLink}
-        title={iconOnly ? ariaLabel : undefined}
-      >
-        {icon && <span className={styles.icon}>{icon}</span>}
-        {!iconOnly && label}
-      </Link>
-    </Button>
+      {icon && <span className={styles.icon}>{icon}</span>}
+      {!iconOnly && label}
+    </Link>
   )
 }

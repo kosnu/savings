@@ -50,6 +50,19 @@ test("Select today", async () => {
   })
 })
 
+test("必須の日付を再選択すると同じ値で一度だけ確定する", async () => {
+  const onChange = vi.fn()
+  const { user } = render(<SelectToday required onChange={onChange} />, {
+    userOptions: { delay: null },
+  })
+  const input = screen.getByRole("textbox")
+  input.focus()
+  await user.keyboard("{Enter}")
+  await user.click(await screen.findByRole("button", { name: /May 10th, 2025/i }))
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(new Date(2025, 4, 10))
+  await waitFor(() => expect(input).toHaveFocus())
+})
+
 test("入力欄を再クリックすると値を変えずに閉じ、再び開ける", async () => {
   const { user } = render(<SelectToday />, { userOptions: { delay: null } })
   const input = screen.getByRole("textbox")
@@ -99,8 +112,8 @@ test("外側のボタンをクリックすると閉じ、操作先のフォー�
 })
 
 test("Escapeで値を変えずに閉じ、入力欄へフォーカスを戻す", async () => {
-  const onEscapeKeyDown = vi.fn()
-  const { user } = render(<SelectToday onEscapeKeyDown={onEscapeKeyDown} />, {
+  const onCancel = vi.fn()
+  const { user } = render(<SelectToday onCancel={onCancel} />, {
     userOptions: { delay: null },
   })
   const input = screen.getByRole("textbox")
@@ -112,7 +125,7 @@ test("Escapeで値を変えずに閉じ、入力欄へフォーカスを戻す",
   await waitFor(() => expect(screen.queryByRole("grid")).not.toBeInTheDocument())
   expect(input).toHaveValue("May 10, 2025")
   expect(input).toHaveFocus()
-  expect(onEscapeKeyDown).toHaveBeenCalledOnce()
+  expect(onCancel).toHaveBeenCalledOnce()
 })
 
 test("disabledの入力欄はカレンダーを開かない", async () => {

@@ -30,45 +30,48 @@ export function RecentPayments({ bookId, cacheScope }: RecentPaymentsProps) {
   const monthKey = formatTargetMonthKey(toTargetMonth(date))
 
   return (
-    <Flex asChild direction="column" gap="2">
-      <section aria-label={t("payments.recent", { targetDate: date })}>
-        <QueryErrorResetBoundary>
-          {({ reset }) => (
-            <ErrorBoundary
-              onReset={reset}
-              fallbackRender={({ resetErrorBoundary }) => (
-                <Flex direction="column" gap="2" align="start">
-                  <Text color="red" role="alert">
-                    {t("payments.list.loadError")}
-                  </Text>
-                  <Button type="button" variant="soft" onClick={resetErrorBoundary}>
-                    {t("common.retry")}
-                  </Button>
-                </Flex>
-              )}
-              resetKeys={[bookId, cacheScope, monthKey]}
-            >
-              <Suspense key={monthKey} fallback={loadingPayments}>
-                <RecentPaymentsResolved
-                  bookId={bookId}
-                  cacheScope={cacheScope}
-                  month={date}
-                  monthKey={monthKey}
-                  dateRange={dateRange}
-                  onOpenPayment={openPaymentDetails}
-                />
-              </Suspense>
-            </ErrorBoundary>
-          )}
-        </QueryErrorResetBoundary>
-        <PaymentDetailsOverlay
-          key={selectedPaymentId}
-          bookId={bookId}
-          open={open}
-          paymentId={selectedPaymentId}
-          onOpenChange={onOpenChange}
-        />
-      </section>
+    <Flex
+      as="section"
+      direction="column"
+      gap="2"
+      aria-label={t("payments.recent", { targetDate: date })}
+    >
+      <QueryErrorResetBoundary>
+        {({ reset }) => (
+          <ErrorBoundary
+            onReset={reset}
+            fallbackRender={({ resetErrorBoundary }) => (
+              <Flex direction="column" gap="2" align="start">
+                <Text color="red" role="alert">
+                  {t("payments.list.loadError")}
+                </Text>
+                <Button type="button" variant="soft" onClick={resetErrorBoundary}>
+                  {t("common.retry")}
+                </Button>
+              </Flex>
+            )}
+            resetKeys={[bookId, cacheScope, monthKey]}
+          >
+            <Suspense key={monthKey} fallback={loadingPayments}>
+              <RecentPaymentsResolved
+                bookId={bookId}
+                cacheScope={cacheScope}
+                month={date}
+                monthKey={monthKey}
+                dateRange={dateRange}
+                onOpenPayment={openPaymentDetails}
+              />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+      </QueryErrorResetBoundary>
+      <PaymentDetailsOverlay
+        key={selectedPaymentId}
+        bookId={bookId}
+        open={open}
+        paymentId={selectedPaymentId}
+        onOpenChange={onOpenChange}
+      />
     </Flex>
   )
 }

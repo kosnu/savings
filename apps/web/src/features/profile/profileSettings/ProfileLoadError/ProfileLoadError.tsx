@@ -1,10 +1,9 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button, Spinner } from "../../../../components/buttons/ActionButton"
+import { Callout } from "../../../../components/feedbacks/Callout"
 import { Flex } from "../../../../components/layout/Layout"
-import { Callout } from "../../../../components/misc/Surface"
 
 interface ProfileLoadErrorProps {
   onRetry: () => Promise<void> | void
@@ -38,12 +37,7 @@ export function ProfileLoadError({ onRetry }: ProfileLoadErrorProps) {
 
   return (
     <Flex direction="column" gap="3" align="start">
-      <Callout.Root role="alert" color="red" variant="surface" size="1">
-        <Callout.Icon>
-          <ExclamationTriangleIcon />
-        </Callout.Icon>
-        <Callout.Text>{t("account.loadError")}</Callout.Text>
-      </Callout.Root>
+      <Callout>{t("account.loadError")}</Callout>
       <Button
         ref={retryButtonRef}
         type="button"

@@ -20,13 +20,7 @@ export function PaymentDateField({ error, messages, value, onChange }: PaymentDa
       <FieldLabel htmlFor={id} required>
         {t("date.label")}
       </FieldLabel>
-      <DatePicker
-        size={{ initial: "3", sm: "2" }}
-        id={id}
-        name="date"
-        value={value}
-        onChange={onChange}
-      />
+      <DatePicker size="largeOnMobile" id={id} name="date" value={value} onChange={onChange} />
       <FieldMessages error={error} messages={messages} />
     </BaseField>
   )

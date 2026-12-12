@@ -40,12 +40,17 @@ export function AppLayout({ children, headerAction }: AppLayoutProps) {
     if (desktop) return
 
     closeSidebar()
-    menuButton.current?.focus()
   }, [closeSidebar, desktop])
 
   return (
     <Flex className={styles.layout} data-desktop={desktop} data-sidebar-open={sidebarOpen}>
-      <Sidebar id={sidebarId} permanent={desktop} open={sidebarOpen} onClose={dismissSidebar}>
+      <Sidebar
+        menuButton={menuButton}
+        id={sidebarId}
+        permanent={desktop}
+        open={sidebarOpen}
+        onClose={dismissSidebar}
+      >
         <SidebarButton
           to="/"
           ariaLabel={t("navigation.homeAria")}
@@ -62,7 +67,7 @@ export function AppLayout({ children, headerAction }: AppLayoutProps) {
           icon={<ListBulletIcon aria-hidden />}
           onClick={dismissSidebar}
         />
-        <Separator orientation="horizontal" size="4" decorative />
+        <Separator decorative />
         <SidebarButton
           to="/settings"
           ariaLabel={t("navigation.settingsAria")}

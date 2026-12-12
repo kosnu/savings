@@ -1,0 +1,39 @@
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (width < 768px) {
+  .label {
+    min-height: var(--control-3);
+  }
+}
+
+.checkbox {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--gray-a7);
+  border-radius: var(--radius-1);
+  background: var(--color-surface);
+}
+
+.checkbox[data-checked] {
+  background: var(--accent-9);
+  color: var(--accent-contrast);
+  border-color: transparent;
+}
+
+.checkbox[data-disabled] {
+  border-color: transparent;
+  background: var(--gray-a3);
+  color: var(--gray-a11);
+  cursor: not-allowed;
+}
+
+.check {
+  display: inline-flex;
+}

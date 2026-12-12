@@ -1,3 +1,4 @@
+import { Dialog } from "@base-ui/react/dialog"
 import { TrashIcon } from "@radix-ui/react-icons"
 import { useCallback, type ReactElement } from "react"
 import { useTranslation } from "react-i18next"
@@ -7,7 +8,7 @@ import { CancelButton } from "../../../../components/buttons/CancelButton"
 import { SubmitButton } from "../../../../components/buttons/SubmitButton"
 import { Flex } from "../../../../components/layout/Layout"
 import { Text } from "../../../../components/misc/Typography"
-import { Dialog } from "../../../../components/overlay/Dialog"
+import { DialogPanel } from "../../../../components/overlay/DialogPanel"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"
 import { useDialog } from "../../../../utils/useDialog"
 import { useDeleteCategory } from "../useDeleteCategory"
@@ -51,10 +52,11 @@ export function DeleteCategoryModal({ category, trigger }: DeleteCategoryModalPr
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Trigger render={resolvedTrigger} />
-      <Dialog.Content>
-        <Dialog.Title>{t("categories.deleteTitle")}</Dialog.Title>
-        <Dialog.Description>{t("categories.deleteDescription")}</Dialog.Description>
-        <Text as="p" mt="2" weight="medium">
+      <DialogPanel
+        title={t("categories.deleteTitle")}
+        description={t("categories.deleteDescription")}
+      >
+        <Text as="p" weight="medium">
           {categoryName}
         </Text>
         <Flex gap="3" mt="4" justify="end">
@@ -69,7 +71,7 @@ export function DeleteCategoryModal({ category, trigger }: DeleteCategoryModalPr
             {t("common.delete")}
           </SubmitButton>
         </Flex>
-      </Dialog.Content>
+      </DialogPanel>
     </Dialog.Root>
   )
 }

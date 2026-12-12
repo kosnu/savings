@@ -1,10 +1,9 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "../../components/buttons/ActionButton"
+import { Callout } from "../../components/feedbacks/Callout"
 import { Container, Flex } from "../../components/layout/Layout"
-import { Callout } from "../../components/misc/Surface"
 import { Heading } from "../../components/misc/Typography"
 import { startExplicitLogin } from "../../lib/explicitLogin"
 
@@ -38,25 +37,20 @@ export function SessionError({ onRetry, requiresSignIn = false }: SessionErrorPr
 
   return (
     <main>
-      <Container p="4" size="2">
+      <Container padded size="2">
         <Flex direction="column" gap="4" align="start">
           <Heading ref={headingRef} as="h1" size="6" tabIndex={-1}>
             {t("auth.sessionErrorTitle")}
           </Heading>
-          <Callout.Root role="alert" color="red" variant="surface" size="1">
-            <Callout.Icon>
-              <ExclamationTriangleIcon />
-            </Callout.Icon>
-            <Callout.Text>
-              {t(
-                signInFailed
-                  ? "auth.signInFailed"
-                  : requiresSignIn
-                    ? "auth.sessionSignInRequired"
-                    : "auth.sessionErrorDescription",
-              )}
-            </Callout.Text>
-          </Callout.Root>
+          <Callout>
+            {t(
+              signInFailed
+                ? "auth.signInFailed"
+                : requiresSignIn
+                  ? "auth.sessionSignInRequired"
+                  : "auth.sessionErrorDescription",
+            )}
+          </Callout>
           {requiresSignIn ? (
             <Button
               type="button"

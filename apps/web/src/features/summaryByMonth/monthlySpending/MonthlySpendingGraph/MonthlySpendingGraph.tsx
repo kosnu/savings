@@ -1,7 +1,7 @@
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
-import { Flex, Grid } from "../../../../components/layout/Layout"
+import { Flex } from "../../../../components/layout/Layout"
 import { Text } from "../../../../components/misc/Typography"
 import { toCurrency } from "../../../../utils/toCurrency"
 import type { MonthlyBudgetState } from "../../../budgets"
@@ -58,7 +58,7 @@ export function MonthlySpendingGraph({
         aria-label={t("summary.spendingChart.title")}
         aria-describedby={explanation ? descriptionId : undefined}
       >
-        <Grid columns="auto 1fr" gap="2">
+        <div className={styles.chart}>
           <Flex direction="column" justify="between" className={styles.axis} aria-hidden="true">
             <Text size="1" color="gray">
               {toCurrency(maximum)}
@@ -118,25 +118,19 @@ export function MonthlySpendingGraph({
               {t("summary.spendingChart.day", { day: series.days })}
             </Text>
           </Flex>
-        </Grid>
-        <Flex asChild direction="column" gap="1" mt="3">
-          <figcaption>
+        </div>
+        <Flex as="figcaption" direction="column" gap="1" mt="3">
+          <LegendRow label={actualLabel} amount={toCurrency(series.actualTotal)} series="actual" />
+          {series.forecastTotal !== null && (
             <LegendRow
-              label={actualLabel}
-              amount={toCurrency(series.actualTotal)}
-              series="actual"
+              label={t("summary.spendingChart.forecast")}
+              amount={toCurrency(series.forecastTotal)}
+              series="forecast"
             />
-            {series.forecastTotal !== null && (
-              <LegendRow
-                label={t("summary.spendingChart.forecast")}
-                amount={toCurrency(series.forecastTotal)}
-                series="forecast"
-              />
-            )}
-            {budgetAmount !== null && (
-              <LegendRow label={t("summary.monthlyBudget")} series="budget" />
-            )}
-          </figcaption>
+          )}
+          {budgetAmount !== null && (
+            <LegendRow label={t("summary.monthlyBudget")} series="budget" />
+          )}
         </Flex>
       </figure>
       {difference !== null && (
