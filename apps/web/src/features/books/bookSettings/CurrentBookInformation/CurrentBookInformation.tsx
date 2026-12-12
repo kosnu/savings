@@ -63,11 +63,16 @@ function CurrentBookInformationLoading() {
 
   return (
     <Flex aria-label={t("books.loadingCurrent")} direction="column" gap="2">
-      <Skeleton loading>
-        <Heading as="h2" size="5">
-          {t("books.current")}
-        </Heading>
-      </Skeleton>
+      <Flex align="center" gap="2" wrap="wrap">
+        <Skeleton>
+          <Heading as="h2" size="5">
+            {t("books.current")}
+          </Heading>
+        </Skeleton>
+        <Skeleton>
+          <Badge variant="soft">{t("books.current")}</Badge>
+        </Skeleton>
+      </Flex>
       <Skeleton loading>
         <Text>{t("books.settingsDescription")}</Text>
       </Skeleton>

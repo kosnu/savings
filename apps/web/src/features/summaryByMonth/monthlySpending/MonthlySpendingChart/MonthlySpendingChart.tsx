@@ -157,9 +157,26 @@ function MonthlySpendingChartLoading() {
       aria-busy="true"
       aria-label={t("summary.spendingChart.loading")}
     >
-      <Skeleton width="100%" height="12rem" />
-      <Skeleton width="100%" height="var(--space-5)" />
-      <Skeleton width="100%" height="var(--space-5)" />
+      <Flex direction="column" gap="2">
+        <Skeleton width="100%" height="12rem" />
+        <Flex justify="between">
+          <Skeleton>
+            <Text size="1">{t("summary.spendingChart.start")}</Text>
+          </Skeleton>
+          <Skeleton>
+            <Text size="1">{t("summary.spendingChart.day", { day: 15 })}</Text>
+          </Skeleton>
+          <Skeleton>
+            <Text size="1">{t("summary.spendingChart.day", { day: 30 })}</Text>
+          </Skeleton>
+        </Flex>
+      </Flex>
+      <Flex direction="column" gap="1">
+        <Skeleton height="var(--line-height-2)" />
+        <Skeleton height="var(--line-height-2)" />
+        <Skeleton width="40%" height="var(--line-height-2)" />
+      </Flex>
+      <Skeleton width="60%" height="var(--line-height-2)" />
     </Flex>
   )
 }

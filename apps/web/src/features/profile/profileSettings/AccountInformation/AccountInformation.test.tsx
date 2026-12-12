@@ -123,5 +123,7 @@ describe("AccountInformation", () => {
     await renderStory(<Loading />)
 
     expect(screen.getByLabelText("Loading")).toBeInTheDocument()
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument()
   })
 })

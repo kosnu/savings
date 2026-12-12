@@ -3,7 +3,6 @@ import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
 import { Flex } from "../../../components/layout/Layout"
-import { Skeleton } from "../../../components/misc/Surface"
 import { Text } from "../../../components/misc/Typography"
 import { formatTargetMonthKey, toMonthStartDate, toTargetMonth } from "../../../domain/date"
 import { useDateRange } from "../../../utils/useDateRange"
@@ -12,9 +11,11 @@ import { usePrefetchTotalExpenditures, useTotalExpenditures } from "./useTotalEx
 
 import styles from "./MonthlyTotals.module.css"
 
-function MonthlyTotals() {
+function MonthlyTotals({ loading = false }: { loading?: boolean }) {
   const { t } = useTranslation()
   const { date } = useDateRange()
+  if (loading) return <MonthlyTotalsLoading />
+
   const targetDate = date ? toMonthStartDate(date) : null
 
   return (
@@ -56,23 +57,14 @@ function MonthlyTotalsContent({
           fallback={<Text color="red">{t("common.failed")}</Text>}
           resetKeys={[targetMonth]}
         >
-          <Suspense fallback={<TotalMoneyText loading />}>
+          <Suspense fallback={null}>
             <MonthlyTotalRequestState targetMonth={targetMonth} />
           </Suspense>
         </ErrorBoundary>
       </Flex>
       <Flex justify="end" align="center" width="100%">
         <ErrorBoundary fallback={null} resetKeys={[targetMonth]}>
-          <Suspense
-            fallback={
-              <MonthlyBudgetUsage
-                targetDate={targetDate}
-                totalExpenditures={null}
-                totalExpendituresError={null}
-                totalExpendituresLoading
-              />
-            }
-          >
+          <Suspense fallback={<MonthlyTotalsLoading />}>
             <ResolvedMonthlyBudgetUsage targetDate={targetDate} targetMonth={targetMonth} />
           </Suspense>
         </ErrorBoundary>
@@ -82,18 +74,13 @@ function MonthlyTotalsContent({
 }
 
 function MonthlyTotalsLoading() {
-  const { t } = useTranslation()
-
   return (
-    <>
-      <Flex align="baseline" justify="between" width="100%">
-        <Text color="gray" mr="1" size="2">
-          {t("payments.total.heading")}
-        </Text>
-        <TotalMoneyText loading />
-      </Flex>
-      <Flex justify="end" align="center" width="100%" />
-    </>
+    <MonthlyBudgetUsage
+      targetDate={null}
+      totalExpenditures={null}
+      totalExpendituresError={null}
+      totalExpendituresLoading
+    />
   )
 }
 
@@ -122,27 +109,6 @@ function ResolvedMonthlyBudgetUsage({
       totalExpendituresError={null}
       totalExpendituresLoading={false}
     />
-  )
-}
-
-interface TotalMoneyTextProps {
-  loading?: boolean
-  text?: string
-}
-
-function TotalMoneyText({ loading = false, text = "\u00A0" }: TotalMoneyTextProps) {
-  const { t } = useTranslation()
-
-  return (
-    <Skeleton
-      loading={loading}
-      data-testid={loading ? t("payments.total.skeleton") : undefined}
-      style={{ minWidth: 0 }}
-    >
-      <Text align="right" aria-hidden={loading} className={styles.amount} size="2">
-        {text}
-      </Text>
-    </Skeleton>
   )
 }
 

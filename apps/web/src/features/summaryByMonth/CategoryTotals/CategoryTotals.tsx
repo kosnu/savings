@@ -23,7 +23,10 @@ interface CategoryTotalsProps {
   cacheScope?: string
 }
 
-export function CategoryTotals({ cacheScope }: CategoryTotalsProps) {
+export function CategoryTotals({
+  cacheScope,
+  loading,
+}: CategoryTotalsProps & { loading?: boolean }) {
   const { date } = useDateRange()
   const targetMonthKey = date ? formatTargetMonthKey(toTargetMonth(date)) : ""
   const { t } = useTranslation()
@@ -34,7 +37,7 @@ export function CategoryTotals({ cacheScope }: CategoryTotalsProps) {
       resetKeys={[cacheScope ?? "default", targetMonthKey]}
     >
       <Suspense fallback={<CategoryTotalsLoading />}>
-        {date ? (
+        {!loading && date ? (
           <CategoryTotalsResolved
             key={`${cacheScope ?? "default"}:${targetMonthKey}`}
             cacheScope={cacheScope}
@@ -62,7 +65,7 @@ function CategoryTotalsLoading() {
 
   return (
     <Flex aria-label={t("summary.loadingCategoryTotals")} direction="column" gap="2" width="100%">
-      {["primary", "secondary", "tertiary"].map((row) => (
+      {Array.from({ length: initialVisibleCount }, (_, row) => (
         <Flex key={row} direction="column" gap="1" width="100%">
           <Flex justify="between" gap="2" width="100%">
             <Skeleton loading>

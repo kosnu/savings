@@ -271,6 +271,43 @@ const waitForHome: NonNullable<Story["play"]> = async ({ canvas }) => {
   await canvas.findAllByRole("button", { name: /コンビニ/ })
 }
 
+function loadingLayout(width: number, height: number): Story {
+  const viewport = storyViewport(width, height)
+  return {
+    ...viewport,
+    parameters: {
+      ...viewport.parameters,
+      msw: {
+        handlers: [
+          ...createBookHandlers({ durationOrMode: 700 }),
+          ...createPaymentHandlers(),
+          ...createCategoryHandlers(),
+          ...createMonthlyBudgetHandlers({
+            get: { response: { ...monthlyBudgets[2], amount: 25000 } },
+          }),
+        ],
+      },
+    },
+    play: async (context) => {
+      const { canvas } = context
+      const headingTop = (name: string) =>
+        canvas.getByRole("heading", { name }).getBoundingClientRect().top
+      const chart = i18next.t("summary.spendingChart.title")
+      const recent = i18next.t("payments.recent", { targetDate: new Date(2025, 5, 1) })
+      await canvas.findByTestId("home-loading")
+      const chartTop = headingTop(chart)
+      const recentTop = headingTop(recent)
+      await waitForHome(context)
+      // 集計の折り返しと展開ボタンの有無による差は、各見出しで最大1行分まで許容する。
+      expect(Math.abs(headingTop(chart) - chartTop)).toBeLessThanOrEqual(24)
+      expect(Math.abs(headingTop(recent) - recentTop)).toBeLessThanOrEqual(32)
+    },
+  }
+}
+
+export const MobileLoadingLayout: Story = { ...loadingLayout(320, 568), tags: ["dimension-test"] }
+export const DesktopLoadingLayout: Story = { ...loadingLayout(1280, 900), tags: ["dimension-test"] }
+
 export const DesktopLayout: Story = {
   ...storyViewport(1280, 900),
   tags: ["!browser-test", "visual-test"],

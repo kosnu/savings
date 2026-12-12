@@ -10,7 +10,7 @@ import {
   deletionPreview,
 } from "../../../../test/msw/handlers/accountDeletion"
 import { server } from "../../../../test/msw/server"
-import { act, render, screen } from "../../../../test/test-utils"
+import { act, render, screen, waitFor } from "../../../../test/test-utils"
 import { createDeferred } from "../../../../test/utils/createDeferred"
 import * as stories from "./DeleteAccount.stories"
 
@@ -107,6 +107,11 @@ test.each(["success", "failure"])("開き直した後の古い説明取得の%s�
   const open = screen.getByRole("button", { name: "Schedule account deletion" })
   await user.click(open)
   expect(prepare).toHaveBeenCalledOnce()
+  expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus())
+  expect(
+    screen.queryByRole("button", { name: "Confirm deletion schedule" }),
+  ).not.toBeInTheDocument()
   await user.keyboard("{Escape}")
   await user.click(open)
   await screen.findByText("New deletion requests are currently unavailable.")

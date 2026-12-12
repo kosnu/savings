@@ -7,7 +7,7 @@ import { server } from "../../../../test/msw/server"
 import { render, screen } from "../../../../test/test-utils"
 import * as stories from "./MonthlyBudgetUsage.stories"
 
-const { FetchError, Loading, NoBudget, Over, Remaining } = composeStories(stories)
+const { BudgetLoading, FetchError, Loading, NoBudget, Over, Remaining } = composeStories(stories)
 const monthlyBudget = { ...monthlyBudgets[2], amount: 30000 }
 
 function expectAccentColor(element: Element, color: string) {
@@ -98,6 +98,16 @@ describe("MonthlyBudgetUsage", () => {
 
     expect(failedStatus).toHaveTextContent("Failed")
     expectAccentColor(failedStatus, "red")
+  })
+
+  test("予算だけ取得中なら支出は表示し、進捗と残額を確定値として示さない", async () => {
+    server.resetHandlers(...createMonthlyBudgetHandlers({ get: { durationOrMode: "infinite" } }))
+    render(<BudgetLoading />)
+
+    expect(await screen.findByText("¥10,000")).toBeVisible()
+    expect(screen.getByTestId("budget-difference-skeleton")).toHaveAttribute("aria-hidden", "true")
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
+    expect(screen.queryByText("Not set")).not.toBeInTheDocument()
   })
 
   test("読み込み中はスケルトンを表示する", async () => {
