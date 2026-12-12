@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Savings uses React, TypeScript and Vite in `apps/web/`, and database migrations and Auth configuration in `apps/api/`.
+See [Architecture](docs/architecture.md) for the project layout.
 
 ## Working agreements
 
