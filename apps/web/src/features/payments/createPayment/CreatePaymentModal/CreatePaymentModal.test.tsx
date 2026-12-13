@@ -75,7 +75,7 @@ async function fillAndSubmit(
   const amountInput = within(dialog).getByLabelText(/amount/i)
   await user.type(amountInput, "1000")
 
-  const noteInput = within(dialog).getByLabelText(/note/i)
+  const noteInput = within(dialog).getByRole("combobox", { name: "Note" })
   await user.type(noteInput, note)
   await user.tab()
 
@@ -111,7 +111,7 @@ describe("CreatePaymentModal", () => {
     })
   })
 
-  test("メモ欄の再クリック、外側クリック、Escape は入力やモーダルを保って候補だけを閉じる", async () => {
+  test("メモ欄や候補ボタンの再クリック、外側クリック、Escape は入力やモーダルを保って候補だけを閉じる", async () => {
     server.use(...createPaymentHandlers({ initialRows: [createFrequentPaymentRow(1)] }))
     const { user } = await renderStory(<Default />)
     const dialog = await openCreatePaymentModal()
@@ -131,6 +131,14 @@ describe("CreatePaymentModal", () => {
     expect(note).toHaveFocus()
     expect(note).toHaveValue("lunch")
     await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
+
+    const trigger = within(dialog).getByRole("button", { name: "Toggle note suggestions" })
+    await user.click(trigger)
+    await screen.findByRole("listbox")
+    await user.click(trigger)
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
+    expect(note).toHaveFocus()
+    expect(note).toHaveValue("lunch")
 
     await user.click(note)
     await screen.findByRole("listbox")

@@ -40,7 +40,7 @@ describe("PaymentDetails NoteField", () => {
     expect(screen.getByRole("combobox", { name: /note/i })).toBeInTheDocument()
   })
 
-  test("編集開始時に候補を開き、Escape では下書きを保ち、選択後の保存でメモだけを更新する", async () => {
+  test("編集開始時の候補を Escape で閉じ、ボタンで再表示して選んだメモを保存時だけ更新する", async () => {
     const patch = vi.fn()
     server.use(
       ...createPaymentHandlers({
@@ -63,7 +63,7 @@ describe("PaymentDetails NoteField", () => {
     expect(input).toHaveValue("コンビニ")
     await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
 
-    await user.click(input)
+    await user.click(screen.getByRole("button", { name: "Toggle note suggestions" }))
     await user.click(await screen.findByRole("option", { name: "Lunch" }))
     expect(input).toHaveValue("Lunch")
     expect(input).toHaveFocus()
@@ -190,6 +190,7 @@ describe("PaymentDetails NoteField", () => {
     await user.click(saveButton)
 
     expect(noteInput).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Toggle note suggestions" })).toBeDisabled()
     expect(saveButton).toBeDisabled()
     expect(screen.getByLabelText("saving")).toBeInTheDocument()
   })

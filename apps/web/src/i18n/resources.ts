@@ -215,6 +215,7 @@ export const resources = {
       "payments.category.uncategorized": "Uncategorized",
       "payments.category.unknown": "Unknown category",
       "payments.note.label": "Note",
+      "payments.note.toggleSuggestions": "Toggle note suggestions",
       "payments.note.placeholder": "No note",
       "payments.recent": "Payments for {{targetDate, datetime(month: long)}}",
       "payments.recent.empty":
@@ -561,6 +562,7 @@ export const resources = {
       "payments.category.uncategorized": "未分類",
       "payments.category.unknown": "不明なカテゴリ",
       "payments.note.label": "メモ",
+      "payments.note.toggleSuggestions": "メモの候補を開閉",
       "payments.note.placeholder": "メモなし",
       "payments.recent": "{{targetDate, datetime(month: long)}}の支払い",
       "payments.recent.empty":

@@ -432,7 +432,7 @@ function headerActionStory(mobile: boolean): Story {
         "1080",
       )
       await userEvent.type(
-        within(reopened).getByLabelText(t("payments.note.label"), { exact: false }),
+        within(reopened).getByRole("combobox", { name: t("payments.note.label") }),
         "Header payment",
       )
       await userEvent.click(within(reopened).getByRole("button", { name: t("common.create") }))

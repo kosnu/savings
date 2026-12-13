@@ -653,7 +653,10 @@ describe("PaymentsPage", () => {
       within(createDialog).getByLabelText(/amount/i),
       String(createdPaymentFormInput.amount),
     )
-    await user.type(within(createDialog).getByLabelText(/note/i), createdPaymentFormInput.note)
+    await user.type(
+      within(createDialog).getByRole("combobox", { name: "Note" }),
+      createdPaymentFormInput.note,
+    )
     server.resetHandlers(
       ...createBookHandlers(),
       ...createPaymentHandlers({

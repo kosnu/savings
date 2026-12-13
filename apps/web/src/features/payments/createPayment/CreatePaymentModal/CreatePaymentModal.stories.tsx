@@ -244,6 +244,31 @@ export const MobileActionSizes: Story = {
 
 const mobileWithNotes = openForm(390, 844, "en", true)
 
+export const NoteSuggestionTrigger: Story = {
+  ...mobileWithNotes,
+  tags: ["!visual-test", "browser-test", "dimension-test"],
+  play: async (context) => {
+    await mobileWithNotes.play?.(context)
+    const body = within(context.canvasElement.ownerDocument.body)
+    const fields = within(body.getByRole("dialog", { name: "Create payment" }))
+    const note = fields.getByRole("combobox", { name: "Note" })
+    const trigger = fields.getByRole("button", { name: "Toggle note suggestions" })
+    const field = note.getBoundingClientRect()
+    const button = trigger.getBoundingClientRect()
+    expect(button.right).toBeCloseTo(field.right)
+    expect(button.height).toBeGreaterThanOrEqual(40)
+    expect(button.width).toBeGreaterThanOrEqual(40)
+    await userEvent.pointer({ keys: "[TouchA]", target: trigger })
+    const option = await body.findByRole("option", {
+      name: "長い候補メモ1ABCDEFGHIJKLMNOPQRSTUVW",
+    })
+    await userEvent.pointer({ keys: "[TouchA]", target: option })
+    await expect(note).toHaveValue("長い候補メモ1ABCDEFGHIJKLMNOPQRSTUVW")
+    await expect(note).toHaveFocus()
+    await waitFor(async () => expect(body.queryByRole("listbox")).not.toBeInTheDocument())
+  },
+}
+
 export const NoteSelectionDuringViewportResize: Story = {
   ...mobileWithNotes,
   tags: ["!visual-test", "browser-test", "dimension-test"],
