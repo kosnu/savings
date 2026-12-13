@@ -1,8 +1,9 @@
 import { Select as Primitive } from "@base-ui/react/select"
-import { CheckIcon, ChevronDownIcon } from "@radix-ui/react-icons"
+import { CheckIcon } from "@radix-ui/react-icons"
 import type { ReactNode, Ref } from "react"
 
 import type { ControlSize } from "../../controlSize"
+import { SelectionTrigger } from "../SelectionTrigger"
 
 import sizes from "../../controlSize.module.css"
 import styles from "./Select.module.css"
@@ -44,23 +45,20 @@ export function Select({
 
   return (
     <Primitive.Root<string> {...rootProps} items={items} modal={false}>
-      <Primitive.Trigger
-        data-size={size}
+      <SelectionTrigger
+        kind="select"
+        size={size}
         id={id}
         aria-label={ariaLabel}
         ref={ref}
         autoFocus={autoFocus}
-        data-full-width={fullWidth ? true : undefined}
-        data-muted={mutedValue ? true : undefined}
-        className={`${sizes.control} ${sizes.field} ${styles.trigger}`}
+        fullWidth={fullWidth}
+        muted={mutedValue}
       >
         <Primitive.Value className={styles.value} placeholder={placeholder}>
           {valueLabel}
         </Primitive.Value>
-        <Primitive.Icon className={styles.icon}>
-          <ChevronDownIcon />
-        </Primitive.Icon>
-      </Primitive.Trigger>
+      </SelectionTrigger>
       <Primitive.Positioner
         alignItemWithTrigger={alignItemWithTrigger}
         positionMethod="fixed"

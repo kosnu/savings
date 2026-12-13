@@ -1,9 +1,8 @@
 import { Combobox } from "@base-ui/react/combobox"
-import { TriangleDownIcon } from "@radix-ui/react-icons"
 import { type ComponentProps, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { IconButton } from "../../../../components/buttons/ActionButton"
+import { SelectionTrigger } from "../../../../components/inputs/SelectionTrigger"
 import { TextField } from "../../../../components/inputs/TextField"
 import { useNoteSuggestions } from "../../useNoteSuggestions"
 
@@ -65,19 +64,16 @@ export function NoteInput({ bookId, autoFocus, disabled, id, size, value, onChan
           }}
           onBlur={() => setSearch(null)}
         />
-        <Combobox.Trigger
-          render={<IconButton size={size} variant="ghost" color="gray" />}
-          type="button"
+        <SelectionTrigger
+          kind="combobox"
+          size={size}
           aria-label={t("payments.note.toggleSuggestions")}
-          className={styles.trigger}
           onMouseDown={(event) => {
             // タップでも入力欄にフォーカスを置き、候補を選んだ後に続けて入力できるようにする。
             event.preventDefault()
             inputRef.current?.focus()
           }}
-        >
-          <TriangleDownIcon aria-hidden="true" />
-        </Combobox.Trigger>
+        />
       </Combobox.InputGroup>
       <Combobox.Portal>
         <Combobox.Positioner positionMethod="fixed" sideOffset={4} className={styles.positioner}>

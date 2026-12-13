@@ -258,6 +258,22 @@ export const NoteSuggestionTrigger: Story = {
     expect(button.right).toBeCloseTo(field.right)
     expect(button.height).toBeGreaterThanOrEqual(40)
     expect(button.width).toBeGreaterThanOrEqual(40)
+    const category = fields.getByRole("combobox", { name: "Category" })
+    const categoryIcon = category.querySelector("svg")
+    const noteIcon = trigger.querySelector("svg")
+    if (!categoryIcon || !noteIcon) throw new Error("カテゴリとメモの矢印が必要です")
+    expect(getComputedStyle(noteIcon).color).toBe(getComputedStyle(categoryIcon).color)
+    expect(field.right - noteIcon.getBoundingClientRect().right).toBeCloseTo(
+      category.getBoundingClientRect().right - categoryIcon.getBoundingClientRect().right,
+    )
+    // CSS の :hover は実ブラウザのポインター操作で確認する。
+    if (import.meta.env.MODE === "test") {
+      const { page } = await import("vitest/browser")
+      const background = getComputedStyle(trigger).backgroundColor
+      await page.getByRole("button", { name: "Toggle note suggestions" }).hover()
+      expect(trigger.matches(":hover")).toBe(true)
+      expect(getComputedStyle(trigger).backgroundColor).toBe(background)
+    }
     await userEvent.pointer({ keys: "[TouchA]", target: trigger })
     const option = await body.findByRole("option", {
       name: "長い候補メモ1ABCDEFGHIJKLMNOPQRSTUVW",

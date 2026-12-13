@@ -1,0 +1,52 @@
+.select,
+.combobox {
+  display: flex;
+  align-items: center;
+  padding-inline-end: var(--control-padding);
+}
+
+.select {
+  justify-content: space-between;
+  gap: var(--control-gap);
+  min-height: var(--control-height);
+  padding-inline-start: var(--control-padding);
+  text-align: start;
+}
+
+.select[data-full-width] {
+  width: 100%;
+}
+
+.select[data-muted] {
+  color: var(--gray-11);
+}
+
+.select[data-disabled] {
+  color: var(--gray-a10);
+}
+
+.combobox {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  justify-content: flex-end;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding-block: 0;
+  padding-inline-start: 0;
+  border: 0;
+  border-radius: var(--control-radius);
+  background: transparent;
+  cursor: pointer;
+}
+
+.combobox[data-disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  color: var(--gray-a11);
+}

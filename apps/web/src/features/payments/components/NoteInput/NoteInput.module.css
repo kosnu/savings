@@ -7,16 +7,6 @@
   padding-inline-end: var(--control-height);
 }
 
-.group .trigger {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  width: var(--control-height);
-  height: var(--control-height);
-  margin: 0;
-  padding: 0;
-}
-
 .positioner {
   z-index: 22;
 }

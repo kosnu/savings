@@ -1,18 +1,3 @@
-.trigger {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--control-gap);
-  min-height: var(--control-height);
-  padding-inline: var(--control-padding);
-  text-align: start;
-}
-
-.trigger[data-full-width] {
-  width: 100%;
-}
-
-.trigger[data-muted],
 .item[data-muted] {
   color: var(--gray-11);
 }
@@ -25,12 +10,6 @@
 
 .value[data-placeholder] {
   color: var(--gray-a10);
-}
-
-.icon {
-  display: flex;
-  flex: none;
-  color: var(--gray-a11);
 }
 
 .positioner {
@@ -76,7 +55,6 @@
   color: var(--accent-contrast);
 }
 
-.trigger[data-disabled],
 .item[data-disabled] {
   color: var(--gray-a10);
 }
