@@ -83,43 +83,54 @@ describe("CreatePaymentForm", () => {
     expect(amountInput).toHaveValue("1080")
   })
 
-  test("空欄からキーボードで候補を選んでも他の欄と送信は変わらず、その後も追記できる", async () => {
-    const post = vi.fn()
-    server.use(...createPaymentHandlers({ initialRows: createFrequentPaymentRows() }))
-    server.use(
-      http.post(PAYMENTS_REST_URL, async ({ request }) => {
-        post(await request.json())
-        return new HttpResponse(null, { status: 201 })
-      }),
-    )
+  test.each(["キーボード", "候補ボタンのタップ"])(
+    "%sでメモを選んでも他の欄は変わらず、追記してから送信できる",
+    async (operation) => {
+      const post = vi.fn()
+      server.use(...createPaymentHandlers({ initialRows: createFrequentPaymentRows() }))
+      server.use(
+        http.post(PAYMENTS_REST_URL, async ({ request }) => {
+          post(await request.json())
+          return new HttpResponse(null, { status: 201 })
+        }),
+      )
 
-    const { user } = await renderStory(<Default />)
-    const date = screen.getByRole("textbox", { name: /date/i }) as HTMLInputElement
-    const originalDate = date.value
-    const amount = screen.getByRole("textbox", { name: /amount/i })
-    await user.type(amount, "580")
-    const category = screen.getByRole("combobox", { name: /category/i })
-    await user.tab()
-    expect(category).toHaveFocus()
-    await user.tab()
-    const note = screen.getByRole("combobox", { name: "Note" })
-    expect(note).toHaveFocus()
-    await screen.findByRole("option", { name: "Lunch" })
-    await user.keyboard("{ArrowDown}{Enter}")
-    expect(note).toHaveValue("Lunch")
-    expect(amount).toHaveValue("580")
-    expect(date).toHaveValue(originalDate)
-    expect(category).toHaveTextContent("None")
-    expect(post).not.toHaveBeenCalled()
+      const { user } = await renderStory(<Default />)
+      const date = screen.getByRole("textbox", { name: /date/i }) as HTMLInputElement
+      const originalDate = date.value
+      const amount = screen.getByRole("textbox", { name: /amount/i })
+      await user.type(amount, "580")
+      const category = screen.getByRole("combobox", { name: /category/i })
+      const note = screen.getByRole("combobox", { name: "Note" })
+      if (operation === "キーボード") {
+        await user.tab()
+        expect(category).toHaveFocus()
+        await user.tab()
+        expect(note).toHaveFocus()
+        await screen.findByRole("option", { name: "Lunch" })
+        await user.keyboard("{ArrowDown}{Enter}")
+      } else {
+        const trigger = screen.getByRole("button", { name: "Toggle note suggestions" })
+        await user.pointer({ keys: "[TouchA]", target: trigger })
+        const option = await screen.findByRole("option", { name: "Lunch" })
+        await user.pointer({ keys: "[TouchA]", target: option })
+      }
+      expect(note).toHaveFocus()
+      expect(note).toHaveValue("Lunch")
+      expect(amount).toHaveValue("580")
+      expect(date).toHaveValue(originalDate)
+      expect(category).toHaveTextContent("None")
+      expect(post).not.toHaveBeenCalled()
 
-    await user.keyboard(" club")
-    await user.click(screen.getByRole("button", { name: "Create" }))
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ amount: 580, category_id: null, note: "Lunch club" }),
-      ),
-    )
-  })
+      await user.keyboard(" club")
+      await user.click(screen.getByRole("button", { name: "Create" }))
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ amount: 580, category_id: null, note: "Lunch club" }),
+        ),
+      )
+    },
+  )
 
   test("金額エラー後に候補を選ぶとメモ・金額・カテゴリだけを置換し、明示的な送信で作成する", async () => {
     let createRequestCount = 0
@@ -306,7 +317,7 @@ describe("CreatePaymentForm", () => {
     expect(screen.getByRole("button", { name: /cancel/i })).toBeEnabled()
   })
 
-  test("支払い作成中はよくある支払いの候補も無効化する", async () => {
+  test("支払い作成中はよくある支払いとメモの候補ボタンも無効化する", async () => {
     const paymentCreated = createDeferred()
 
     server.resetHandlers(
@@ -329,6 +340,7 @@ describe("CreatePaymentForm", () => {
     await user.click(screen.getByRole("button", { name: /create/i }))
 
     expect(candidate).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Toggle note suggestions" })).toBeDisabled()
 
     await act(async () => {
       paymentCreated.resolve()

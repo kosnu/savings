@@ -244,6 +244,63 @@ export const MobileActionSizes: Story = {
 
 const mobileWithNotes = openForm(390, 844, "en", true)
 
+export const NoteSuggestionTrigger: Story = {
+  ...mobileWithNotes,
+  tags: ["!visual-test", "browser-test", "dimension-test"],
+  play: async (context) => {
+    await mobileWithNotes.play?.(context)
+    const body = within(context.canvasElement.ownerDocument.body)
+    const fields = within(body.getByRole("dialog", { name: "Create payment" }))
+    const note = fields.getByRole("combobox", { name: "Note" })
+    const trigger = fields.getByRole("button", { name: "Toggle note suggestions" })
+    const field = note.getBoundingClientRect()
+    const button = trigger.getBoundingClientRect()
+    expect(button.right).toBeCloseTo(field.right)
+    expect(button.height).toBeGreaterThanOrEqual(40)
+    expect(button.width).toBeGreaterThanOrEqual(40)
+    const category = fields.getByRole("combobox", { name: "Category" })
+    const categoryIcon = category.querySelector("svg")
+    const noteIcon = trigger.querySelector("svg")
+    if (!categoryIcon || !noteIcon) throw new Error("カテゴリとメモの矢印が必要です")
+    expect(noteIcon.innerHTML).toBe(categoryIcon.innerHTML)
+    expect(noteIcon.getAttribute("viewBox")).toBe(categoryIcon.getAttribute("viewBox"))
+    const categoryBounds = categoryIcon.getBoundingClientRect()
+    const noteBounds = noteIcon.getBoundingClientRect()
+    expect(noteBounds.width).toBeCloseTo(categoryBounds.width)
+    expect(noteBounds.height).toBeCloseTo(categoryBounds.height)
+    expect(getComputedStyle(noteIcon).color).toBe(getComputedStyle(categoryIcon).color)
+    expect(field.right - noteBounds.right).toBeCloseTo(
+      category.getBoundingClientRect().right - categoryBounds.right,
+    )
+    // CSS の :hover は実ブラウザのポインター操作で確認する。
+    if (import.meta.env.MODE === "test") {
+      const { page } = await import("vitest/browser")
+      for (const [control, icon] of [
+        [category, categoryIcon],
+        [trigger, noteIcon],
+      ] as const) {
+        // 矢印自身と、矢印を囲む要素からトリガーまでの背景を比較する。
+        const layers = [control, ...control.querySelectorAll("*")].filter((element) =>
+          element.contains(icon),
+        )
+        const backgrounds = () => layers.map((element) => getComputedStyle(element).backgroundColor)
+        const before = backgrounds()
+        await page.elementLocator(icon).hover()
+        expect(icon.matches(":hover")).toBe(true)
+        expect(backgrounds()).toEqual(before)
+      }
+    }
+    await userEvent.pointer({ keys: "[TouchA]", target: trigger })
+    const option = await body.findByRole("option", {
+      name: "長い候補メモ1ABCDEFGHIJKLMNOPQRSTUVW",
+    })
+    await userEvent.pointer({ keys: "[TouchA]", target: option })
+    await expect(note).toHaveValue("長い候補メモ1ABCDEFGHIJKLMNOPQRSTUVW")
+    await expect(note).toHaveFocus()
+    await waitFor(async () => expect(body.queryByRole("listbox")).not.toBeInTheDocument())
+  },
+}
+
 export const NoteSelectionDuringViewportResize: Story = {
   ...mobileWithNotes,
   tags: ["!visual-test", "browser-test", "dimension-test"],

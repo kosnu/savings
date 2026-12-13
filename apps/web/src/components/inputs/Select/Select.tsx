@@ -5,6 +5,7 @@ import type { ReactNode, Ref } from "react"
 import type { ControlSize } from "../../controlSize"
 
 import sizes from "../../controlSize.module.css"
+import selection from "../selectionTrigger.module.css"
 import styles from "./Select.module.css"
 
 type SelectProps = Pick<
@@ -45,6 +46,7 @@ export function Select({
   return (
     <Primitive.Root<string> {...rootProps} items={items} modal={false}>
       <Primitive.Trigger
+        type="button"
         data-size={size}
         id={id}
         aria-label={ariaLabel}
@@ -52,12 +54,12 @@ export function Select({
         autoFocus={autoFocus}
         data-full-width={fullWidth ? true : undefined}
         data-muted={mutedValue ? true : undefined}
-        className={`${sizes.control} ${sizes.field} ${styles.trigger}`}
+        className={`${sizes.control} ${sizes.field} ${selection.trigger} ${styles.trigger}`}
       >
         <Primitive.Value className={styles.value} placeholder={placeholder}>
           {valueLabel}
         </Primitive.Value>
-        <Primitive.Icon className={styles.icon}>
+        <Primitive.Icon className={selection.icon}>
           <ChevronDownIcon />
         </Primitive.Icon>
       </Primitive.Trigger>

@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from "@radix-ui/react-icons"
 import { composeStories } from "@storybook/react-vite"
 import { HttpResponse, http } from "msw"
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test"
@@ -75,7 +76,7 @@ async function fillAndSubmit(
   const amountInput = within(dialog).getByLabelText(/amount/i)
   await user.type(amountInput, "1000")
 
-  const noteInput = within(dialog).getByLabelText(/note/i)
+  const noteInput = within(dialog).getByRole("combobox", { name: "Note" })
   await user.type(noteInput, note)
   await user.tab()
 
@@ -111,7 +112,25 @@ describe("CreatePaymentModal", () => {
     })
   })
 
-  test("メモ欄の再クリック、外側クリック、Escape は入力やモーダルを保って候補だけを閉じる", async () => {
+  test("カテゴリ欄とメモの候補ボタンには同じ装飾用の下向き矢印を表示する", async () => {
+    await renderStory(
+      <>
+        <ChevronDownIcon data-testid="chevron" />
+        <Default />
+      </>,
+    )
+    const fields = within(await openCreatePaymentModal())
+    const category = fields.getByRole("combobox", { name: "Category" })
+    const suggestions = fields.getByRole("button", { name: "Toggle note suggestions" })
+    const chevron = screen.getByTestId("chevron").innerHTML
+    for (const trigger of [category, suggestions]) {
+      const icon = trigger.querySelector('[aria-hidden="true"] svg')
+      expect(icon).toBeInTheDocument()
+      expect(icon).toHaveProperty("innerHTML", chevron)
+    }
+  })
+
+  test("メモ欄や候補ボタンの再クリック、外側クリック、Escape は入力やモーダルを保って候補だけを閉じる", async () => {
     server.use(...createPaymentHandlers({ initialRows: [createFrequentPaymentRow(1)] }))
     const { user } = await renderStory(<Default />)
     const dialog = await openCreatePaymentModal()
@@ -131,6 +150,14 @@ describe("CreatePaymentModal", () => {
     expect(note).toHaveFocus()
     expect(note).toHaveValue("lunch")
     await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
+
+    const trigger = within(dialog).getByRole("button", { name: "Toggle note suggestions" })
+    await user.click(trigger)
+    await screen.findByRole("listbox")
+    await user.click(trigger)
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
+    expect(note).toHaveFocus()
+    expect(note).toHaveValue("lunch")
 
     await user.click(note)
     await screen.findByRole("listbox")
