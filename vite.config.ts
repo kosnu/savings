@@ -59,7 +59,6 @@ export default defineConfig({
         specifier: "eslint-plugin-react-hooks",
       },
       "./tools/lint/feature-boundaries.mjs",
-      "./tools/lint/selection-trigger.mjs",
     ],
     categories: {
       correctness: "error",
@@ -115,7 +114,6 @@ export default defineConfig({
       "typescript/no-non-null-assertion": "error",
       "feature-boundaries/public-imports": "error",
       "feature-boundaries/component-entry": "error",
-      "selection-trigger/use-shared": "error",
     },
     settings: {
       "jsx-a11y": {
