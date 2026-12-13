@@ -1,11 +1,13 @@
 import { Combobox } from "@base-ui/react/combobox"
+import { ChevronDownIcon } from "@radix-ui/react-icons"
 import { type ComponentProps, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { SelectionTrigger } from "../../../../components/inputs/SelectionTrigger"
 import { TextField } from "../../../../components/inputs/TextField"
 import { useNoteSuggestions } from "../../useNoteSuggestions"
 
+import sizes from "../../../../components/controlSize.module.css"
+import selection from "../../../../components/inputs/selectionTrigger.module.css"
 import styles from "./NoteInput.module.css"
 
 interface Props {
@@ -18,7 +20,7 @@ interface Props {
   onChange: (note: string) => void
 }
 
-export function NoteInput({ bookId, autoFocus, disabled, id, size, value, onChange }: Props) {
+export function NoteInput({ bookId, autoFocus, disabled, id, size = "2", value, onChange }: Props) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [today, setToday] = useState(() => new Date())
@@ -64,16 +66,21 @@ export function NoteInput({ bookId, autoFocus, disabled, id, size, value, onChan
           }}
           onBlur={() => setSearch(null)}
         />
-        <SelectionTrigger
-          kind="combobox"
-          size={size}
+        <Combobox.Trigger
+          type="button"
+          data-size={size}
+          className={`${sizes.control} ${selection.trigger} ${styles.trigger}`}
           aria-label={t("payments.note.toggleSuggestions")}
           onMouseDown={(event) => {
             // タップでも入力欄にフォーカスを置き、候補を選んだ後に続けて入力できるようにする。
             event.preventDefault()
             inputRef.current?.focus()
           }}
-        />
+        >
+          <Combobox.Icon className={selection.icon}>
+            <ChevronDownIcon />
+          </Combobox.Icon>
+        </Combobox.Trigger>
       </Combobox.InputGroup>
       <Combobox.Portal>
         <Combobox.Positioner positionMethod="fixed" sideOffset={4} className={styles.positioner}>

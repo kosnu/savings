@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from "@radix-ui/react-icons"
 import { composeStories } from "@storybook/react-vite"
 import { HttpResponse, http } from "msw"
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test"
@@ -109,6 +110,24 @@ describe("CreatePaymentModal", () => {
       expect(dialog).not.toBeInTheDocument()
       expect(trigger).toHaveFocus()
     })
+  })
+
+  test("カテゴリ欄とメモの候補ボタンには同じ装飾用の下向き矢印を表示する", async () => {
+    await renderStory(
+      <>
+        <ChevronDownIcon data-testid="chevron" />
+        <Default />
+      </>,
+    )
+    const fields = within(await openCreatePaymentModal())
+    const category = fields.getByRole("combobox", { name: "Category" })
+    const suggestions = fields.getByRole("button", { name: "Toggle note suggestions" })
+    const chevron = screen.getByTestId("chevron").innerHTML
+    for (const trigger of [category, suggestions]) {
+      const icon = trigger.querySelector('[aria-hidden="true"] svg')
+      expect(icon).toBeInTheDocument()
+      expect(icon).toHaveProperty("innerHTML", chevron)
+    }
   })
 
   test("メモ欄や候補ボタンの再クリック、外側クリック、Escape は入力やモーダルを保って候補だけを閉じる", async () => {

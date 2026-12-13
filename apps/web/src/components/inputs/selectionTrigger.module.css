@@ -1,0 +1,11 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  padding-inline-end: var(--control-padding);
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  color: var(--gray-a11);
+}

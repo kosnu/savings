@@ -1,34 +1,15 @@
-import { ChevronDownIcon } from "@radix-ui/react-icons"
 import { composeStories } from "@storybook/react-vite"
 import { expect, test } from "vite-plus/test"
 
 import { render, screen, waitFor } from "../../../test/test-utils"
-import * as stories from "./SelectionTrigger.stories"
+import * as stories from "./Select.stories"
 
-const { Default, Suggestions } = composeStories(stories)
-
-test("選択欄と候補ボタンには同じ装飾用の下向き矢印を表示する", () => {
-  render(
-    <>
-      <ChevronDownIcon data-testid="chevron" />
-      <Default />
-      <Suggestions />
-    </>,
-  )
-  const select = screen.getByRole("combobox", { name: "Category" })
-  const suggestions = screen.getByRole("button", { name: "Toggle suggestions" })
-  const chevron = screen.getByTestId("chevron").innerHTML
-  for (const trigger of [select, suggestions]) {
-    const icon = trigger.querySelector('[aria-hidden="true"] svg')
-    expect(icon).toBeInTheDocument()
-    expect(icon).toHaveProperty("innerHTML", chevron)
-  }
-})
+const { Default } = composeStories(stories)
 
 test("Escape と再クリックで選択を取り消し、外側を押すと操作先にフォーカスを移す", async () => {
   const { user } = render(
     <>
-      <Default />
+      <Default value="food" />
       <button type="button">次へ</button>
     </>,
   )
