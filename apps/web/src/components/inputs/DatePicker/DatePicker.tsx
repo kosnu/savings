@@ -30,6 +30,7 @@ type DatePickerProps = Pick<
   | "size"
   | "required"
 > & {
+  hideIcon?: boolean
   value?: Date
   onChange?: (date: Date | undefined) => void
   onCancel?: () => void
@@ -38,6 +39,7 @@ type DatePickerProps = Pick<
 export function DatePicker({
   autoFocus,
   disabled,
+  hideIcon,
   id,
   onCancel,
   onChange,
@@ -79,7 +81,7 @@ export function DatePicker({
             placeholder={t("date.pick")}
             readOnly
             value={value ? formatDateToLocaleString(value, getDateFormat(language), language) : ""}
-            leadingIcon={<CalendarIcon width="18" height="18" />}
+            leadingIcon={hideIcon ? undefined : <CalendarIcon width="18" height="18" />}
           />
         }
       />

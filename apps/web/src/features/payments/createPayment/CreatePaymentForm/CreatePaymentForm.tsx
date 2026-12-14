@@ -103,35 +103,43 @@ export function CreatePaymentForm({
       }}
     >
       <Flex direction="column" gap="3">
-        <form.Field name="date">
-          {(field) => {
-            const isValid = field.state.meta.isValid
-            const errorMessages = getErrorMessages(field.state.meta.errors)
-            return (
-              <PaymentDateField
-                value={field.state.value}
-                onChange={(date) => field.handleChange(date)}
-                error={!isValid}
-                messages={errorMessages}
-              />
-            )
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            gap: "var(--space-3)",
           }}
-        </form.Field>
-        <form.Field name="amount">
-          {(field) => {
-            const isValid = field.state.meta.isValid
-            const errorMessages = getErrorMessages(field.state.meta.errors)
-            return (
-              <AmountField
-                value={field.state.value}
-                onChange={(amount) => field.handleChange(amount)}
-                error={!isValid}
-                messages={errorMessages}
-                autoFocus
-              />
-            )
-          }}
-        </form.Field>
+        >
+          <form.Field name="date">
+            {(field) => {
+              const isValid = field.state.meta.isValid
+              const errorMessages = getErrorMessages(field.state.meta.errors)
+              return (
+                <PaymentDateField
+                  value={field.state.value}
+                  onChange={(date) => field.handleChange(date)}
+                  error={!isValid}
+                  messages={errorMessages}
+                />
+              )
+            }}
+          </form.Field>
+          <form.Field name="amount">
+            {(field) => {
+              const isValid = field.state.meta.isValid
+              const errorMessages = getErrorMessages(field.state.meta.errors)
+              return (
+                <AmountField
+                  value={field.state.value}
+                  onChange={(amount) => field.handleChange(amount)}
+                  error={!isValid}
+                  messages={errorMessages}
+                  autoFocus
+                />
+              )
+            }}
+          </form.Field>
+        </div>
         <form.Field name="category">
           {(field) => {
             const isValid = field.state.meta.isValid

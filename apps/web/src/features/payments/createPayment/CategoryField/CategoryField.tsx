@@ -124,7 +124,7 @@ export const CategoryField = memo(function CategoryField({
   }
 
   return (
-    <BaseField width="300px" maxWidth="100%">
+    <BaseField>
       <FieldLabel htmlFor={id}>{t("payments.category.label")}</FieldLabel>
       <CategorySelect
         items={categories}
