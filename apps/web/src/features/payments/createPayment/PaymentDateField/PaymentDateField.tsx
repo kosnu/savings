@@ -16,11 +16,18 @@ export function PaymentDateField({ error, messages, value, onChange }: PaymentDa
   const { t } = useTranslation()
 
   return (
-    <BaseField width="fit-content" maxWidth="100%">
+    <BaseField>
       <FieldLabel htmlFor={id} required>
         {t("date.label")}
       </FieldLabel>
-      <DatePicker size="largeOnMobile" id={id} name="date" value={value} onChange={onChange} />
+      <DatePicker
+        hideIcon
+        size="largeOnMobile"
+        id={id}
+        name="date"
+        value={value}
+        onChange={onChange}
+      />
       <FieldMessages error={error} messages={messages} />
     </BaseField>
   )
