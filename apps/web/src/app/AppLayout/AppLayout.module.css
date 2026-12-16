@@ -1,5 +1,6 @@
 /* Layout全体のスタイル */
 .layout {
+  --app-header-padding-block: var(--space-3);
   /* ビューポート全体の高さを占有 */
   height: auto;
   min-height: 100dvh;
@@ -8,7 +9,9 @@
 .layout[data-desktop="true"] {
   --sidebar-width: 15rem;
   --sidebar-transition: 200ms ease;
-  --app-header-height: calc(var(--space-4) * 2 + var(--space-6) + env(safe-area-inset-top) + 1px);
+  --app-header-height: calc(
+    var(--app-header-padding-block) * 2 + var(--space-6) + env(safe-area-inset-top) + 1px
+  );
   padding-inline-start: var(--sidebar-width);
 }
 
