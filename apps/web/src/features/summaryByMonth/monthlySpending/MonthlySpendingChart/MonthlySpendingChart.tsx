@@ -1,13 +1,13 @@
 import { QueryErrorResetBoundary, useSuspenseQueries } from "@tanstack/react-query"
 import { subMonths } from "date-fns"
-import { Suspense, useEffect, useId, useRef, useState } from "react"
+import { Suspense, useEffect, useRef, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "../../../../components/buttons/ActionButton"
 import { Flex } from "../../../../components/layout/Layout"
 import { Card, Skeleton } from "../../../../components/misc/Surface"
-import { Heading, Text } from "../../../../components/misc/Typography"
+import { Text } from "../../../../components/misc/Typography"
 import { formatTargetMonthKey, isSupportedDate, toTargetMonth } from "../../../../domain/date"
 import { useDateRange } from "../../../../utils/useDateRange"
 import { effectiveMonthlyBudgetQueryOptions } from "../../../budgets"
@@ -23,7 +23,6 @@ interface MonthlySpendingChartProps {
 
 export function MonthlySpendingChart({ bookId, loading = false }: MonthlySpendingChartProps) {
   const { t } = useTranslation()
-  const headingId = useId()
   const sectionRef = useRef<HTMLElement>(null)
   const { date } = useDateRange()
   const targetMonth = formatTargetMonthKey(toTargetMonth(date))
@@ -34,14 +33,10 @@ export function MonthlySpendingChart({ bookId, loading = false }: MonthlySpendin
         as="section"
         direction="column"
         gap="2"
-        aria-labelledby={headingId}
+        aria-label={t("summary.spendingChart.title")}
         ref={sectionRef}
         tabIndex={-1}
       >
-        <Heading as="h3" size="4" weight="medium" id={headingId}>
-          {t("summary.spendingChart.title")}
-        </Heading>
-
         {loading || bookId === undefined ? (
           <MonthlySpendingChartLoading />
         ) : (
