@@ -83,7 +83,7 @@ function HomePageContent({ authUserId, cacheScope }: { authUserId: string; cache
       }
     >
       <Container size="2">
-        <Flex direction="column" gap="3" className={styles.content}>
+        <Flex direction="column" gap="2" className={styles.content}>
           <Summary
             cacheScope={cacheScope}
             monthSelectorTo="/"
@@ -118,7 +118,7 @@ function HomePageLoading() {
       <Container size="2">
         <Flex
           direction="column"
-          gap="3"
+          gap="2"
           className={styles.content}
           aria-busy="true"
           data-testid="home-loading"

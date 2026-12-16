@@ -37,10 +37,6 @@ export function MonthlySpendingGraph({
   const barWidth = dayWidth * 0.65
   const y = (amount: number) => baseline - (amount / maximum) * baseline
   const tickPosition = (amount: number) => `${((y(amount) - plotTop) / plotHeight) * 100}%`
-  // 予算線に近い目盛りは、重ねずに金額付きの予算ラベルで置き換える。
-  const ticks = [maximum, maximum / 2, 0].filter(
-    (amount) => budgetAmount === null || Math.abs(y(amount) - y(budgetAmount)) >= 24,
-  )
   const bars = [...series.actual.slice(1), ...series.forecast.slice(1)].filter(
     ({ amount }) => amount > 0,
   )
@@ -65,30 +61,19 @@ export function MonthlySpendingGraph({
         aria-label={t("summary.spendingChart.title")}
         aria-describedby={explanation ? descriptionId : undefined}
       >
-        <div className={styles.chart}>
-          <div className={styles.axis}>
-            {ticks.map((amount) => (
+        <div className={styles.chart} data-has-budget={budgetAmount !== null}>
+          <div className={styles.axis} aria-hidden="true">
+            {[maximum, maximum / 2, 0].map((amount) => (
               <Text
                 key={amount}
                 size="1"
                 color="gray"
                 className={styles.tick}
                 style={{ top: tickPosition(amount) }}
-                aria-hidden="true"
               >
                 {toCurrency(Math.round(amount))}
               </Text>
             ))}
-            {budgetAmount !== null && (
-              <Text
-                size="1"
-                weight="medium"
-                className={styles.tick}
-                style={{ top: tickPosition(budgetAmount) }}
-              >
-                {t("summary.monthlyBudget")} {toCurrency(budgetAmount)}
-              </Text>
-            )}
           </div>
           <svg
             className={`${styles.plot} ${styles.plotHeight}`}
@@ -126,6 +111,18 @@ export function MonthlySpendingGraph({
               />
             )}
           </svg>
+          {budgetAmount !== null && (
+            <div className={styles.budgetAxis}>
+              <Text
+                size="1"
+                color="gray"
+                className={styles.tick}
+                style={{ top: tickPosition(budgetAmount) }}
+              >
+                {t("summary.monthlyBudget")}
+              </Text>
+            </div>
+          )}
           <span />
           <Flex justify="between" aria-hidden="true">
             <Text size="1" color="gray">

@@ -33,7 +33,7 @@ describe("MonthlySpendingGraph", () => {
     expect(Number(bars[28].getAttribute("height"))).toBeCloseTo(120)
   })
 
-  test("実績と見込みの金額を凡例に、予算額をグラフの目盛り側に表示する", () => {
+  test("実績と見込みの金額を凡例に表示し、予算ラベルと金額の目盛りは分ける", () => {
     render(<Default />)
     const figure = screen.getByRole("figure", { name: "Cumulative spending" })
     const caption = figure.querySelector("figcaption")
@@ -46,7 +46,9 @@ describe("MonthlySpendingGraph", () => {
       expect(legend.getByText(label)).toBeInTheDocument()
       expect(legend.getByText(amount)).toBeInTheDocument()
     }
-    expect(within(figure).getByText("Budget ¥15,000")).toBeInTheDocument()
+    expect(within(figure).getByText("Budget")).toBeInTheDocument()
+    expect(within(figure).getByText("¥15,000")).toBeInTheDocument()
+    expect(within(figure).getByText("¥7,500")).toBeInTheDocument()
     expect(legend.queryByText(/Budget/)).not.toBeInTheDocument()
     expect(screen.getByText("Estimated ¥5,000 left")).toBeInTheDocument()
     expect(screen.queryByText(/spending patterns from recorded months/)).not.toBeInTheDocument()
@@ -94,7 +96,7 @@ describe("MonthlySpendingGraph", () => {
     { Story: UnsetBudget, status: "未設定" },
   ])("$status では予算線の凡例や比較結果を表示しない", ({ Story }) => {
     render(<Story />)
-    expect(screen.queryByText(/^Budget /)).not.toBeInTheDocument()
+    expect(screen.queryByText("Budget")).not.toBeInTheDocument()
     expect(screen.queryByText(/Within budget|Over budget|Estimated ¥/i)).not.toBeInTheDocument()
   })
 

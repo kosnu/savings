@@ -30,7 +30,7 @@ export function Summary({
     <Flex
       as="section"
       direction="column"
-      gap="3"
+      gap="2"
       width="100%"
       aria-label={t("summary.monthlyOverview")}
     >
