@@ -14,6 +14,8 @@ import { effectiveMonthlyBudgetQueryOptions } from "../../../budgets"
 import { monthlySpendingQueryOptions } from "../../../payments"
 import { MonthlySpendingGraph } from "../MonthlySpendingGraph"
 
+import graphStyles from "../MonthlySpendingGraph/MonthlySpendingGraph.module.css"
+
 interface MonthlySpendingChartProps {
   bookId?: number
   loading?: boolean
@@ -31,7 +33,7 @@ export function MonthlySpendingChart({ bookId, loading = false }: MonthlySpendin
       <Flex
         as="section"
         direction="column"
-        gap="3"
+        gap="2"
         aria-labelledby={headingId}
         ref={sectionRef}
         tabIndex={-1}
@@ -157,12 +159,14 @@ function MonthlySpendingChartLoading() {
   return (
     <Flex
       direction="column"
-      gap="3"
+      gap="2"
       aria-busy="true"
       aria-label={t("summary.spendingChart.loading")}
     >
       <Flex direction="column" gap="2">
-        <Skeleton width="100%" height="12rem" />
+        <div className={graphStyles.plotHeight}>
+          <Skeleton width="100%" height="100%" />
+        </div>
         <Flex justify="between">
           <Skeleton>
             <Text size="1">{t("summary.spendingChart.start")}</Text>
@@ -178,7 +182,6 @@ function MonthlySpendingChartLoading() {
       <Flex direction="column" gap="1">
         <Skeleton height="var(--line-height-2)" />
         <Skeleton height="var(--line-height-2)" />
-        <Skeleton width="40%" height="var(--line-height-2)" />
       </Flex>
       <Skeleton width="60%" height="var(--line-height-2)" />
     </Flex>

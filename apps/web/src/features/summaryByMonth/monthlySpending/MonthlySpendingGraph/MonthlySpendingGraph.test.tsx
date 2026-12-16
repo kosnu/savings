@@ -33,7 +33,7 @@ describe("MonthlySpendingGraph", () => {
     expect(Number(bars[28].getAttribute("height"))).toBeCloseTo(120)
   })
 
-  test("実績と見込みの金額を示し、予算線の凡例では金額を繰り返さない", () => {
+  test("実績と見込みの金額を凡例に、予算額をグラフの目盛り側に表示する", () => {
     render(<Default />)
     const figure = screen.getByRole("figure", { name: "Cumulative spending" })
     const caption = figure.querySelector("figcaption")
@@ -46,8 +46,8 @@ describe("MonthlySpendingGraph", () => {
       expect(legend.getByText(label)).toBeInTheDocument()
       expect(legend.getByText(amount)).toBeInTheDocument()
     }
-    expect(legend.getByText("Budget")).toBeInTheDocument()
-    expect(legend.queryByText("¥15,000")).not.toBeInTheDocument()
+    expect(within(figure).getByText("Budget ¥15,000")).toBeInTheDocument()
+    expect(legend.queryByText(/Budget/)).not.toBeInTheDocument()
     expect(screen.getByText("Estimated ¥5,000 left")).toBeInTheDocument()
     expect(screen.queryByText(/spending patterns from recorded months/)).not.toBeInTheDocument()
     expect(figure).not.toHaveAttribute("aria-describedby")
@@ -94,7 +94,7 @@ describe("MonthlySpendingGraph", () => {
     { Story: UnsetBudget, status: "未設定" },
   ])("$status では予算線の凡例や比較結果を表示しない", ({ Story }) => {
     render(<Story />)
-    expect(screen.queryByText("Budget")).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Budget /)).not.toBeInTheDocument()
     expect(screen.queryByText(/Within budget|Over budget|Estimated ¥/i)).not.toBeInTheDocument()
   })
 

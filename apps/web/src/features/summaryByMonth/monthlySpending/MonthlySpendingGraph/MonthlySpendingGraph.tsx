@@ -31,9 +31,16 @@ export function MonthlySpendingGraph({
   const maximum = Math.max(series.actualTotal, series.forecastTotal ?? 0, budgetAmount ?? 0, 1)
   const plotWidth = 600
   const baseline = 180
+  const plotTop = -4
+  const plotHeight = 188
   const dayWidth = plotWidth / series.days
   const barWidth = dayWidth * 0.65
   const y = (amount: number) => baseline - (amount / maximum) * baseline
+  const tickPosition = (amount: number) => `${((y(amount) - plotTop) / plotHeight) * 100}%`
+  // 予算線に近い目盛りは、重ねずに金額付きの予算ラベルで置き換える。
+  const ticks = [maximum, maximum / 2, 0].filter(
+    (amount) => budgetAmount === null || Math.abs(y(amount) - y(budgetAmount)) >= 24,
+  )
   const bars = [...series.actual.slice(1), ...series.forecast.slice(1)].filter(
     ({ amount }) => amount > 0,
   )
@@ -52,27 +59,40 @@ export function MonthlySpendingGraph({
           : null
 
   return (
-    <Flex direction="column" gap="3">
+    <Flex direction="column" gap="2">
       <figure
         className={styles.figure}
         aria-label={t("summary.spendingChart.title")}
         aria-describedby={explanation ? descriptionId : undefined}
       >
         <div className={styles.chart}>
-          <Flex direction="column" justify="between" className={styles.axis} aria-hidden="true">
-            <Text size="1" color="gray">
-              {toCurrency(maximum)}
-            </Text>
-            <Text size="1" color="gray">
-              {toCurrency(Math.round(maximum / 2))}
-            </Text>
-            <Text size="1" color="gray">
-              {toCurrency(0)}
-            </Text>
-          </Flex>
+          <div className={styles.axis}>
+            {ticks.map((amount) => (
+              <Text
+                key={amount}
+                size="1"
+                color="gray"
+                className={styles.tick}
+                style={{ top: tickPosition(amount) }}
+                aria-hidden="true"
+              >
+                {toCurrency(Math.round(amount))}
+              </Text>
+            ))}
+            {budgetAmount !== null && (
+              <Text
+                size="1"
+                weight="medium"
+                className={styles.tick}
+                style={{ top: tickPosition(budgetAmount) }}
+              >
+                {t("summary.monthlyBudget")} {toCurrency(budgetAmount)}
+              </Text>
+            )}
+          </div>
           <svg
-            className={styles.plot}
-            viewBox="-2 -4 604 188"
+            className={`${styles.plot} ${styles.plotHeight}`}
+            viewBox={`-2 ${plotTop} 604 ${plotHeight}`}
             preserveAspectRatio="none"
             aria-label={t("summary.spendingChart.graphLabel")}
           >
@@ -119,7 +139,7 @@ export function MonthlySpendingGraph({
             </Text>
           </Flex>
         </div>
-        <Flex as="figcaption" direction="column" gap="1" mt="3">
+        <Flex as="figcaption" direction="column" gap="1" mt="2">
           <LegendRow label={actualLabel} amount={toCurrency(series.actualTotal)} series="actual" />
           {series.forecastTotal !== null && (
             <LegendRow
@@ -127,9 +147,6 @@ export function MonthlySpendingGraph({
               amount={toCurrency(series.forecastTotal)}
               series="forecast"
             />
-          )}
-          {budgetAmount !== null && (
-            <LegendRow label={t("summary.monthlyBudget")} series="budget" />
           )}
         </Flex>
       </figure>
@@ -162,28 +179,22 @@ function LegendRow({
   series,
 }: {
   label: string
-  amount?: string
-  series: "actual" | "forecast" | "budget"
+  amount: string
+  series: "actual" | "forecast"
 }) {
   return (
     <Flex justify="between" gap="3" wrap="wrap">
       <Flex align="center" gap="2">
         <svg width="24" height="12" aria-hidden="true">
-          {series === "budget" ? (
-            <line x1="0" y1="6" x2="24" y2="6" className={styles.budget} />
-          ) : (
-            <rect x="8" y="1" width="8" height="10" className={styles[series]} />
-          )}
+          <rect x="8" y="1" width="8" height="10" className={styles[series]} />
         </svg>
         <Text size="2" color="gray">
           {label}
         </Text>
       </Flex>
-      {amount !== undefined && (
-        <Text size="2" weight="medium" className={styles.amount}>
-          {amount}
-        </Text>
-      )}
+      <Text size="2" weight="medium" className={styles.amount}>
+        {amount}
+      </Text>
     </Flex>
   )
 }

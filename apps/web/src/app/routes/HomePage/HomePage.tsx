@@ -17,6 +17,8 @@ import { AppLayout } from "../../AppLayout"
 import { useInitializeMonthSearch } from "../../useInitializeMonthSearch"
 import { TopPage } from "../TopPage"
 
+import styles from "./HomePage.module.css"
+
 export function HomePage() {
   useInitializeMonthSearch()
   const { status, session } = useSupabaseSession()
@@ -81,7 +83,7 @@ function HomePageContent({ authUserId, cacheScope }: { authUserId: string; cache
       }
     >
       <Container size="2">
-        <Flex direction="column" gap="3">
+        <Flex direction="column" gap="3" className={styles.content}>
           <Summary
             cacheScope={cacheScope}
             monthSelectorTo="/"
@@ -114,7 +116,13 @@ function HomePageLoading() {
       }
     >
       <Container size="2">
-        <Flex direction="column" gap="3" aria-busy="true" data-testid="home-loading">
+        <Flex
+          direction="column"
+          gap="3"
+          className={styles.content}
+          aria-busy="true"
+          data-testid="home-loading"
+        >
           <Summary loading reserveSpace chart={<MonthlySpendingChart loading />} />
           <Heading as="h2" size="4" weight="medium">
             {t("payments.recent", { targetDate: date })}
