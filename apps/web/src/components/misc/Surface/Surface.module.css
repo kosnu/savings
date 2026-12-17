@@ -5,7 +5,7 @@
   color: inherit;
   box-sizing: border-box;
   border-radius: var(--radius-4);
-  padding: var(--space-4);
+  padding: var(--card-padding-block, var(--space-4)) var(--space-4);
   background: var(--color-panel-solid);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gray-a5), var(--gray-5) 25%);
 }

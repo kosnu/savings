@@ -33,7 +33,7 @@ describe("MonthlySpendingGraph", () => {
     expect(Number(bars[28].getAttribute("height"))).toBeCloseTo(120)
   })
 
-  test("実績と見込みの金額を示し、予算線の凡例では金額を繰り返さない", () => {
+  test("実績と見込みの金額を凡例に表示し、予算ラベルと金額の目盛りは分ける", () => {
     render(<Default />)
     const figure = screen.getByRole("figure", { name: "Cumulative spending" })
     const caption = figure.querySelector("figcaption")
@@ -46,8 +46,10 @@ describe("MonthlySpendingGraph", () => {
       expect(legend.getByText(label)).toBeInTheDocument()
       expect(legend.getByText(amount)).toBeInTheDocument()
     }
-    expect(legend.getByText("Budget")).toBeInTheDocument()
-    expect(legend.queryByText("¥15,000")).not.toBeInTheDocument()
+    expect(within(figure).getByText("Budget")).toBeInTheDocument()
+    expect(within(figure).getByText("¥15,000")).toBeInTheDocument()
+    expect(within(figure).getByText("¥7,500")).toBeInTheDocument()
+    expect(legend.queryByText(/Budget/)).not.toBeInTheDocument()
     expect(screen.getByText("Estimated ¥5,000 left")).toBeInTheDocument()
     expect(screen.queryByText(/spending patterns from recorded months/)).not.toBeInTheDocument()
     expect(figure).not.toHaveAttribute("aria-describedby")

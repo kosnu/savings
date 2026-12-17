@@ -1,18 +1,20 @@
 import { QueryErrorResetBoundary, useSuspenseQueries } from "@tanstack/react-query"
 import { subMonths } from "date-fns"
-import { Suspense, useEffect, useId, useRef, useState } from "react"
+import { Suspense, useEffect, useRef, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "../../../../components/buttons/ActionButton"
 import { Flex } from "../../../../components/layout/Layout"
 import { Card, Skeleton } from "../../../../components/misc/Surface"
-import { Heading, Text } from "../../../../components/misc/Typography"
+import { Text } from "../../../../components/misc/Typography"
 import { formatTargetMonthKey, isSupportedDate, toTargetMonth } from "../../../../domain/date"
 import { useDateRange } from "../../../../utils/useDateRange"
 import { effectiveMonthlyBudgetQueryOptions } from "../../../budgets"
 import { monthlySpendingQueryOptions } from "../../../payments"
 import { MonthlySpendingGraph } from "../MonthlySpendingGraph"
+
+import graphStyles from "../MonthlySpendingGraph/MonthlySpendingGraph.module.css"
 
 interface MonthlySpendingChartProps {
   bookId?: number
@@ -21,7 +23,6 @@ interface MonthlySpendingChartProps {
 
 export function MonthlySpendingChart({ bookId, loading = false }: MonthlySpendingChartProps) {
   const { t } = useTranslation()
-  const headingId = useId()
   const sectionRef = useRef<HTMLElement>(null)
   const { date } = useDateRange()
   const targetMonth = formatTargetMonthKey(toTargetMonth(date))
@@ -31,15 +32,11 @@ export function MonthlySpendingChart({ bookId, loading = false }: MonthlySpendin
       <Flex
         as="section"
         direction="column"
-        gap="3"
-        aria-labelledby={headingId}
+        gap="2"
+        aria-label={t("summary.spendingChart.title")}
         ref={sectionRef}
         tabIndex={-1}
       >
-        <Heading as="h3" size="4" weight="medium" id={headingId}>
-          {t("summary.spendingChart.title")}
-        </Heading>
-
         {loading || bookId === undefined ? (
           <MonthlySpendingChartLoading />
         ) : (
@@ -157,12 +154,14 @@ function MonthlySpendingChartLoading() {
   return (
     <Flex
       direction="column"
-      gap="3"
+      gap="2"
       aria-busy="true"
       aria-label={t("summary.spendingChart.loading")}
     >
       <Flex direction="column" gap="2">
-        <Skeleton width="100%" height="12rem" />
+        <div className={graphStyles.plotHeight}>
+          <Skeleton width="100%" height="100%" />
+        </div>
         <Flex justify="between">
           <Skeleton>
             <Text size="1">{t("summary.spendingChart.start")}</Text>
@@ -178,7 +177,6 @@ function MonthlySpendingChartLoading() {
       <Flex direction="column" gap="1">
         <Skeleton height="var(--line-height-2)" />
         <Skeleton height="var(--line-height-2)" />
-        <Skeleton width="40%" height="var(--line-height-2)" />
       </Flex>
       <Skeleton width="60%" height="var(--line-height-2)" />
     </Flex>

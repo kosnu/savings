@@ -78,6 +78,8 @@
 .sidebar[data-permanent="true"] .sidebarHeader {
   box-sizing: border-box;
   min-block-size: var(--app-header-height);
+  padding-block: calc(var(--app-header-padding-block, var(--space-4)) + env(safe-area-inset-top))
+    var(--app-header-padding-block, var(--space-4));
 }
 
 /* Sidebar Contentsのスタイル */

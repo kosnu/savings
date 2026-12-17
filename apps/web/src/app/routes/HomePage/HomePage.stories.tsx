@@ -290,17 +290,34 @@ function loadingLayout(width: number, height: number): Story {
     },
     play: async (context) => {
       const { canvas } = context
-      const headingTop = (name: string) =>
-        canvas.getByRole("heading", { name }).getBoundingClientRect().top
       const chart = i18next.t("summary.spendingChart.title")
       const recent = i18next.t("payments.recent", { targetDate: new Date(2025, 5, 1) })
+      const chartTop = () => canvas.getByRole("region", { name: chart }).getBoundingClientRect().top
+      const recentTop = () =>
+        canvas.getByRole("heading", { level: 2, name: recent }).getBoundingClientRect().top
+      const expectSectionSpacing = (state: string) => {
+        const summary = canvas.getByRole("region", {
+          name: i18next.t("summary.monthlyOverview"),
+        })
+        const payments = canvas.getByTestId("home-recent-section")
+        const spacing =
+          payments.getBoundingClientRect().top - summary.getBoundingClientRect().bottom
+
+        // DOM座標のサブピクセル誤差だけを許容する。
+        expect(
+          [12, 16].some((allowed) => Math.abs(spacing - allowed) < 0.1),
+          `${state}: section gap ${spacing}px (expected 12px or 16px)`,
+        ).toBe(true)
+      }
       await canvas.findByTestId("home-loading")
-      const chartTop = headingTop(chart)
-      const recentTop = headingTop(recent)
+      expectSectionSpacing("Loading")
+      const loadingChartTop = chartTop()
+      const loadingRecentTop = recentTop()
       await waitForHome(context)
-      // 集計の折り返しと展開ボタンの有無による差は、各見出しで最大1行分まで許容する。
-      expect(Math.abs(headingTop(chart) - chartTop)).toBeLessThanOrEqual(24)
-      expect(Math.abs(headingTop(recent) - recentTop)).toBeLessThanOrEqual(32)
+      expectSectionSpacing("Loaded")
+      // 集計の折り返しや展開ボタンの有無による縦の差は、最大1行分まで許容する。
+      expect(Math.abs(chartTop() - loadingChartTop)).toBeLessThanOrEqual(24)
+      expect(Math.abs(recentTop() - loadingRecentTop)).toBeLessThanOrEqual(32)
     },
   }
 }

@@ -41,9 +41,7 @@ describe("MonthlySpendingChart", () => {
   test("指定月の支払いと予算を取得してグラフに表示する", async () => {
     render(<Default />)
     expect(await screen.findByText("Estimated ¥10,000 left")).toBeInTheDocument()
-    expect(
-      screen.getByRole("heading", { level: 3, name: "Cumulative spending" }),
-    ).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Cumulative spending" })).not.toBeInTheDocument()
   })
 
   test("前提データの読み込み中はグラフを取得しない", async () => {
