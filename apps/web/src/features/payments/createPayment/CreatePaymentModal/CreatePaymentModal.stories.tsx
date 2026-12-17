@@ -211,7 +211,10 @@ function actionSizes(form: Story): Story {
     ...form,
     play: async (context) => {
       await form.play?.(context)
-      const dialog = within(await within(document.body).findByRole("dialog"))
+      const popup = await within(document.body).findByRole("dialog")
+      // スライド中は座標の丸めで、40px の操作領域がわずかに小さく計測される。
+      await Promise.all(popup.getAnimations().map(async (animation) => animation.finished))
+      const dialog = within(popup)
       const label = dialog
         .getByRole("checkbox", { name: i18next.t("payments.create.continue") })
         .closest("label")
