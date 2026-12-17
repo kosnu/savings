@@ -295,10 +295,26 @@ function loadingLayout(width: number, height: number): Story {
       const chartTop = () => canvas.getByRole("region", { name: chart }).getBoundingClientRect().top
       const recentTop = () =>
         canvas.getByRole("heading", { level: 2, name: recent }).getBoundingClientRect().top
+      const expectSectionSpacing = (state: string) => {
+        const summary = canvas.getByRole("region", {
+          name: i18next.t("summary.monthlyOverview"),
+        })
+        const payments = canvas.getByTestId("home-recent-section")
+        const spacing =
+          payments.getBoundingClientRect().top - summary.getBoundingClientRect().bottom
+
+        // DOM座標のサブピクセル誤差だけを許容する。
+        expect(
+          [12, 16].some((allowed) => Math.abs(spacing - allowed) < 0.1),
+          `${state}: section gap ${spacing}px (expected 12px or 16px)`,
+        ).toBe(true)
+      }
       await canvas.findByTestId("home-loading")
+      expectSectionSpacing("Loading")
       const loadingChartTop = chartTop()
       const loadingRecentTop = recentTop()
       await waitForHome(context)
+      expectSectionSpacing("Loaded")
       // 集計の折り返しや展開ボタンの有無による縦の差は、最大1行分まで許容する。
       expect(Math.abs(chartTop() - loadingChartTop)).toBeLessThanOrEqual(24)
       expect(Math.abs(recentTop() - loadingRecentTop)).toBeLessThanOrEqual(32)

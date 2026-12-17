@@ -1,6 +1,6 @@
 import { PlusIcon } from "@radix-ui/react-icons"
 import { QueryErrorResetBoundary } from "@tanstack/react-query"
-import { Suspense, useState } from "react"
+import { type ReactNode, Suspense, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
@@ -63,9 +63,41 @@ export function HomePage() {
   )
 }
 
+function HomePageSections({
+  summary,
+  recentPayments,
+  loading = false,
+}: {
+  summary: ReactNode
+  recentPayments: ReactNode
+  loading?: boolean
+}) {
+  const { date } = useDateRange()
+  const { t } = useTranslation()
+
+  return (
+    <Container size="2">
+      <Flex
+        direction="column"
+        gap="3"
+        className={styles.content}
+        aria-busy={loading || undefined}
+        data-testid={loading ? "home-loading" : undefined}
+      >
+        {summary}
+        <Flex direction="column" gap="2" data-testid="home-recent-section">
+          <Heading as="h2" size="4" weight="medium">
+            {t("payments.recent", { targetDate: date })}
+          </Heading>
+          {recentPayments}
+        </Flex>
+      </Flex>
+    </Container>
+  )
+}
+
 function HomePageContent({ authUserId, cacheScope }: { authUserId: string; cacheScope: string }) {
   const { book } = useSelectedBook(authUserId)
-  const { date } = useDateRange()
   const { t } = useTranslation()
 
   return (
@@ -82,26 +114,22 @@ function HomePageContent({ authUserId, cacheScope }: { authUserId: string; cache
         />
       }
     >
-      <Container size="2">
-        <Flex direction="column" gap="2" className={styles.content}>
+      <HomePageSections
+        summary={
           <Summary
             cacheScope={cacheScope}
             monthSelectorTo="/"
             reserveSpace
             chart={<MonthlySpendingChart bookId={book.id} />}
           />
-          <Heading as="h2" size="4" weight="medium">
-            {t("payments.recent", { targetDate: date })}
-          </Heading>
-          <RecentPayments bookId={book.id} cacheScope={cacheScope} />
-        </Flex>
-      </Container>
+        }
+        recentPayments={<RecentPayments bookId={book.id} cacheScope={cacheScope} />}
+      />
     </AppLayout>
   )
 }
 
 function HomePageLoading() {
-  const { date } = useDateRange()
   const { t } = useTranslation()
 
   return (
@@ -115,25 +143,17 @@ function HomePageLoading() {
         </Skeleton>
       }
     >
-      <Container size="2">
-        <Flex
-          direction="column"
-          gap="2"
-          className={styles.content}
-          aria-busy="true"
-          data-testid="home-loading"
-        >
-          <Summary loading reserveSpace chart={<MonthlySpendingChart loading />} />
-          <Heading as="h2" size="4" weight="medium">
-            {t("payments.recent", { targetDate: date })}
-          </Heading>
+      <HomePageSections
+        loading
+        summary={<Summary loading reserveSpace chart={<MonthlySpendingChart loading />} />}
+        recentPayments={
           <Flex direction="column" gap="2" aria-hidden>
             {[0, 1, 2, 3, 4].map((row) => (
               <PaymentCard key={row} loading />
             ))}
           </Flex>
-        </Flex>
-      </Container>
+        }
+      />
     </AppLayout>
   )
 }
