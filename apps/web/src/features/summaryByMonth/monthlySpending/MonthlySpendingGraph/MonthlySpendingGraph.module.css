@@ -40,8 +40,7 @@
 
 .actual,
 .forecast {
-  rx: var(--radius-2);
-  ry: var(--radius-2);
+  clip-path: inset(0 round var(--radius-2) var(--radius-2) 0 0) fill-box;
 }
 
 .actual {
@@ -49,11 +48,7 @@
 }
 
 .forecast {
-  fill: var(--accent-a3);
-  stroke: var(--accent-11);
-  stroke-width: 1;
-  stroke-dasharray: 3 2;
-  vector-effect: non-scaling-stroke;
+  fill: var(--accent-a7);
 }
 
 @media (prefers-reduced-motion: no-preference) {
