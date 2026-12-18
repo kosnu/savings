@@ -217,7 +217,7 @@ export const resources = {
       "payments.note.label": "Note",
       "payments.note.toggleSuggestions": "Toggle note suggestions",
       "payments.note.placeholder": "No note",
-      "payments.recent": "Payments for {{targetDate, datetime(month: long)}}",
+      "payments.recent": "Recent payments for {{targetDate, datetime(month: long)}}",
       "payments.recent.empty":
         "No payments for {{targetDate, datetime(month: long)}}. Use “Create payment” to record one.",
       "payments.list.label": "payment-list",
@@ -564,7 +564,7 @@ export const resources = {
       "payments.note.label": "メモ",
       "payments.note.toggleSuggestions": "メモの候補を開閉",
       "payments.note.placeholder": "メモなし",
-      "payments.recent": "{{targetDate, datetime(month: long)}}の支払い",
+      "payments.recent": "{{targetDate, datetime(month: long)}}の直近の支払い",
       "payments.recent.empty":
         "{{targetDate, datetime(month: long)}}の支払いはありません。「支払いを作成」から記録できます。",
       "payments.list.label": "支払い一覧",

@@ -219,7 +219,7 @@ describe("RecentPayments", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument()
     server.resetHandlers(...createPaymentHandlers())
     await user.click(screen.getByRole("button", { name: "Change scope" }))
-    const recent = screen.getByLabelText("Payments for June")
+    const recent = screen.getByLabelText("Recent payments for June")
     await waitFor(() => {
       expect(within(recent).getAllByRole("button")).toHaveLength(2)
     })
