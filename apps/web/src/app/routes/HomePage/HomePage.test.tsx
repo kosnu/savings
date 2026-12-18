@@ -230,8 +230,8 @@ describe("HomePage", () => {
     )
     const { user } = render(<Default />)
 
-    const recent = await screen.findByLabelText("Payments for June")
-    expect(screen.getByRole("heading", { name: "Payments for June" })).toBeVisible()
+    const recent = await screen.findByLabelText("Recent payments for June")
+    expect(screen.getByRole("heading", { name: "Recent payments for June" })).toBeVisible()
     await within(recent).findByText("支払い3")
     expect(
       within(recent)
@@ -248,7 +248,7 @@ describe("HomePage", () => {
     const next = () => screen.getByRole("button", { name: /next month/i })
     const previous = () => screen.getByRole("button", { name: /previous month/i })
     await user.click(next())
-    const july = await screen.findByLabelText("Payments for July")
+    const july = await screen.findByLabelText("Recent payments for July")
     expect(within(july).getAllByLabelText("loading-payment-item")).toHaveLength(5)
     expect(screen.queryByText("支払い3")).not.toBeInTheDocument()
 
@@ -258,12 +258,12 @@ describe("HomePage", () => {
     await user.click(next())
     julyResponse.resolve()
     expect(await screen.findByText("支払い7")).toBeVisible()
-    expect(within(screen.getByLabelText("Payments for July")).getAllByRole("button")).toHaveLength(
-      1,
-    )
+    expect(
+      within(screen.getByLabelText("Recent payments for July")).getAllByRole("button"),
+    ).toHaveLength(1)
 
     await user.click(next())
-    expect(await screen.findByRole("heading", { name: "Payments for August" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "Recent payments for August" })).toBeVisible()
     expect(
       await screen.findByText("No payments for August. Use “Create payment” to record one."),
     ).toBeVisible()
@@ -286,7 +286,7 @@ describe("HomePage", () => {
 
   test("5件未満なら存在する件数だけ表示する", async () => {
     render(<Default />)
-    const recent = await screen.findByLabelText("Payments for June")
+    const recent = await screen.findByLabelText("Recent payments for June")
     await waitFor(() => {
       expect(within(recent).getAllByRole("button")).toHaveLength(2)
     })
@@ -408,7 +408,7 @@ describe("HomePage", () => {
     await waitFor(() => {
       expect(screen.getByLabelText("Total spending")).toHaveTextContent("¥5,000")
     })
-    expect(await screen.findByLabelText("Payments for June")).toBeInTheDocument()
+    expect(await screen.findByLabelText("Recent payments for June")).toBeInTheDocument()
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
@@ -434,7 +434,7 @@ describe("HomePage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Failed")
     resetHandlers()
     await user.click(screen.getByRole("button", { name: "Change user" }))
-    expect(await screen.findByLabelText("Payments for June")).toBeInTheDocument()
+    expect(await screen.findByLabelText("Recent payments for June")).toBeInTheDocument()
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
@@ -514,7 +514,7 @@ describe("HomePage", () => {
   test("未認証時には紹介画面を表示する", async () => {
     render(<Unauthenticated />)
     expect(await screen.findByText(/Burneto is a budgeting app/)).toBeInTheDocument()
-    expect(screen.queryByLabelText("Payments for June")).not.toBeInTheDocument()
+    expect(screen.queryByLabelText("Recent payments for June")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Create payment" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Theme toggle" })).not.toBeInTheDocument()
   })
@@ -523,7 +523,7 @@ describe("HomePage", () => {
     render(<RestoringSession />)
     expect(await screen.findByRole("link", { name: "Burneto — Home" })).toBeInTheDocument()
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument()
-    expect(screen.queryByLabelText("Payments for June")).not.toBeInTheDocument()
+    expect(screen.queryByLabelText("Recent payments for June")).not.toBeInTheDocument()
   })
 
   test.each(["閉じるボタン", "Escape", "ブラウザバック"])(
@@ -547,7 +547,7 @@ describe("HomePage", () => {
       const paths: string[] = []
       router.subscribe("onBeforeNavigate", ({ toLocation }) => paths.push(toLocation.pathname))
       const { user } = render(<RouterProvider router={router} />)
-      const recent = await screen.findByLabelText("Payments for June")
+      const recent = await screen.findByLabelText("Recent payments for June")
       const payment = await within(recent).findByRole("button", { name: /Jun 2, 2025/ })
       const total = await screen.findByLabelText("Total spending")
       await user.click(payment)
@@ -590,7 +590,7 @@ describe("HomePage", () => {
   test("ホームで支払いを編集・削除すると明細と月次集計が更新される", async () => {
     server.use(...createPaymentHandlers({ update: { persistFor: { id: 1, book_id: 1 } } }))
     const { user } = render(<Default />)
-    const recent = await screen.findByLabelText("Payments for June")
+    const recent = await screen.findByLabelText("Recent payments for June")
     await user.click(await within(recent).findByRole("button", { name: /Jun 2, 2025/ }))
     const details = within(await screen.findByRole("dialog", { name: /payment details/i }))
     await user.click(await details.findByRole("button", { name: /edit amount/i }))
@@ -637,7 +637,7 @@ describe("HomePage", () => {
       ...createMonthlyBudgetHandlers(),
     )
     const { user } = render(<Default />)
-    const recent = await screen.findByLabelText("Payments for June")
+    const recent = await screen.findByLabelText("Recent payments for June")
     expect(
       await within(recent).findByText("No payments for June. Use “Create payment” to record one."),
     ).toBeInTheDocument()

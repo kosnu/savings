@@ -339,7 +339,7 @@ describe("PaymentList", () => {
       expect(router.state.location.state.__TSR_index).toBe(0)
       expect(screen.queryByRole("dialog", { name: /payment details/i })).not.toBeInTheDocument()
     })
-    expect(await screen.findByLabelText("Payments for June")).toBeInTheDocument()
+    expect(await screen.findByLabelText("Recent payments for June")).toBeInTheDocument()
   })
 
   test("URL searchの登録済みカテゴリIDを一覧取得条件に反映する", async () => {
