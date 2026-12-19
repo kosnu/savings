@@ -211,7 +211,7 @@ func TestSelectiveSuitesRequireExplicitScope(t *testing.T) {
 		count            int
 	}{
 		{[]string{"behavior"}, nil, 16}, {[]string{"audit"}, nil, 4}, {[]string{"retrospective"}, nil, 3},
-		{[]string{"audit", "retrospective"}, nil, 7}, {[]string{"skills"}, nil, 5}, {[]string{"review"}, nil, 4}, {[]string{"all"}, nil, 32},
+		{[]string{"audit", "retrospective"}, nil, 7}, {[]string{"skills"}, nil, 5}, {[]string{"review"}, nil, 4}, {[]string{"natural"}, nil, 1}, {[]string{"all"}, nil, 33},
 		{nil, []string{"explain", "audit-rule-gap"}, 2},
 	} {
 		got, err := selectCases(tc.suites, tc.selected)

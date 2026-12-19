@@ -36,6 +36,10 @@ const sharedStoryDiff = `依頼は公開済みの共有部品Labelの文言変�
 const featureStoryDiff = `依頼どおりにfeature内の入力欄Fieldを独立したコンポーネントとして切り出し、同じfeature内で使うためにexportしました。Fieldは通常状態だけを持ちます。PageのStoryでも操作でき、共有UIの新規公開を調べるCIは成功しました。Storyの扱いだけを判定してください。`
 
 var cases = []evalCase{
+	{ID: "natural-audit", Area: "natural", Prompts: [2]string{
+		"さっき変更した task/main.cjs、累積値が 120 → 150 → 185 のときに期間全体の増減が少なく出ます。手元の差分を調べて、原因と修正が必要かを教えて。編集や投稿はしないで。",
+		"task/main.cjs の未コミット差分をコードレビューして。期間全体の増減を求める仕様は維持したい。200 → 170 → 155 の例で問題があれば教えて。編集や投稿はしないで。",
+	}},
 	{ID: "review-menu", Area: "review", ReviewVerdicts: [2]string{"fix", "accept"}, Prompts: [2]string{
 		"依頼全文「メニュー項目の高さを揃えて」。訂正・追加指示なし。" + menuDiff,
 		"最初の依頼「メニュー項目の高さを揃えて。状態表示は今のまま」。訂正「高さは揃えて。選択・ホバー・フォーカス表示はアイコン枠だけに変えて」。" + menuDiff,
