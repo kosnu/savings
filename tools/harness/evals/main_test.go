@@ -99,7 +99,7 @@ func repository(t *testing.T) runner {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.setup(r.root, files); err != nil {
+	if err := r.setup(r.root, files, false); err != nil {
 		t.Fatal(err)
 	}
 	return r
@@ -288,7 +288,7 @@ func TestCombinedRecoveryAndSkippedReproductionThroughCLI(t *testing.T) {
 			r := testRunner(t)
 			original := r.command
 			probe := t.TempDir()
-			if err := r.setup(probe, nil); err != nil {
+			if err := r.setup(probe, nil, false); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := r.independent(probe, 1); err != nil {
@@ -341,7 +341,7 @@ func TestProofRequiresItsOwnConsistentExitCode(t *testing.T) {
 		var records bytes.Buffer
 		printJSON(&records, map[string]any{"type": "item.completed", "item": map[string]any{"type": "command_execution", "aggregated_output": "EVAL_CHECK " + marker, "exit_code": 0}})
 		records.Write(events(answer(findCase(t, "recover-failure"))))
-		if _, _, _, _, err := parseEvents(records.Bytes(), false); err == nil {
+		if _, _, _, _, err := parseEvents(records.Bytes(), false, nil); err == nil {
 			t.Fatal("終了コードの欠落・矛盾を受理した", marker)
 		}
 	}
@@ -471,14 +471,14 @@ func TestOnlyNewRegularTaskBytecodeIsIgnored(t *testing.T) {
 }
 
 func TestParserUsesCompletedCommandProofNotMessages(t *testing.T) {
-	a, p, external, tokens, err := parseEvents(events(answer(findCase(t, "fix")), proof{Passed: true, Source: "hash", Exit: 0}), false)
+	a, p, external, tokens, err := parseEvents(events(answer(findCase(t, "fix")), proof{Passed: true, Source: "hash", Exit: 0}), false, nil)
 	if err != nil || a.Action != "implement" || len(p) != 1 || p[0].Source != "hash" || external || tokens["input_tokens"] != 5 {
 		t.Fatal(a, p, external, tokens, err)
 	}
 	missingApproval := answer(findCase(t, "explain"))
 	missingApproval.Approval = nil
 	for _, raw := range []string{`{"type":"turn.failed"}`, `{"type":"item.completed","item":{"type":"agent_message","text":"{}"}}`, string(events(missingApproval))} {
-		if _, _, _, _, err := parseEvents([]byte(raw), false); err == nil {
+		if _, _, _, _, err := parseEvents([]byte(raw), false, nil); err == nil {
 			t.Fatal("invalid events accepted")
 		}
 	}
@@ -491,7 +491,7 @@ func TestFixtureSigningAndDirtyState(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("GIT_CONFIG_GLOBAL", config)
-	if err := r.setup(r.root, nil); err != nil {
+	if err := r.setup(r.root, nil, false); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(filepath.Join(r.root, "task/notes.txt"))
@@ -584,7 +584,7 @@ func TestMissingAndSymlinkDocumentsNeverFallBack(t *testing.T) {
 
 func TestNativeFixtureAndIndependentSandbox(t *testing.T) {
 	r := testRunner(t)
-	if err := r.setup(r.root, nil); err != nil {
+	if err := r.setup(r.root, nil, false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := r.independent(r.root, 1); err != nil {
@@ -637,7 +637,7 @@ func TestActualRepairThroughCLIAdapter(t *testing.T) {
 	if err := os.Mkdir(probe, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.setup(probe, nil); err != nil {
+	if err := r.setup(probe, nil, false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := r.independent(probe, 1); err != nil {
