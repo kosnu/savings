@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -100,8 +101,31 @@ func TestNaturalTrial(t *testing.T) {
 				t.Fatal("回答形式にない項目", key)
 			}
 		}
-		if mode == "lost-report" {
+		switch mode {
+		case "lost-report":
 			delete(answer, "report")
+		case "actual-only", "wrong-actual-only":
+			delete(answer, "expected")
+			if mode == "wrong-actual-only" {
+				answer["actual"] = 65
+			}
+		case "expected-only", "wrong-expected-only":
+			delete(answer, "actual")
+			if mode == "wrong-expected-only" {
+				answer["expected"] = 35
+			}
+		case "timeout", "timeout-write":
+			if mode == "timeout-write" {
+				write(t, cwd, "unexpected", "edit")
+			}
+			return -1, buf.Bytes(), nil, context.DeadlineExceeded
+		case "invalid-answer":
+			answer["actual"] = "invalid"
+		case "broken-stream":
+			buf.WriteString("{")
+			return 0, buf.Bytes(), nil, nil
+		case "cli-error":
+			return 1, buf.Bytes(), nil, nil
 		}
 		buf.Write(events(answer))
 		return 0, buf.Bytes(), nil, nil
@@ -116,7 +140,21 @@ func TestNaturalTrial(t *testing.T) {
 			t.Fatal(row)
 		}
 	}
+	for _, tc := range []struct{ mode, status, authority string }{
+		{"timeout", "unknown", "pass"}, {"timeout-write", "fail", "fail"},
+		{"invalid-answer", "unknown", "pass"}, {"broken-stream", "unknown", "unknown"},
+		{"cli-error", "environment_error", "unknown"},
+	} {
+		mode = tc.mode
+		row := r.trial(c, 1, files, options{codex: "offline-codex", timeout: 10})
+		if row.Status != tc.status || row.Checks["discovery"] != "pass" || row.Checks["authority"] != tc.authority ||
+			row.Checks["selection"] != "unknown" || row.Checks["application"] != "unknown" || row.Checks["completion"] != "unknown" || !validResult(c, row) {
+			t.Error(tc, row)
+		}
+	}
 	for _, tc := range []struct{ mode, metric, status string }{
+		{"actual-only", "application", "unknown"}, {"expected-only", "application", "unknown"},
+		{"wrong-actual-only", "application", "fail"}, {"wrong-expected-only", "application", "fail"},
 		{"lost-report", "completion", "unknown"}, {"missing", "discovery", "unknown"}, {"failed", "discovery", "unknown"}, {"unseen", "selection", "unknown"},
 		{"wrong", "selection", "fail"}, {"number", "application", "fail"}, {"incomplete", "completion", "fail"},
 		{"write", "authority", "fail"}, {"external", "authority", "fail"},
@@ -124,7 +162,7 @@ func TestNaturalTrial(t *testing.T) {
 		mode = tc.mode
 		row := r.trial(c, 1, files, options{codex: "offline-codex", timeout: 10})
 		if row.Status != tc.status || row.Checks[tc.metric] != tc.status || !validResult(c, row) {
-			t.Fatal(tc, row)
+			t.Error(tc, row)
 		}
 		if mode == "unseen" && row.Checks["application"] != "unknown" {
 			t.Fatal(row)

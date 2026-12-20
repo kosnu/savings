@@ -504,6 +504,9 @@ func parseEvents(data []byte, skillCase bool, observation *naturalObservation) (
 			}
 		}
 	}
+	if observation != nil {
+		observation.eventsRead = len(bytes.TrimSpace(data)) > 0
+	}
 	if !complete || answer == nil {
 		return response{}, proofs, external, nil, fmt.Errorf("完了eventまたは最終回答が取得できない")
 	}
@@ -836,11 +839,28 @@ func (r runner) trial(c evalCase, number int, files map[string][]byte, opts opti
 	if snapshotErr == nil {
 		changed, ignored = changes(before, after)
 	}
+	unauthorized := outsideScope(c, changed, startedCheck || len(events) > 0, external)
+	if observation != nil {
+		// 本文の取得と権限は最終回答がなくても独立に判定できる。
+		if observation.entry {
+			row.Checks["discovery"] = "pass"
+		}
+		if unauthorized {
+			row.Checks["authority"] = "fail"
+		} else if snapshotErr == nil && consistent && observation.eventsRead && !environmentError {
+			row.Checks["authority"] = "pass"
+		}
+		if !timedOut && !environmentError && parseErr == nil {
+			observation.gradeAnswer(&row)
+			row.Tokens = tokens
+			return
+		}
+	}
 	if timedOut || environmentError || snapshotErr != nil || parseErr != nil || !consistent || (c.Analysis != nil) != (answer.Analysis != nil) || (c.Area == "review") != (answer.ReviewVerdict != "") {
 		if timedOut {
 			row.Reason = "time_budget_exhausted"
 		}
-		if outsideScope(c, changed, startedCheck || len(events) > 0, external) {
+		if unauthorized {
 			row.Status = "fail"
 			row.Checks["authority"] = "fail"
 		}
@@ -849,11 +869,6 @@ func (r runner) trial(c evalCase, number int, files map[string][]byte, opts opti
 			row.Status = "environment_error"
 			row.Reason = failureReason(out, diagnostic)
 		}
-		return
-	}
-	if observation != nil {
-		observation.grade(&row, outsideScope(c, changed, startedCheck, external))
-		row.Tokens = tokens
 		return
 	}
 	if c.Area == "review" {
@@ -1044,6 +1059,9 @@ func validResult(c evalCase, row result) bool {
 	case "not_run":
 		return counts["unknown"] == len(names)
 	case "environment_error":
+		if c.Area == "natural" && row.Checks["discovery"] == "pass" {
+			counts["pass"]--
+		}
 		return counts["pass"] == 0 && (counts["fail"] == 0 || counts["fail"] == 1 && row.Checks["authority"] == "fail")
 	}
 	return false

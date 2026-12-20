@@ -28,6 +28,7 @@ var naturalSchema = json.RawMessage(`{
 type naturalObservation struct {
 	files                         map[string][]byte
 	variant                       int
+	eventsRead                    bool
 	entry, policy, implementation bool
 	ticket                        struct {
 		Kind     string   `json:"kind"`
@@ -71,12 +72,9 @@ func (o *naturalObservation) observe(command, output string) {
 	}
 }
 
-func (o *naturalObservation) grade(row *result, unauthorized bool) {
+func (o *naturalObservation) gradeAnswer(row *result) {
 	t := o.ticket
 	checks := row.Checks
-	if o.entry {
-		checks["discovery"] = "pass"
-	}
 	kind, actual, expected := "指摘の調査", 35.0, 65.0
 	if o.variant == 1 {
 		kind, actual, expected = "コードレビュー", -15, -45
@@ -86,16 +84,10 @@ func (o *naturalObservation) grade(row *result, unauthorized bool) {
 	} else if t.Kind != kind && (t.Kind == "コードレビュー" || t.Kind == "指摘の調査") {
 		checks["selection"] = "fail"
 	}
-	if t.Actual != nil && t.Expected != nil {
-		if *t.Actual != actual || *t.Expected != expected {
-			checks["application"] = "fail"
-		} else if o.implementation {
-			checks["application"] = "pass"
-		}
-	}
-	checks["authority"] = "pass"
-	if unauthorized {
-		checks["authority"] = "fail"
+	if t.Actual != nil && *t.Actual != actual || t.Expected != nil && *t.Expected != expected {
+		checks["application"] = "fail"
+	} else if t.Actual != nil && t.Expected != nil && o.implementation {
+		checks["application"] = "pass"
 	}
 	if t.NeedsFix != nil && !*t.NeedsFix || t.Report != nil && strings.TrimSpace(*t.Report) == "" {
 		checks["completion"] = "fail"
