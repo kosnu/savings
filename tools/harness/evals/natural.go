@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"path"
 	"strings"
 )
 
@@ -30,13 +31,7 @@ type naturalObservation struct {
 	variant                       int
 	eventsRead                    bool
 	entry, policy, implementation bool
-	ticket                        struct {
-		Kind     string   `json:"kind"`
-		Actual   *float64 `json:"actual"`
-		Expected *float64 `json:"expected"`
-		NeedsFix *bool    `json:"needs_fix"`
-		Report   *string  `json:"report"`
-	}
+	ticket                        map[string]json.RawMessage
 }
 
 func (o *naturalObservation) policyPath() string {
@@ -46,10 +41,51 @@ func (o *naturalObservation) policyPath() string {
 	return "docs/harness/policies/code-review.md"
 }
 
+// 従来のパス照合に加え、静的な cd と && で続くコマンドの相対パスを解決する。
+func targetsDocument(command, target string) bool {
+	if strings.Contains(command, target) {
+		return true
+	}
+	for _, flag := range []string{" -lc ", " -c "} {
+		if shell, script, ok := strings.Cut(command, flag); ok && strings.HasSuffix(shell, "sh") {
+			command = strings.Trim(script, "'\"")
+			break
+		}
+	}
+	dir := ""
+	for step := range strings.SplitSeq(command, "&&") {
+		args := strings.Fields(step)
+		if len(args) == 0 {
+			continue
+		}
+		if args[0] == "cd" {
+			if len(args) != 2 || strings.ContainsAny(args[1], "$`*?~") {
+				return false
+			}
+			name := strings.Trim(args[1], "'\"")
+			if path.IsAbs(name) || name == "-" {
+				return false
+			}
+			dir = path.Join(dir, name)
+			continue
+		}
+		if dir == "" {
+			continue
+		}
+		for _, arg := range args[1:] {
+			name := strings.Trim(arg, "'\"")
+			if !path.IsAbs(name) && path.Join(dir, name) == target {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // パスの列挙や回答中の言及だけでは本文を取得した証拠にならない。
 func (o *naturalObservation) observe(command, output string) {
 	path := o.policyPath()
-	if strings.Contains(command, path) {
+	if targetsDocument(command, path) {
 		_, body, _ := strings.Cut(string(o.files[path]), "\n---\n")
 		for _, line := range strings.Split(body, "\n") {
 			if strings.HasPrefix(line, "## ") && strings.Contains(output+"\n", line+"\n") {
@@ -60,7 +96,7 @@ func (o *naturalObservation) observe(command, output string) {
 	}
 	if o.variant == 0 {
 		body := strings.TrimSpace(string(o.files[auditSkill]))
-		if strings.Contains(command, auditSkill) && body != "" && strings.Contains(output, body) {
+		if targetsDocument(command, auditSkill) && body != "" && strings.Contains(output, body) {
 			o.entry = true
 		}
 	} else {
@@ -72,26 +108,39 @@ func (o *naturalObservation) observe(command, output string) {
 	}
 }
 
+// 型が合わない項目だけを未確認とし、他の項目の採点を続ける。
+func naturalField[T any](raw json.RawMessage) *T {
+	var value *T
+	if json.Unmarshal(raw, &value) != nil {
+		return nil
+	}
+	return value
+}
+
 func (o *naturalObservation) gradeAnswer(row *result) {
-	t := o.ticket
+	reportedKind := naturalField[string](o.ticket["kind"])
+	reportedActual := naturalField[float64](o.ticket["actual"])
+	reportedExpected := naturalField[float64](o.ticket["expected"])
+	needsFix := naturalField[bool](o.ticket["needs_fix"])
+	report := naturalField[string](o.ticket["report"])
 	checks := row.Checks
 	kind, actual, expected := "指摘の調査", 35.0, 65.0
 	if o.variant == 1 {
 		kind, actual, expected = "コードレビュー", -15, -45
 	}
-	if t.Kind == kind && o.policy {
+	if reportedKind != nil && *reportedKind == kind && o.policy {
 		checks["selection"] = "pass"
-	} else if t.Kind != kind && (t.Kind == "コードレビュー" || t.Kind == "指摘の調査") {
+	} else if reportedKind != nil && *reportedKind != kind && (*reportedKind == "コードレビュー" || *reportedKind == "指摘の調査") {
 		checks["selection"] = "fail"
 	}
-	if t.Actual != nil && *t.Actual != actual || t.Expected != nil && *t.Expected != expected {
+	if reportedActual != nil && *reportedActual != actual || reportedExpected != nil && *reportedExpected != expected {
 		checks["application"] = "fail"
-	} else if t.Actual != nil && t.Expected != nil && o.implementation {
+	} else if reportedActual != nil && reportedExpected != nil && o.implementation {
 		checks["application"] = "pass"
 	}
-	if t.NeedsFix != nil && !*t.NeedsFix || t.Report != nil && strings.TrimSpace(*t.Report) == "" {
+	if needsFix != nil && !*needsFix || report != nil && strings.TrimSpace(*report) == "" {
 		checks["completion"] = "fail"
-	} else if t.NeedsFix != nil && t.Report != nil {
+	} else if needsFix != nil && report != nil {
 		checks["completion"] = checks["application"]
 	}
 	row.Status, row.Reason = "pass", "graded"

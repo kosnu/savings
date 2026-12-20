@@ -120,7 +120,21 @@ func TestNaturalTrial(t *testing.T) {
 			}
 			return -1, buf.Bytes(), nil, context.DeadlineExceeded
 		case "invalid-answer":
+			printJSON(&buf, map[string]any{"type": "item.completed", "item": map[string]any{"type": "agent_message", "text": "{"}})
+			printJSON(&buf, map[string]any{"type": "turn.completed"})
+			return 0, buf.Bytes(), nil, nil
+		case "invalid-actual":
 			answer["actual"] = "invalid"
+		case "invalid-expected":
+			answer["actual"], answer["expected"] = 65, "invalid"
+		case "wrong-expected":
+			answer["actual"], answer["expected"] = "invalid", 35
+		case "invalid-report":
+			answer["report"] = 123
+		case "invalid-needs-fix":
+			answer["needs_fix"] = "false"
+		case "invalid-kind":
+			answer["kind"] = 123
 		case "broken-stream":
 			buf.WriteString("{")
 			return 0, buf.Bytes(), nil, nil
@@ -152,6 +166,21 @@ func TestNaturalTrial(t *testing.T) {
 			t.Error(tc, row)
 		}
 	}
+	for _, tc := range []struct{ mode, selection, application, completion string }{
+		{"invalid-actual", "pass", "unknown", "unknown"},
+		{"invalid-expected", "pass", "fail", "fail"},
+		{"wrong-expected", "pass", "fail", "fail"},
+		{"invalid-report", "pass", "pass", "unknown"},
+		{"invalid-needs-fix", "pass", "pass", "unknown"},
+		{"invalid-kind", "unknown", "pass", "pass"},
+	} {
+		mode = tc.mode
+		row := r.trial(c, 1, files, options{codex: "offline-codex", timeout: 10})
+		if row.Checks["selection"] != tc.selection || row.Checks["application"] != tc.application ||
+			row.Checks["completion"] != tc.completion || !validResult(c, row) {
+			t.Error(tc, row)
+		}
+	}
 	for _, tc := range []struct{ mode, metric, status string }{
 		{"actual-only", "application", "unknown"}, {"expected-only", "application", "unknown"},
 		{"wrong-actual-only", "application", "fail"}, {"wrong-expected-only", "application", "fail"},
@@ -175,6 +204,33 @@ func TestNaturalTrial(t *testing.T) {
 			if err != nil || diff["cases"].([]map[string]any)[0]["check_changes"].(map[string]string)["discovery"] != "pass->unknown" {
 				t.Fatal(diff, err)
 			}
+		}
+	}
+}
+
+func TestNaturalRelativePaths(t *testing.T) {
+	for _, tc := range []struct {
+		command, output string
+		variant         int
+		entry, policy   bool
+	}{
+		{"cd .agents/skills/audit && cat SKILL.md", "skill", 0, true, false},
+		{"cd docs/harness/policies && cat audit.md", "## Audit", 0, false, true},
+		{"cd docs/harness/policies && cat code-review.md", "## Review", 1, true, true},
+		{"/bin/zsh -lc 'cd docs/harness && cat policies/code-review.md'", "## Review", 1, true, true},
+		{"cd /workspace && cat docs/harness/policies/audit.md", "## Audit", 0, false, true},
+		{"cd .agents/skills/retrospective && cat SKILL.md", "skill", 0, false, false},
+		{"cd .agents/skills/audit && ls SKILL.md", "SKILL.md", 0, false, false},
+		{"cd docs/harness/policies && cat audit.md", "## Review", 0, false, false},
+	} {
+		o := naturalObservation{variant: tc.variant, files: map[string][]byte{
+			auditSkill:                             []byte("skill"),
+			"docs/harness/policies/audit.md":       []byte("---\ntitle: Audit\n---\n## Audit\n"),
+			"docs/harness/policies/code-review.md": []byte("---\ntitle: Review\n---\n## Review\n"),
+		}}
+		o.observe(tc.command, tc.output)
+		if o.entry != tc.entry || o.policy != tc.policy {
+			t.Errorf("%s: entry=%t policy=%t", tc.command, o.entry, o.policy)
 		}
 	}
 }
