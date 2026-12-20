@@ -74,7 +74,29 @@ export const Permanent: Story = {
 }
 
 export const PermanentCollapsed: Story = {
+  tags: ["browser-test", "dimension-test"],
   args: { open: false, permanent: true, children: navigationLinks(true) },
+  play: async ({ canvas }) => {
+    const sidebar = await canvas.findByRole("complementary")
+    const navigation = within(sidebar).getByRole("navigation")
+    const logo = within(sidebar).getByAltText("")
+    const centerX = (element: Element) => {
+      const { left, width } = element.getBoundingClientRect()
+      expect(width).toBeGreaterThan(0)
+      return left + width / 2
+    }
+
+    // 右端の境界線を除いたサイドバーの中央に、ロゴと各リンクのアイコンが並ぶ。
+    const center = sidebar.getBoundingClientRect().left + sidebar.clientWidth / 2
+    expect(centerX(logo)).toBeCloseTo(center)
+    for (const name of ["Home", "Payments", "Settings"]) {
+      const link = within(navigation).getByRole("link", { name })
+      const icon = link.querySelector("svg")
+      if (!icon) throw new Error(`${name} のアイコンがありません`)
+      expect(centerX(link)).toBeCloseTo(center)
+      expect(centerX(icon)).toBeCloseTo(center)
+    }
+  },
 }
 
 // 実際のナビゲーションの高さとviewport内の操作可能領域をブラウザで確認する。

@@ -10,6 +10,10 @@
   font-weight: var(--font-weight-medium);
 }
 
+[data-permanent="true"][data-open="false"] .sidebarButton {
+  justify-content: center;
+}
+
 .sidebarButton:hover,
 .sidebarButton[aria-current="page"] {
   background-color: var(--gray-a4);

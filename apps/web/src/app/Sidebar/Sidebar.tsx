@@ -68,7 +68,12 @@ export function Sidebar({
 
   const content = (
     <>
-      <Flex className={styles.sidebarHeader} justify="between" align="center" gap="4">
+      <Flex
+        className={styles.sidebarHeader}
+        justify={collapsed ? "center" : "between"}
+        align="center"
+        gap="4"
+      >
         <Link className={styles.brand} to="/" aria-label={t("app.name")} onClick={onClose}>
           <Logo width={24} height={24} alt="" />
           {!collapsed && (
