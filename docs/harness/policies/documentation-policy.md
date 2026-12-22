@@ -85,6 +85,7 @@ when_to_read:
 [ADR 0002](../../adr/0002-adopt-agent-rule-graph.md)で採用したルールグラフの現行仕様は次のとおりです。
 
 - 必須規約の選択と参照先の検査は[Core](../../ai-driven-development/aidd-checker-operations.md)で行います。現行の判断を所有するMarkdown正本を選び、変更対象から到達できるようにします。判断の理由や経緯が必要なときは、正本のリンクやfront matterからADRを参照します。
+- rule-mapに登録されたスキル正本は、その正本自身または所有元の `SKILL.md` を変更するとCoreが必須選択する。これらのpathを `applies_to.paths` に重複登録する必要はない。共通規約は既存のsurfaceの `required_rules` と依存関係で選択する。
 - `depends_on` は常に必要な参照、`related` は任意の併読候補に使います。`domains`、`activities`、`topics` は追加探索用です。
 - `overrides`は現行正本間に実際の競合がある場合の優先関係を示し、`priority`はその補助値とする。履歴上のADR同士の置換だけを現行rule graphへ写さない。priorityだけで選択ruleを除外しない。解消できない競合は人間に確認する。
 - rule本文の意味はMarkdown正本が所有し、索引は選択と依存関係を所有する。どの検証・reviewで確認したかは既存Issue・PR・会話に必要な要約を示すが、正本の代わりにはしない。

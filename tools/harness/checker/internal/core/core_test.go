@@ -113,6 +113,46 @@ func TestRuleSourcesRequireCurrentDocuments(t *testing.T) {
 	}
 }
 
+func TestSkillOwnedRuleSelection(t *testing.T) {
+	root := t.TempDir()
+	const skill = ".agents/skills/example/SKILL.md"
+	const policy = ".agents/skills/example/references/policy.md"
+	const other = ".agents/skills/example/references/other.md"
+	for _, path := range []string{skill, policy, other, "shared.md", ".agents/skills/unrelated/SKILL.md"} {
+		put(t, root, path, "# Current")
+	}
+	put(t, root, "docs/harness/rule-map.json", `{"version":2,"rules":[
+		{"id":"owned","file":"`+policy+`","depends_on":["shared"]},
+		{"id":"other","file":"`+other+`"},
+		{"id":"shared","file":"shared.md"}
+	]}`)
+	for _, tc := range []struct {
+		path string
+		want string
+	}{
+		{skill, "other,owned,shared"},
+		{policy, "owned,shared"},
+		{other, "other"},
+		{".agents/skills/example/references/example.md", ""},
+		{".agents/skills/unrelated/SKILL.md", ""},
+		{"shared.md", ""},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			rules, err := ResolveRules(root, []string{tc.path})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var ids []string
+			for _, r := range rules {
+				ids = append(ids, r.ID)
+			}
+			if got := strings.Join(ids, ","); got != tc.want {
+				t.Fatalf("selected rules = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestRepositoryReviewRouting(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "..", "..")
 	feedback := "policy.review-feedback-classification"
@@ -135,6 +175,10 @@ func TestRepositoryReviewRouting(t *testing.T) {
 		{".agents/skills/release/SKILL.md", []string{"infrastructure.production-release"}, []string{"policy.issue-template-selection"}},
 		{".github/instructions/code-review.instructions.md", []string{"documentation.policy", "policy.code-review"}, nil},
 		{".github/skills/code-review/SKILL.md", []string{"documentation.policy", "policy.code-review"}, nil},
+		{".agents/skills/code-review/SKILL.md", []string{"policy.code-review"}, nil},
+		{".agents/skills/code-review/references/code-review.md", []string{"policy.code-review"}, nil},
+		{".agents/skills/issue-create/SKILL.md", []string{"policy.github-issue-workflow", "policy.issue-template-selection", "ai-driven.issue-guidelines"}, nil},
+		{".agents/skills/issue-create/references/issue-template-selection.md", []string{"policy.github-issue-workflow", "policy.issue-template-selection", "ai-driven.issue-guidelines"}, nil},
 		{"docs/ai-driven-development/issue-guidelines.md", []string{"policy.issue-template-selection"}, nil},
 		{"apps/web/src/assets/reset.css", []string{"policy.code-review", "web.design-system-brand", "web.design-rules"}, []string{"domain.payment", "domain.monthly-budget", "domain.user", "policy.temporal-data", "policy.transaction-boundaries", "web.query-cache", "web.storybook-browser-tests"}},
 		{"apps/web/src/features/payments/listPayment/PaymentCategoryFilter/PaymentCategoryFilter.module.css", []string{"web.design-rules"}, []string{"domain.payment", "web.feature-directory", "web.domain-ui-rules"}},
