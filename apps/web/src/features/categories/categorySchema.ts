@@ -1,5 +1,33 @@
 import * as z from "zod"
 
+export const categoryEmojiSchema = z.enum([
+  "",
+  "🍽️",
+  "🍔",
+  "☕",
+  "🛒",
+  "🚃",
+  "🚗",
+  "⛽",
+  "🏠",
+  "💡",
+  "📱",
+  "👕",
+  "💊",
+  "💇",
+  "📚",
+  "🎮",
+  "🎬",
+  "🎵",
+  "⚽",
+  "✈️",
+  "🎁",
+  "🐾",
+  "👶",
+  "💰",
+  "💳",
+])
+
 export const CATEGORY_NAME_MAX_LENGTH = 20
 
 export const categoryNameSchema = z

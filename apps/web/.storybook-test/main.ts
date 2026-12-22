@@ -9,6 +9,7 @@ const config: StorybookConfig = {
     : [
         "../src/app/routes/**/*.stories.tsx",
         "../src/app/Sidebar/Sidebar.stories.tsx",
+        "../src/features/categories/components/CategorySettingsList/CategorySettingsList.stories.tsx",
         "../src/features/payments/createPayment/CreatePaymentModal/CreatePaymentModal.stories.tsx",
         "../src/features/payments/createPayment/FrequentPaymentSuggestions/FrequentPaymentSuggestions.stories.tsx",
         "../src/features/payments/listPayment/PaymentSearchForm/PaymentSearchForm.stories.tsx",

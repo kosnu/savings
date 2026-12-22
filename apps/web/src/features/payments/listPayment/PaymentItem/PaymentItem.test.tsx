@@ -24,6 +24,11 @@ describe("PaymentItem", () => {
     expect(onOpen).toHaveBeenCalledWith(trigger)
   })
 
+  test("支払いのカテゴリ名の右に絵文字を表示する", () => {
+    render(<Default category={{ id: 10, name: "食費", emoji: "🍽️" }} />)
+    expect(screen.getByText("食費 🍽️")).toBeInTheDocument()
+  })
+
   test("未分類の支払い行はカテゴリバッジを表示しない", async () => {
     const onOpen = vi.fn()
     const { user } = render(<WithoutCategory onOpen={onOpen} />)

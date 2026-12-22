@@ -84,6 +84,7 @@ describe("fetchFrequentPayments", () => {
     expect(categorySelect).toContain("id")
     expect(categorySelect).toContain("book_id")
     expect(categorySelect).toContain("name")
+    expect(categorySelect).toContain("emoji")
     expect(requestCapture.url?.searchParams.get("book_id")).toBe("eq.1")
     expect(requestCapture.url?.searchParams.getAll("date")).toEqual([
       "gte.2026-06-25",

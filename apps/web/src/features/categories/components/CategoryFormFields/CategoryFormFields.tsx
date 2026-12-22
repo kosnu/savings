@@ -5,12 +5,16 @@ import { useTranslation } from "react-i18next"
 import { AmountInput } from "../../../../components/inputs/AmountInput"
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
 import { Checkbox } from "../../../../components/inputs/Checkbox"
+import { Select } from "../../../../components/inputs/Select"
 import { TextField } from "../../../../components/inputs/TextField"
 import { Flex } from "../../../../components/layout/Layout"
 import { getErrorMessages } from "../../../../utils/getErrorMessages"
+import { categoryEmojiSchema } from "../../categorySchema"
 
 interface CategoryFormFieldsProps {
   name: string
+  emoji: string
+  onEmojiChange: (emoji: string) => void
   nameErrors: (StandardSchemaV1Issue | undefined)[]
   budgetAmount: string | number | undefined
   budgetErrors: (StandardSchemaV1Issue | undefined)[]
@@ -24,6 +28,8 @@ interface CategoryFormFieldsProps {
 export function CategoryFormFields({
   name,
   nameErrors,
+  emoji,
+  onEmojiChange,
   budgetAmount,
   budgetErrors,
   pinned,
@@ -33,6 +39,7 @@ export function CategoryFormFields({
   onPinnedChange,
 }: CategoryFormFieldsProps) {
   const nameInputId = useId()
+  const emojiInputId = useId()
   const nameErrorId = useId()
   const budgetInputId = useId()
   const budgetMessagesId = useId()
@@ -65,6 +72,25 @@ export function CategoryFormFields({
         <span id={nameErrorId}>
           <FieldMessages error={hasNameError} messages={nameErrorMessages} />
         </span>
+      </BaseField>
+      <BaseField>
+        <FieldLabel htmlFor={emojiInputId}>{t("categories.emoji")}</FieldLabel>
+        <Select
+          id={emojiInputId}
+          name="emoji"
+          aria-label={t("categories.emoji")}
+          disabled={disabled}
+          value={emoji}
+          alignItemWithTrigger={false}
+          items={categoryEmojiSchema.options.map((value) => ({
+            value,
+            label: value === "" ? t("categories.noEmoji") : value,
+            muted: !value,
+          }))}
+          onValueChange={(value) => {
+            if (value !== null) onEmojiChange(value)
+          }}
+        />
       </BaseField>
       <BaseField>
         <FieldLabel htmlFor={budgetInputId}>{t("categories.budget")}</FieldLabel>

@@ -10,6 +10,7 @@ import { getDateFormat } from "../../../../i18n"
 import type { Payment, PaymentCategory } from "../../../../types/payment"
 import { formatDateToLocaleString } from "../../../../utils/formatter/formatDateToLocaleString"
 import { toCurrency } from "../../../../utils/toCurrency"
+import { formatCategoryLabel } from "../../../categories"
 
 import styles from "./PaymentItem.module.css"
 
@@ -42,7 +43,9 @@ export function PaymentItem({ category, payment, onOpen }: PaymentItemProps) {
           <Text size="3" color="gray">
             {dateLabel}
           </Text>
-          {category ? <Badge large>{category.name}</Badge> : null}
+          {category ? (
+            <Badge large>{formatCategoryLabel(category.name, category.emoji)}</Badge>
+          ) : null}
         </Flex>
         <ChevronRightIcon className={styles.chevron} width="20" height="20" aria-hidden />
       </Flex>

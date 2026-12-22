@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { Select, SelectOption } from "../../../../components/inputs/Select"
 import type { Category } from "../../../../types/category"
+import { formatCategoryLabel } from "../../formatCategoryLabel"
 
 type CategorySelectProps = Pick<
   ComponentProps<typeof Select>,
@@ -39,7 +40,7 @@ export function CategorySelect({
     <Select
       {...props}
       items={[{ value: NONE_CATEGORY_VALUE, label: t("payments.category.none"), muted: true }]}
-      valueLabel={selected?.name}
+      valueLabel={selected && formatCategoryLabel(selected.name, selected.emoji)}
       name="category"
       value={selectValue}
       onValueChange={(next) => {
@@ -52,7 +53,11 @@ export function CategorySelect({
 }
 
 export function CategoryOption({ category }: { category: Category }) {
-  return <SelectOption value={String(category.id)}>{category.name}</SelectOption>
+  return (
+    <SelectOption value={String(category.id)}>
+      {formatCategoryLabel(category.name, category.emoji)}
+    </SelectOption>
+  )
 }
 
 export function ErrorCategoryOption() {

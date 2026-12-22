@@ -10,19 +10,22 @@ import { Flex } from "../../../../components/layout/Layout"
 import { optionalAmountFieldSchema } from "../../../../domain/amount"
 import { translateMessage } from "../../../../i18n/translateMessage"
 import { CATEGORY_PIN_LIMIT, categoryPinLimitErrorMessage } from "../../categoryPinLimitError"
-import { categoryNameSchema } from "../../categorySchema"
+import { categoryEmojiSchema, categoryNameSchema } from "../../categorySchema"
 import { CategoryFormFields } from "../../components/CategoryFormFields"
+import { CategoryRefreshError } from "../../queryKeys"
 import { toCategoryNameUpdateErrorMessage } from "../categoryNameUpdateError"
 import { useUpdateCategoryName } from "../useUpdateCategoryName"
 
 const updateCategoryNameFormSubmitSchema = z.object({
   name: categoryNameSchema,
+  emoji: categoryEmojiSchema,
   budgetAmount: optionalAmountFieldSchema,
   pinned: z.boolean(),
 })
 
 interface UpdateCategoryNameFormValues {
   name: string
+  emoji: string
   budgetAmount: string | number | undefined
   pinned: boolean
 }
@@ -31,6 +34,7 @@ interface UpdateCategoryNameFormProps {
   category: {
     id: number
     name: string
+    emoji?: string | null
     pinned: boolean
     budgetStatus?: "amount" | "none" | "unset"
     budgetAmount?: number | null
@@ -49,8 +53,10 @@ export function UpdateCategoryNameForm({
   const { t } = useTranslation()
   const { updateCategoryName, isPending } = useUpdateCategoryName()
   const [submitErrorMessage, setSubmitErrorMessage] = useState<string | undefined>()
+  const refreshFailed = submitErrorMessage === "categories.refreshFailed"
   const defaultValues: UpdateCategoryNameFormValues = {
     name: category.name,
+    emoji: categoryEmojiSchema.safeParse(category.emoji).data ?? "",
     budgetAmount: category.budgetStatus === "amount" ? String(category.budgetAmount ?? "") : "",
     pinned: category.pinned,
   }
@@ -68,6 +74,7 @@ export function UpdateCategoryNameForm({
       try {
         setSubmitErrorMessage(undefined)
         const nameChanged = parsedValue.name !== category.name
+        const emojiChanged = parsedValue.emoji !== defaultValues.emoji
         const pinChanged = parsedValue.pinned !== category.pinned
         const pinningNewCategory = !category.pinned && parsedValue.pinned
         const budgetAction = resolveBudgetAction({
@@ -81,10 +88,11 @@ export function UpdateCategoryNameForm({
           return
         }
 
-        if (nameChanged || pinChanged || budgetAction !== "keep") {
+        if (nameChanged || emojiChanged || pinChanged || budgetAction !== "keep") {
           await updateCategoryName({
             categoryId: category.id,
             name: parsedValue.name,
+            emoji: emojiChanged ? parsedValue.emoji : undefined,
             pinned: parsedValue.pinned,
             budgetAmount: budgetAction === "set" ? (parsedValue.budgetAmount ?? null) : null,
             budgetAction,
@@ -93,7 +101,11 @@ export function UpdateCategoryNameForm({
 
         onSuccess?.()
       } catch (error) {
-        setSubmitErrorMessage(toCategoryNameUpdateErrorMessage(error))
+        setSubmitErrorMessage(
+          error instanceof CategoryRefreshError
+            ? "categories.refreshFailed"
+            : toCategoryNameUpdateErrorMessage(error),
+        )
       }
     },
   })
@@ -121,43 +133,55 @@ export function UpdateCategoryNameForm({
         {submitErrorMessage ? (
           <Callout aria-live="polite">{translateMessage(t, submitErrorMessage)}</Callout>
         ) : null}
-        <form.Field name="name">
-          {(nameField) => (
-            <form.Field name="budgetAmount">
-              {(budgetField) => (
-                <form.Field name="pinned">
-                  {(pinnedField) => (
-                    <CategoryFormFields
-                      name={nameField.state.value}
-                      nameErrors={nameField.state.meta.errors}
-                      budgetAmount={budgetField.state.value}
-                      budgetErrors={budgetField.state.meta.errors}
-                      pinned={pinnedField.state.value}
-                      disabled={isPending}
-                      onNameChange={(name) => {
-                        nameField.handleChange(name)
-                        setSubmitErrorMessage(undefined)
-                      }}
-                      onBudgetAmountChange={(budgetAmount) => {
-                        budgetField.handleChange(budgetAmount)
-                        setSubmitErrorMessage(undefined)
-                      }}
-                      onPinnedChange={(pinned) => {
-                        pinnedField.handleChange(pinned)
-                        setSubmitErrorMessage(undefined)
-                      }}
-                    />
+        <form.Subscribe
+          selector={(state) => ({ isSubmitting: state.isSubmitting, emoji: state.values.emoji })}
+        >
+          {({ isSubmitting, emoji }) => (
+            <form.Field name="name">
+              {(nameField) => (
+                <form.Field name="budgetAmount">
+                  {(budgetField) => (
+                    <form.Field name="pinned">
+                      {(pinnedField) => (
+                        <CategoryFormFields
+                          name={nameField.state.value}
+                          nameErrors={nameField.state.meta.errors}
+                          emoji={emoji}
+                          onEmojiChange={(value) => {
+                            form.setFieldValue("emoji", value)
+                          }}
+                          budgetAmount={budgetField.state.value}
+                          budgetErrors={budgetField.state.meta.errors}
+                          pinned={pinnedField.state.value}
+                          disabled={isSubmitting || isPending || refreshFailed}
+                          onNameChange={(name) => {
+                            nameField.handleChange(name)
+                            setSubmitErrorMessage(undefined)
+                          }}
+                          onBudgetAmountChange={(budgetAmount) => {
+                            budgetField.handleChange(budgetAmount)
+                            setSubmitErrorMessage(undefined)
+                          }}
+                          onPinnedChange={(pinned) => {
+                            pinnedField.handleChange(pinned)
+                            setSubmitErrorMessage(undefined)
+                          }}
+                        />
+                      )}
+                    </form.Field>
                   )}
                 </form.Field>
               )}
             </form.Field>
           )}
-        </form.Field>
+        </form.Subscribe>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <Flex gap="3" justify="end">
               <CancelButton disabled={isSubmitting || isPending} onClick={handleCancel} />
-              <SubmitButton loading={isSubmitting || isPending}>{t("common.save")}</SubmitButton>
+              <SubmitButton disabled={refreshFailed} loading={isSubmitting || isPending}>
+                {t("common.save")}
+              </SubmitButton>
             </Flex>
           )}
         </form.Subscribe>

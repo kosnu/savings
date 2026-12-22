@@ -20,6 +20,7 @@ export interface CategorySettingsResponseRow {
   id: number
   book_id: number
   name: string
+  emoji?: string | null
   category_pins: CategorySettingsPinResponseRow[]
 }
 
@@ -77,6 +78,7 @@ const createCategoryBodySchema = z.object({
 const createCategoryWithPinBodySchema = z.object({
   p_budget_amount: z.number().nullable(),
   p_category_name: z.string(),
+  p_emoji: z.string().optional(),
   p_effective_month: z.string(),
   p_pinned: z.boolean(),
 })
@@ -86,6 +88,7 @@ const updateCategoryWithPinBodySchema = z.object({
   p_budget_amount: z.number().nullable(),
   p_category_id: z.number(),
   p_category_name: z.string(),
+  p_emoji: z.string().optional(),
   p_effective_month: z.string(),
   p_pinned: z.boolean(),
 })
@@ -202,6 +205,7 @@ export function createCategorySettingsHandlers({
           ? {
               ...row,
               name: body.p_category_name,
+              emoji: body.p_emoji === "" ? null : (body.p_emoji ?? row.emoji),
               category_pins: body.p_pinned
                 ? [{ id: pin.responseId ?? row.id, category_id: row.id }]
                 : [],
@@ -337,6 +341,7 @@ function buildCategorySettingsResponse(
       id: category.id,
       book_id: category.bookId,
       name: category.name,
+      emoji: category.emoji ?? null,
       category_pins: pinnedCategoryIds.includes(category.id)
         ? [
             {

@@ -84,9 +84,7 @@ describe("CategorySettingsList", () => {
     ).not.toBeInTheDocument()
     expect(screen.queryByText("Pinned")).not.toBeInTheDocument()
     expect(screen.queryByText("Not pinned")).not.toBeInTheDocument()
-    expect(
-      await screen.findAllByRole("button", { name: /edit .* category name/i }),
-    ).not.toHaveLength(0)
+    expect(await screen.findAllByRole("button", { name: /edit .* category/i })).not.toHaveLength(0)
     expect(await screen.findAllByRole("button", { name: /delete .* category/i })).not.toHaveLength(
       0,
     )
@@ -126,6 +124,73 @@ describe("CategorySettingsList", () => {
     expect(dailyNecessitiesRow.parentElement).toBe(listGrid)
   })
 
+  test("絵文字だけを変更して一覧を開き直しても、他のカテゴリと未設定の表示を維持する", async () => {
+    server.resetHandlers(
+      ...createCategorySettingsHandlers({
+        response: [
+          {
+            id: 10,
+            book_id: 1,
+            name: "食費",
+            emoji: "🍽️",
+            category_pins: [{ id: 1, category_id: 10 }],
+          },
+          { id: 20, book_id: 1, name: "交通費", emoji: "🚃", category_pins: [] },
+          { id: 30, book_id: 1, name: "その他", emoji: null, category_pins: [] },
+        ],
+      }),
+    )
+    const { user, unmount } = await renderCategorySettingsList(<Default />)
+    expect(await screen.findByText("食費 🍽️")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Edit 食費 category" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    expect(dialog.getByRole("textbox", { name: "Name" })).toHaveValue("食費")
+    const emoji = dialog.getByRole("combobox", { name: "Emoji" })
+    expect(emoji).toHaveTextContent("🍽️")
+    await user.click(emoji)
+    await user.click(await screen.findByRole("option", { name: "🍔" }))
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    expect(await screen.findByText("食費 🍔")).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    unmount()
+
+    const reopened = await renderCategorySettingsList(<Default />)
+    expect(await screen.findByText("食費 🍔")).toBeInTheDocument()
+    expect(screen.getByText("交通費 🚃")).toBeInTheDocument()
+    expect(screen.getByText("その他")).toBeInTheDocument()
+    const food = within(screen.getByLabelText("食費 category settings"))
+    expect(food.getByText("Pin")).toBeInTheDocument()
+    expect(food.getByText("¥30,000")).toBeInTheDocument()
+
+    await reopened.user.click(food.getByRole("button", { name: "Edit 食費 category" }))
+    const selected = await screen.findByRole("combobox", { name: "Emoji" })
+    expect(selected).toHaveTextContent("🍔")
+    await reopened.user.click(selected)
+    await reopened.user.click(await screen.findByRole("option", { name: "None" }))
+    await reopened.user.click(screen.getByRole("button", { name: "Save" }))
+    expect(await screen.findByText("食費")).toBeInTheDocument()
+    expect(screen.getByText("交通費 🚃")).toBeInTheDocument()
+  })
+
+  test("保存後の一覧再取得に失敗した場合は選択を保ち、保存済みであることを伝える", async () => {
+    const { user } = await renderCategorySettingsList(<Default />)
+    await user.click(await screen.findByRole("button", { name: "Edit Food category" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    const emoji = dialog.getByRole("combobox", { name: "Emoji" })
+    await user.click(emoji)
+    await user.click(await screen.findByRole("option", { name: "🍽️" }))
+    server.use(...createCategorySettingsHandlers({ error: true }))
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "Category saved. Reload the page to see your changes.",
+    )
+    expect(emoji).toHaveTextContent("🍽️")
+    expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled()
+    expect(dialog.getByRole("button", { name: "Cancel" })).toBeEnabled()
+  })
+
   test("カテゴリ名を更新して一覧に反映する", async () => {
     server.resetHandlers(
       ...createCategorySettingsHandlers({ response: defaultCategorySettingsResponse }),
@@ -134,7 +199,7 @@ describe("CategorySettingsList", () => {
 
     await user.click(
       within(await screen.findByLabelText("Food category settings")).getByRole("button", {
-        name: /edit food category name/i,
+        name: /edit food category/i,
       }),
     )
 

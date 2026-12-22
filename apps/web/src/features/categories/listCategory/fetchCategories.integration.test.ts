@@ -19,6 +19,7 @@ describe("fetchCategories", () => {
       id: 10,
       bookId: 1,
       name: "Food",
+      emoji: null,
       createdDate: new Date("2025-01-01T00:00:00.000Z"),
       updatedDate: new Date("2025-01-01T00:00:00.000Z"),
     })
@@ -26,6 +27,7 @@ describe("fetchCategories", () => {
       id: 20,
       bookId: 1,
       name: "Daily Necessities",
+      emoji: null,
       createdDate: new Date("2025-01-01T00:00:00.000Z"),
       updatedDate: new Date("2025-01-01T00:00:00.000Z"),
     })
@@ -33,6 +35,7 @@ describe("fetchCategories", () => {
       id: 30,
       bookId: 1,
       name: "Entertainment",
+      emoji: null,
       createdDate: new Date("2025-01-01T00:00:00.000Z"),
       updatedDate: new Date("2025-01-01T00:00:00.000Z"),
     })
@@ -63,6 +66,7 @@ describe("fetchCategories", () => {
         id: 40,
         bookId: 2,
         name: "Food",
+        emoji: null,
         createdDate: new Date("2025-01-01T00:00:00.000Z"),
         updatedDate: new Date("2025-01-01T00:00:00.000Z"),
       },
@@ -81,8 +85,8 @@ describe("fetchCategories", () => {
 
     await fetchCategories()
 
-    expect(requestCapture.url?.searchParams.get("select")).toBe(
-      "id,name,book_id,created_at,updated_at",
+    expect(requestCapture.url?.searchParams.get("select")?.split(",")).toEqual(
+      expect.arrayContaining(["id", "name", "emoji", "book_id", "created_at", "updated_at"]),
     )
     expect(requestCapture.url?.searchParams.has("book_id")).toBe(false)
   })

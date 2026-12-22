@@ -101,6 +101,7 @@ describe("fetchCategorySettingsItems", () => {
     expect(select).toContain("id")
     expect(select).toContain("book_id")
     expect(select).toContain("name")
+    expect(select).toContain("emoji")
     expect(select).toContain("category_pins:category_pins!category_pins_category_id_fkey")
     expect(requestCapture.categoriesUrl?.searchParams.get("order")).toBe("id.asc")
     expect(requestCapture.categoriesUrl?.searchParams.get("category_pins.limit")).toBe("1")

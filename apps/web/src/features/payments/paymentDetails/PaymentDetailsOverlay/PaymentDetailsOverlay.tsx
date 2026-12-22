@@ -7,6 +7,7 @@ import { Separator, Skeleton } from "../../../../components/misc/Surface"
 import { Text } from "../../../../components/misc/Typography"
 import { ResponsiveOverlay } from "../../../../components/overlay/ResponsiveOverlay"
 import type { Payment, PaymentDetails, PaymentId } from "../../../../types/payment"
+import { formatCategoryLabel } from "../../../categories"
 import { DeletePaymentModal } from "../../deletePayment/DeletePaymentModal"
 import { AmountField } from "../AmountField"
 import { CategoryField } from "../CategoryField"
@@ -90,7 +91,11 @@ export function PaymentDetailsOverlay({
             bookId={bookId}
             paymentId={payment.id}
             categoryId={payment.category?.id ?? null}
-            categoryName={payment.category?.name ?? t("payments.category.none")}
+            categoryName={
+              payment.category
+                ? formatCategoryLabel(payment.category.name, payment.category.emoji)
+                : t("payments.category.none")
+            }
             disabled={isEditingField}
             onEditStart={handleEditStart}
             onEditEnd={handleEditEnd}

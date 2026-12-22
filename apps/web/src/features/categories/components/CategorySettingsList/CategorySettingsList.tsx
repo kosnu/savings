@@ -11,6 +11,7 @@ import { i18next } from "../../../../i18n"
 import { toCurrency } from "../../../../utils/toCurrency"
 import { CreateCategoryModal } from "../../createCategory/CreateCategoryModal"
 import { DeleteCategoryModal } from "../../deleteCategory/DeleteCategoryModal"
+import { formatCategoryLabel } from "../../formatCategoryLabel"
 import type { CategorySettingsItem } from "../../listCategorySettings/types"
 import { useCategorySettingsItems } from "../../listCategorySettings/useCategorySettingsItems"
 import { UpdateCategoryNameModal } from "../../updateCategoryName/UpdateCategoryNameModal"
@@ -159,7 +160,7 @@ function CategorySettingsRow(props: CategoryRowProps) {
 function CategoryNameCell({ item }: { item: CategorySettingsItem }) {
   return (
     <Flex align="center" gap="2" minWidth="0">
-      <Text>{item.category.name}</Text>
+      <Text>{formatCategoryLabel(item.category.name, item.category.emoji)}</Text>
       {item.pinned && <PinBadge />}
     </Flex>
   )

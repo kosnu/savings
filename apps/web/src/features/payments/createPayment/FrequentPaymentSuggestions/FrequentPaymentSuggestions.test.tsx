@@ -47,6 +47,7 @@ function toFrequentPaymentResponseRows(rows: PaymentRow[]) {
             id: row.category_id,
             book_id: row.book_id,
             name: "Food",
+            emoji: "🍽️",
           },
   }))
 }
@@ -177,6 +178,7 @@ describe("FrequentPaymentSuggestions", () => {
         name: /use frequent payment: note lunch, amount ¥1,200, category food/i,
       }),
     ).toBeInTheDocument()
+    expect(screen.getByText("Food 🍽️")).toBeInTheDocument()
   })
 
   test("取得失敗時は関連UIを表示しない", async () => {

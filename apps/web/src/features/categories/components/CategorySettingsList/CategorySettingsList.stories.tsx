@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, within } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 
+import { storyViewport } from "../../../../test/helpers/storyViewport"
 import { createCategorySettingsHandlers } from "../../../../test/msw/handlers/categorySettings"
 import { CategorySettingsList } from "./CategorySettingsList"
 
@@ -21,6 +22,29 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ canvas }) => {
     await canvas.findByLabelText("Food category settings")
+  },
+}
+
+export const EditEmojiByKeyboard: Story = {
+  ...storyViewport(320, 568),
+  tags: ["!visual-test", "browser-test"],
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Edit Food category" }))
+    const dialog = within(await within(document.body).findByRole("dialog"))
+    const emoji = dialog.getByRole("combobox", { name: "Emoji" })
+    emoji.focus()
+    await userEvent.keyboard("{Enter}")
+    await waitFor(async () => expect(dialog.getByRole("option", { name: "None" })).toHaveFocus())
+    await userEvent.keyboard("{ArrowDown}{Enter}")
+    await waitFor(async () => expect(emoji).toHaveFocus())
+    await expect(emoji).toHaveTextContent("🍽️")
+    await userEvent.keyboard("{Enter}")
+    await dialog.findByRole("listbox")
+    await userEvent.keyboard("{Escape}")
+    await waitFor(async () => expect(emoji).toHaveFocus())
+    await expect(emoji).toHaveTextContent("🍽️")
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }))
+    await expect(await canvas.findByText("Food")).toBeVisible()
   },
 }
 

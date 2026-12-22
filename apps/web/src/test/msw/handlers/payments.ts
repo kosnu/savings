@@ -16,6 +16,7 @@ const initialCategoryRows: CategoryRow[] = allCategories.map((category) => ({
   id: category.id,
   book_id: category.bookId,
   name: category.name,
+  emoji: category.emoji ?? null,
   created_at: category.createdDate.toISOString(),
   updated_at: category.updatedDate.toISOString(),
 }))
@@ -25,6 +26,7 @@ interface PaymentDetailsRow extends PaymentRow {
     id: number
     book_id: number
     name: string
+    emoji: string | null
   } | null
 }
 
@@ -132,6 +134,7 @@ function toPaymentDetailsRow(row: PaymentRow, categoryRows: CategoryRow[]): Paym
           id: category.id,
           book_id: category.book_id,
           name: category.name,
+          emoji: category.emoji,
         }
       : null,
   }

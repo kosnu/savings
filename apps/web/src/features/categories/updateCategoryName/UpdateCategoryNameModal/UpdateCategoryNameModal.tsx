@@ -11,6 +11,7 @@ interface UpdateCategoryNameModalProps {
   category: {
     id: number
     name: string
+    emoji?: string | null
     pinned: boolean
     budgetStatus?: "amount" | "none" | "unset"
     budgetAmount?: number | null

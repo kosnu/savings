@@ -27,6 +27,21 @@ describe("PaymentDetailsOverlay", () => {
     expect(await within(dialog).findByRole("button", { name: /edit amount/i })).toBeInTheDocument()
   })
 
+  test("支払い詳細で取得したカテゴリ名の右に絵文字を添える", async () => {
+    server.use(
+      http.get("*/rest/v1/payments*", () =>
+        HttpResponse.json({
+          ...mapPaymentToRow(payments[0]),
+          category: { id: 10, name: "食費", emoji: "🍽️" },
+        }),
+      ),
+    )
+    render(<Default />)
+
+    const dialog = await screen.findByRole("dialog", { name: /payment details/i })
+    expect(await within(dialog).findByText("食費 🍽️")).toBeInTheDocument()
+  })
+
   test("note が空でも値領域を維持してプレースホルダを表示する", async () => {
     server.resetHandlers(
       ...createPaymentHandlers({

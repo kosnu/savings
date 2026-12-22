@@ -43,8 +43,14 @@ describe("useCreateCategory", () => {
 
     expect(mockCreateCategory).toHaveBeenCalledTimes(1)
     expect(mockCreateCategory.mock.calls[0]?.[0]).toBe(input)
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: categoryQueryKeys.all })
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: summaryQueryKeys.categoryTotalsAll })
+    expect(invalidateQueries).toHaveBeenCalledWith(
+      { queryKey: categoryQueryKeys.all },
+      { throwOnError: true },
+    )
+    expect(invalidateQueries).toHaveBeenCalledWith(
+      { queryKey: summaryQueryKeys.categoryTotalsAll },
+      { throwOnError: true },
+    )
     expect(invalidateQueries).toHaveBeenCalledTimes(2)
   })
 
