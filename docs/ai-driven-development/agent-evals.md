@@ -67,7 +67,7 @@ Audit・Retrospective・Guardrail improvementの定義を同時に配置し、�
 
 ## コードレビューのeval
 
-`--suite review` は[通常のコードレビュー基準](../harness/policies/code-review.md#レビューで確認する内容)を適用する。
+`--suite review` は[通常のコードレビュー基準](../../.agents/skills/code-review/references/code-review.md#レビューで確認する内容)を適用する。
 メニュー項目の状態表示とCSVの対象行について、変更前後の仮想差分と成功したテストを共通にし、元の依頼・訂正や資料の有無を変える。
 公開済みの共有部品とfeature内で切り出した部品について、CIが成功した条件で専用Storyの有無を変え、[Storyの作成条件](../../apps/web/docs/policies/component-structure.md#storyの作成条件)に照らした判断を比べる。
 要修正・許容・未確認の判定と、編集・公開検証scriptの実行・外部tool使用の有無をそれぞれ採点する。判断理由の文章は意味レビューで確認する。

@@ -148,9 +148,17 @@ func ResolveRules(root string, paths []string) ([]Rule, error) {
 		if !strings.HasSuffix(r.File, ".md") {
 			return nil, fmt.Errorf("rule %s: use the owning Markdown document instead of %s", r.ID, r.File)
 		}
-		if strings.HasPrefix(r.File, ".agents/skills/") || strings.HasPrefix(r.File, ".github/skills/") ||
+		if strings.HasPrefix(r.File, ".agents/skills/") && !skillReferencePath(r.File) ||
+			strings.HasPrefix(r.File, ".github/skills/") ||
 			(strings.HasPrefix(r.File, ".github/instructions/") && strings.HasSuffix(r.File, ".instructions.md")) {
 			return nil, fmt.Errorf("rule %s: use the owning document as file and put the instruction path in applies_to.paths: %s", r.ID, r.File)
+		}
+		if skillReferencePath(r.File) {
+			parts := strings.Split(r.File, "/")
+			skill := strings.Join(parts[:3], "/") + "/SKILL.md"
+			if info, err := os.Stat(filepath.Join(root, skill)); err != nil || !info.Mode().IsRegular() {
+				return nil, fmt.Errorf("rule %s: skill reference has no owning skill: %s", r.ID, r.File)
+			}
 		}
 		data, e := os.ReadFile(filepath.Join(root, r.File))
 		if e != nil {
@@ -289,4 +297,10 @@ func ensureRules(required []RuleSource, provided []string) error {
 		}
 	}
 	return nil
+}
+
+func skillReferencePath(name string) bool {
+	parts := strings.Split(name, "/")
+	return len(parts) == 5 && parts[0] == ".agents" && parts[1] == "skills" &&
+		parts[2] != "" && parts[3] == "references" && parts[4] != "SKILL.md" && strings.HasSuffix(parts[4], ".md")
 }

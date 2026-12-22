@@ -85,6 +85,9 @@ func TestRuleSourcesRequireCurrentDocuments(t *testing.T) {
 		path, content, wantError string
 	}{
 		{".agents/skills/example/SKILL.md", "# Skill", "applies_to.paths"},
+		{".agents/skills/example/references/policy.md", "# Policy", ""},
+		{".agents/skills/example/other.md", "# Other", "applies_to.paths"},
+		{".agents/skills/missing/references/policy.md", "# Policy", "no owning skill"},
 		{".github/skills/code-review/SKILL.md", "# Review", "applies_to.paths"},
 		{".github/instructions/code-review.instructions.md", "# Review", "applies_to.paths"},
 		{"docs/harness/contracts/example.json", "{}", "Markdown"},
@@ -93,6 +96,7 @@ func TestRuleSourcesRequireCurrentDocuments(t *testing.T) {
 		{"docs/skills/example.md", "# Skills", ""},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
+			put(t, root, ".agents/skills/example/SKILL.md", "# Skill")
 			put(t, root, tc.path, tc.content)
 			put(t, root, "docs/harness/rule-map.json", `{"version":2,"rules":[{"id":"policy","file":"`+tc.path+`","applies_to":{"paths":[".agents/skills/**"]}}]}`)
 			rules, err := ResolveRules(root, []string{".agents/skills/example/SKILL.md"})
@@ -169,14 +173,15 @@ func TestRepositoryReviewRouting(t *testing.T) {
 }
 
 func TestReviewFeedbackPolicyEntryPoints(t *testing.T) {
-	root := filepath.Join("..", "..", "..", "..", "..", "docs", "harness", "policies")
-	for _, path := range []string{"code-review.md", "git-workflow.md", "audit.md"} {
+	root := filepath.Join("..", "..", "..", "..", "..")
+	for _, path := range []string{".agents/skills/code-review/references/code-review.md", "docs/harness/policies/git-workflow.md", "docs/harness/policies/audit.md"} {
 		t.Run(path, func(t *testing.T) {
 			body, err := os.ReadFile(filepath.Join(root, path))
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(string(body), "](review-feedback-classification.md)") {
+			target, err := filepath.Rel(filepath.Dir(path), "docs/harness/policies/review-feedback-classification.md")
+			if err != nil || !strings.Contains(string(body), "]("+filepath.ToSlash(target)+")") {
 				t.Error("review feedback policy link is missing")
 			}
 		})

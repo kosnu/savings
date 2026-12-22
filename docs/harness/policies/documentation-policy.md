@@ -41,15 +41,15 @@ when_to_read:
 
 ## 対象
 
-front matter を付ける対象は、`docs/` と `apps/*/docs/` 配下の恒常ドキュメントです。
+front matter を付ける対象は、`docs/` と `apps/*/docs/` 配下の恒常ドキュメント、およびスキル配下の正本文書です。
 
-README、`AGENTS.md`、ローカルメモ、作業途中の一時ファイル、`.agents/skills/**` のskill定義は対象外です。
+README、`AGENTS.md`、ローカルメモ、作業途中の一時ファイル、`.agents/skills/**/SKILL.md` のskill定義は対象外です。
 
 `docs/**` 配下のJSONやTOMLなど、Markdown正本から参照される機械可読contractもfront matterの対象外です。
 機械可読contractはformat自身に`schema_version`と`kind`を持ち、その責務、更新条件、参照関係を
 所有するMarkdown正本で定義します。
 
-skillは作業時に現行正本へ案内する入口です。正本の本文からskill定義へ参照を戻しません。
+`SKILL.md`は作業時に現行正本へ案内する入口です。スキルの作業だけを定義する正本は、`.agents/skills/<skill>/references/*.md`に置いてrule-mapから引けるようにします。既存の正本と同じfront matterを付けます。共通の権限・工程契約や人も使う運用手順は共有文書に残します。正本の本文からスキルの入口に参照を戻しません。
 
 ## 標準項目
 
@@ -78,7 +78,7 @@ when_to_read:
 
 ## 参照ルール
 
-[索引](../rule-map.json)の必須参照と[レビュー対象](code-review.md#文脈取得とレビュー権限)を満たしたうえで、判断に不足する資料をfront matterから探します。廃止文書は当時の挙動や移行経緯の確認に使います。
+[索引](../rule-map.json)の必須参照と[レビュー対象](../../../.agents/skills/code-review/references/code-review.md#文脈取得とレビュー権限)を満たしたうえで、判断に不足する資料をfront matterから探します。廃止文書は当時の挙動や移行経緯の確認に使います。
 
 ### 現行ルールの選択
 

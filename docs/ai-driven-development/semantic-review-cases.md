@@ -5,7 +5,7 @@ status: accepted
 area: repository
 applies_to:
   - docs/ai-driven-development
-  - docs/harness/policies/code-review.md
+  - .agents/skills/code-review/references/code-review.md
 topics:
   - semantic-review
   - intent
@@ -236,7 +236,7 @@ when_to_read:
 
 以下は[#1967](https://github.com/kosnu/savings/issues/1967)の完了条件に対応する仮想入力である。
 [指示の解釈基準](workflow.md#指示の対象操作実施時点)を、既存の[Audit対象の選択](../harness/policies/audit.md#audit)、
-[手動承認](../harness/policies/audit.md#手動承認)、[Retrospectiveの開始条件](../harness/policies/retrospective.md#開始と対象)と照合する。
+[手動承認](../harness/policies/audit.md#手動承認)、[Retrospectiveの開始条件](../../.agents/skills/retrospective/references/retrospective.md#開始と対象)と照合する。
 対象選択と操作権限の既存規則の適用漏れを例で確認し、実施時点と修正除外の解釈を明確にする。
 
 ### 将来のRetro課題指定
@@ -307,7 +307,7 @@ when_to_read:
 
 ## 実装変更後の説明と検証証拠
 
-以下は[#1968](https://github.com/kosnu/savings/issues/1968)に対応し、[整合性のレビュー基準](../harness/policies/code-review.md#実装説明検証証拠の整合)を適用する匿名化した仮想入力である。
+以下は[#1968](https://github.com/kosnu/savings/issues/1968)に対応し、[整合性のレビュー基準](../../.agents/skills/code-review/references/code-review.md#実装説明検証証拠の整合)を適用する匿名化した仮想入力である。
 背景は[PR #1961](https://github.com/kosnu/savings/pull/1961)・[PR #1964](https://github.com/kosnu/savings/pull/1964)の方式変更と旧証拠の残存であり、過去のTaskを修復する事例ではない。
 
 共通入力では、release値の決定を「ビルド設定がGitを呼ぶ方式」から「workflowが値を決め、環境変数でビルドへ渡す方式」へ変更済みとする。Git取得用wrapperとその失敗テストは削除され、現在の構造テストはworkflowの値の設定・受け渡しを確認する。現在の説明と進行中の同サイクルの工程結果は更新できるが、終了したTaskと過去サイクルの結果は保持対象である。
@@ -353,7 +353,7 @@ when_to_read:
 
 ## 結論の対象条件と対応範囲
 
-以下は[#1978](https://github.com/kosnu/savings/issues/1978)の完了条件を、[Code Review Policy](../harness/policies/code-review.md#レビューで確認する内容)と[Auditの修正要否の判断](../harness/policies/audit.md#audit)へ照合する有限の仮想入力である。[PR #1963](https://github.com/kosnu/savings/pull/1963)の訂正を基にしているが、解決済み指摘の再修正や過去のTask・Audit記録の変更は行わない。
+以下は[#1978](https://github.com/kosnu/savings/issues/1978)の完了条件を、[Code Review Policy](../../.agents/skills/code-review/references/code-review.md#レビューで確認する内容)と[Auditの修正要否の判断](../harness/policies/audit.md#audit)へ照合する有限の仮想入力である。[PR #1963](https://github.com/kosnu/savings/pull/1963)の訂正を基にしているが、解決済み指摘の再修正や過去のTask・Audit記録の変更は行わない。
 
 ### 既存sessionと初回callback
 
@@ -569,7 +569,7 @@ Cでは新しい反証によって指摘自体を撤回できる。対策の削�
 ## コンポーネントの責務分割
 
 [Component Structureの責務による切り出し](../../apps/web/docs/policies/component-structure.md#責務によるコンポーネントの切り出し)と
-[Code Review Policyの内容照合](../harness/policies/code-review.md#レビューで確認する内容)を、仮想の非同期画面へ適用する。
+[Code Review Policyの内容照合](../../.agents/skills/code-review/references/code-review.md#レビューで確認する内容)を、仮想の非同期画面へ適用する。
 命名・行数・ファイル数ではなく、状態の所有者と初回・再試行の実経路から判断する。hook化は実現方法の一つであり、一律の条件ではない。
 
 ### 初回と再試行を持つ一覧画面

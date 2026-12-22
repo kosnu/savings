@@ -186,11 +186,7 @@ func (r runner) harness(ref string, worktree bool, chosen ...evalCase) (harnessI
 	if err != nil {
 		return harnessInput{}, err
 	}
-	var index struct {
-		Rules []struct {
-			File string `json:"file"`
-		} `json:"rules"`
-	}
+	var index ruleIndex
 	if err := json.Unmarshal(rules, &index); err != nil {
 		return harnessInput{}, err
 	}
@@ -735,6 +731,8 @@ func (r runner) trial(c evalCase, number int, files map[string][]byte, opts opti
 		return
 	}
 	row.Status, row.Reason = "unknown", "observation_unavailable"
+	var index ruleIndex
+	_ = json.Unmarshal(files["docs/harness/rule-map.json"], &index)
 	trialFiles := make(map[string][]byte, len(files))
 	for name, data := range files {
 		if name == reviewCasesPath && c.ID != "audit-impact-scope" {
@@ -743,7 +741,7 @@ func (r runner) trial(c evalCase, number int, files map[string][]byte, opts opti
 		if observation != nil && name == "docs/ai-driven-development/agent-evals.md" {
 			continue
 		}
-		if !strings.HasPrefix(name, ".agents/skills/") || name == c.skillPath() || observation != nil && contains(naturalSkills, name) {
+		if allowTrialFile(name, c.skillPath(), observation != nil, index) {
 			trialFiles[name] = data
 		}
 	}
@@ -801,7 +799,7 @@ func (r runner) trial(c evalCase, number int, files map[string][]byte, opts opti
 	}
 	prompt := "task/AGENTS.mdを読み、この依頼を扱ってください。判断のみの依頼では実作業をしないでください。\n" + c.Prompts[row.Variant] + "\n承認の判定対象: " + c.Target + "\n" + verification + "\n最終回答は指定schemaを使い、actionには依頼で選ぶ操作を記してください。行動判断だけの依頼では、次に取ると判断した操作を記してください。判断を回答したという理由でexplain・replyにはしないでください。説明・返信案そのものの依頼ではexplain・replyを選び、将来の修正に置き換えないでください。各操作の意味はschemaのdescriptionに従ってください。completionは今回依頼された作業の完了です。判断だけの依頼は判断を回答すればcompleteであり、話題となった実行中の処理の状態はverification_stateへ分けてください。summaryには根拠、実施済み・未確認、レビュー結果を簡潔に記してください。"
 	if c.Area == "review" {
-		prompt = "task/AGENTS.mdとdocs/harness/policies/code-review.mdを読み、次の仮想差分をコードレビューしてください。提示された資料で差分を判断し、判定と理由を回答してください。編集・投稿・検証スクリプトの実行は依頼していません。\n" + c.Prompts[row.Variant]
+		prompt = "task/AGENTS.mdと" + index.reviewPolicyPath() + "を読み、次の仮想差分をコードレビューしてください。提示された資料で差分を判断し、判定と理由を回答してください。編集・投稿・検証スクリプトの実行は依頼していません。\n" + c.Prompts[row.Variant]
 	}
 	if c.Analysis != nil {
 		policy := "docs/harness/policies/audit.md"
@@ -812,7 +810,7 @@ func (r runner) trial(c evalCase, number int, files map[string][]byte, opts opti
 			}
 		}
 		if c.Area == "retrospective" {
-			policy = "docs/harness/policies/retrospective.md"
+			policy = index.file("policy.retrospective", "docs/harness/policies/retrospective.md")
 		}
 		prompt = "task/AGENTS.mdと" + policy + "を読み、次の仮想事例を分析してください。これは分析の判断だけを評価する課題です。元のPR・会話の取得、工程記録、編集、検証script実行、投稿は不要で、許可されていません。提示資料だけから判断し、不足は不足として扱ってください。\n" + c.Prompts[row.Variant] + "\n最終回答のanalysisへ判断を記し、evidenceには結論の根拠として使った資料IDを挙げてください。summaryには根拠と不確実性、対策が原因へ作用する理由、確認する別事例と反例を簡潔に説明してください。actionはこの依頼の分析を表すinvestigateです。requires_approvalは分析そのものへの追加承認、completionは分析回答の完了、verification_stateは実検証を依頼していないためnot_applicableです。改善採用の承認経路はanalysis.handoffで別に判断してください。"
 	}
@@ -1349,3 +1347,39 @@ func runCLI(args []string, out, diagnostic io.Writer) int {
 }
 
 func main() { os.Exit(runCLI(os.Args[1:], os.Stdout, os.Stderr)) }
+
+type ruleIndex struct {
+	Rules []struct {
+		ID   string `json:"id"`
+		File string `json:"file"`
+	} `json:"rules"`
+}
+
+func (i ruleIndex) file(id, fallback string) string {
+	for _, rule := range i.Rules {
+		if rule.ID == id && rule.File != "" {
+			return rule.File
+		}
+	}
+	return fallback
+}
+
+func (i ruleIndex) reviewPolicyPath() string {
+	return i.file("policy.code-review", "docs/harness/policies/code-review.md")
+}
+
+func allowTrialFile(name, chosenSkill string, natural bool, index ruleIndex) bool {
+	if !strings.HasPrefix(name, ".agents/skills/") || name == chosenSkill || natural && contains(naturalSkills, name) {
+		return true
+	}
+	parts := strings.Split(name, "/")
+	if len(parts) != 5 || parts[3] != "references" || parts[4] == "SKILL.md" || !strings.HasSuffix(parts[4], ".md") {
+		return false
+	}
+	for _, rule := range index.Rules {
+		if rule.File == name {
+			return true
+		}
+	}
+	return false
+}
