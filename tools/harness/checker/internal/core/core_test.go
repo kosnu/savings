@@ -85,6 +85,9 @@ func TestRuleSourcesRequireCurrentDocuments(t *testing.T) {
 		path, content, wantError string
 	}{
 		{".agents/skills/example/SKILL.md", "# Skill", "applies_to.paths"},
+		{".agents/skills/example/references/policy.md", "# Policy", ""},
+		{".agents/skills/example/other.md", "# Other", "applies_to.paths"},
+		{".agents/skills/missing/references/policy.md", "# Policy", "no owning skill"},
 		{".github/skills/code-review/SKILL.md", "# Review", "applies_to.paths"},
 		{".github/instructions/code-review.instructions.md", "# Review", "applies_to.paths"},
 		{"docs/harness/contracts/example.json", "{}", "Markdown"},
@@ -93,6 +96,7 @@ func TestRuleSourcesRequireCurrentDocuments(t *testing.T) {
 		{"docs/skills/example.md", "# Skills", ""},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
+			put(t, root, ".agents/skills/example/SKILL.md", "# Skill")
 			put(t, root, tc.path, tc.content)
 			put(t, root, "docs/harness/rule-map.json", `{"version":2,"rules":[{"id":"policy","file":"`+tc.path+`","applies_to":{"paths":[".agents/skills/**"]}}]}`)
 			rules, err := ResolveRules(root, []string{".agents/skills/example/SKILL.md"})
@@ -104,6 +108,46 @@ func TestRuleSourcesRequireCurrentDocuments(t *testing.T) {
 			}
 			if err != nil || len(rules) != 1 || rules[0].File != tc.path {
 				t.Fatalf("valid policy for a skill change: %v, %v", rules, err)
+			}
+		})
+	}
+}
+
+func TestSkillOwnedRuleSelection(t *testing.T) {
+	root := t.TempDir()
+	const skill = ".agents/skills/example/SKILL.md"
+	const policy = ".agents/skills/example/references/policy.md"
+	const other = ".agents/skills/example/references/other.md"
+	for _, path := range []string{skill, policy, other, "shared.md", ".agents/skills/unrelated/SKILL.md"} {
+		put(t, root, path, "# Current")
+	}
+	put(t, root, "docs/harness/rule-map.json", `{"version":2,"rules":[
+		{"id":"owned","file":"`+policy+`","depends_on":["shared"]},
+		{"id":"other","file":"`+other+`"},
+		{"id":"shared","file":"shared.md"}
+	]}`)
+	for _, tc := range []struct {
+		path string
+		want string
+	}{
+		{skill, "other,owned,shared"},
+		{policy, "owned,shared"},
+		{other, "other"},
+		{".agents/skills/example/references/example.md", ""},
+		{".agents/skills/unrelated/SKILL.md", ""},
+		{"shared.md", ""},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			rules, err := ResolveRules(root, []string{tc.path})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var ids []string
+			for _, r := range rules {
+				ids = append(ids, r.ID)
+			}
+			if got := strings.Join(ids, ","); got != tc.want {
+				t.Fatalf("selected rules = %q, want %q", got, tc.want)
 			}
 		})
 	}
@@ -131,6 +175,10 @@ func TestRepositoryReviewRouting(t *testing.T) {
 		{".agents/skills/release/SKILL.md", []string{"infrastructure.production-release"}, []string{"policy.issue-template-selection"}},
 		{".github/instructions/code-review.instructions.md", []string{"documentation.policy", "policy.code-review"}, nil},
 		{".github/skills/code-review/SKILL.md", []string{"documentation.policy", "policy.code-review"}, nil},
+		{".agents/skills/code-review/SKILL.md", []string{"policy.code-review"}, nil},
+		{".agents/skills/code-review/references/code-review.md", []string{"policy.code-review"}, nil},
+		{".agents/skills/issue-create/SKILL.md", []string{"policy.github-issue-workflow", "policy.issue-template-selection", "ai-driven.issue-guidelines"}, nil},
+		{".agents/skills/issue-create/references/issue-template-selection.md", []string{"policy.github-issue-workflow", "policy.issue-template-selection", "ai-driven.issue-guidelines"}, nil},
 		{"docs/ai-driven-development/issue-guidelines.md", []string{"policy.issue-template-selection"}, nil},
 		{"apps/web/src/assets/reset.css", []string{"policy.code-review", "web.design-system-brand", "web.design-rules"}, []string{"domain.payment", "domain.monthly-budget", "domain.user", "policy.temporal-data", "policy.transaction-boundaries", "web.query-cache", "web.storybook-browser-tests"}},
 		{"apps/web/src/features/payments/listPayment/PaymentCategoryFilter/PaymentCategoryFilter.module.css", []string{"web.design-rules"}, []string{"domain.payment", "web.feature-directory", "web.domain-ui-rules"}},
@@ -169,14 +217,15 @@ func TestRepositoryReviewRouting(t *testing.T) {
 }
 
 func TestReviewFeedbackPolicyEntryPoints(t *testing.T) {
-	root := filepath.Join("..", "..", "..", "..", "..", "docs", "harness", "policies")
-	for _, path := range []string{"code-review.md", "git-workflow.md", "audit.md"} {
+	root := filepath.Join("..", "..", "..", "..", "..")
+	for _, path := range []string{".agents/skills/code-review/references/code-review.md", "docs/harness/policies/git-workflow.md", "docs/harness/policies/audit.md"} {
 		t.Run(path, func(t *testing.T) {
 			body, err := os.ReadFile(filepath.Join(root, path))
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(string(body), "](review-feedback-classification.md)") {
+			target, err := filepath.Rel(filepath.Dir(path), "docs/harness/policies/review-feedback-classification.md")
+			if err != nil || !strings.Contains(string(body), "]("+filepath.ToSlash(target)+")") {
 				t.Error("review feedback policy link is missing")
 			}
 		})

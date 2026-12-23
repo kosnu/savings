@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "description": "現行Markdown正本をpath/surfaceの直接一致とdepends_on closureで必須選択する。ADRは履歴参照でありrule nodeにしない。topics/domains/activitiesは探索用、priorityは適用除外に使わない。",
+  "description": "現行Markdown正本をpath/surfaceの直接一致・登録済みのスキル正本と所有元SKILL.md・depends_on closureで必須選択する。ADRは履歴参照でありrule nodeにしない。topics/domains/activitiesは探索用、priorityは適用除外に使わない。",
   "resolution_order": [
     "specific_applies_to",
     "depends_on",
@@ -48,6 +48,11 @@
         "id": "adr-history",
         "paths": ["docs/adr/**"],
         "required_rules": ["documentation.policy"]
+      },
+      {
+        "id": "issue-create",
+        "paths": [".agents/skills/issue-create/**"],
+        "required_rules": ["policy.github-issue-workflow"]
       },
       {
         "id": "agent-harness",
@@ -107,6 +112,8 @@
           "docs/adr/0007-align-learn-agent-delegation.md",
           "docs/adr/0008-define-aidd-cycle-boundary.md",
           ".agents/skills/goal-setting/**",
+          ".agents/skills/code-review/**",
+          ".agents/skills/issue-create/**",
           ".codex/**",
           ".github/workflows/harness_*",
           "vite.config.ts",
@@ -167,13 +174,9 @@
     },
     {
       "id": "policy.issue-template-selection",
-      "file": "docs/harness/policies/issue-template-selection.md",
+      "file": ".agents/skills/issue-create/references/issue-template-selection.md",
       "applies_to": {
-        "paths": [
-          ".github/ISSUE_TEMPLATE/**",
-          "docs/ai-driven-development/issue-guidelines.md",
-          "docs/harness/policies/issue-template-selection.md"
-        ],
+        "paths": [".github/ISSUE_TEMPLATE/**", "docs/ai-driven-development/issue-guidelines.md"],
         "domains": ["repository", "github", "ai-driven-development"],
         "activities": ["create_issue", "select_issue_template", "update_issue_template"],
         "topics": [
@@ -454,7 +457,39 @@
         "activities": ["analyze_findings", "prepare_intent", "update_audit_policy"],
         "topics": ["audit", "review", "verification", "operations", "intent", "policy"]
       },
-      "depends_on": ["documentation.policy"],
+      "depends_on": [
+        "documentation.policy",
+        "policy.audit-reporting",
+        "policy.guardrail-execution"
+      ],
+      "overrides": [],
+      "priority": 94
+    },
+    {
+      "id": "policy.audit-reporting",
+      "file": ".agents/skills/audit/references/reporting.md",
+      "applies_to": {
+        "paths": [],
+        "domains": ["repository", "harness"],
+        "activities": ["report_audit"],
+        "topics": ["audit"]
+      },
+      "depends_on": [],
+      "related": [],
+      "overrides": [],
+      "priority": 94
+    },
+    {
+      "id": "policy.guardrail-execution",
+      "file": ".agents/skills/guardrail-improvement/references/approved-change.md",
+      "applies_to": {
+        "paths": [],
+        "domains": ["repository", "harness"],
+        "activities": ["apply_guardrail_improvement"],
+        "topics": ["audit"]
+      },
+      "depends_on": [],
+      "related": [],
       "overrides": [],
       "priority": 94
     },
@@ -478,12 +513,11 @@
     },
     {
       "id": "policy.retrospective",
-      "file": "docs/harness/policies/retrospective.md",
+      "file": ".agents/skills/retrospective/references/retrospective.md",
       "applies_to": {
         "paths": [
           "AGENTS.md",
           ".agents/skills/retrospective/**",
-          "docs/harness/policies/retrospective.md",
           "docs/ai-driven-development/workflow.md",
           "docs/ai-driven-development/overview.md",
           "docs/ai-driven-development/glossary.md",
@@ -559,7 +593,7 @@
     },
     {
       "id": "policy.code-review",
-      "file": "docs/harness/policies/code-review.md",
+      "file": ".agents/skills/code-review/references/code-review.md",
       "applies_to": {
         "paths": [
           "AGENTS.md",
