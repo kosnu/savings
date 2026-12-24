@@ -200,7 +200,7 @@ overrides:
   undici@>=7.0.0 <7.24.0: ^8.0.0
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.2000
   vitest@*: 5.1.2
-  ws@>=8.0.0 <8.23.0: 8.23.2
+  ws@>=8.0.0 <8.23.0: 8.23.3
 
 importers:
 
@@ -4027,8 +4027,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+  ws@8.23.3:
+    resolution: {integrity: sha512-ezVYJPCegmCKBHT601xMRCmEkPIfkpOPwDjbAtrqG2JTYl5BlJgC5EUDoHRCq81oSMoqA0Tr0S4pns1xtL+PSg==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -5400,7 +5400,7 @@ snapshots:
 
   '@tanstack/devtools-event-bus@0.4.3':
     dependencies:
-      ws: 8.23.2
+      ws: 8.23.3
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -7261,7 +7261,7 @@ snapshots:
 
   ws@8.23.1: {}
 
-  ws@8.23.2: {}
+  ws@8.23.3: {}
 
   xml-name-validator@5.0.0: {}
 
