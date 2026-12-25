@@ -2,6 +2,7 @@ import { composeStories } from "@storybook/react-vite"
 import type { ReactElement } from "react"
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 
+import { i18next } from "../../../../i18n"
 import {
   type CategorySettingsResponseRow,
   createCategorySettingsHandlers,
@@ -10,7 +11,7 @@ import { server } from "../../../../test/msw/server"
 import { act, render, screen, waitFor, within } from "../../../../test/test-utils"
 import * as stories from "./CategorySettingsList.stories"
 
-const { Default } = composeStories(stories)
+const { Default, MobileEmojiPicker } = composeStories(stories)
 
 const defaultCategorySettingsResponse: CategorySettingsResponseRow[] = [
   {
@@ -56,6 +57,20 @@ async function renderCategorySettingsList(story: ReactElement) {
 describe("CategorySettingsList", () => {
   beforeEach(() => {
     server.resetHandlers(...createCategorySettingsHandlers())
+  })
+
+  test("MobileEmojiPicker の日本語表示中も共有言語と保存済みの言語を変えない", async () => {
+    const language = i18next.language
+    const saved = localStorage.getItem("appLanguage")
+
+    await MobileEmojiPicker.load()
+    await renderCategorySettingsList(<MobileEmojiPicker />)
+
+    expect(await screen.findByLabelText("Daily Necessities のカテゴリ設定")).toHaveTextContent(
+      "未設定",
+    )
+    expect(i18next.language).toBe(language)
+    expect(localStorage.getItem("appLanguage")).toBe(saved)
   })
 
   test("カテゴリ名とピン状態を表示する", async () => {

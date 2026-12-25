@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { I18nextProvider } from "react-i18next"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { i18next } from "../../../../i18n"
@@ -100,19 +101,18 @@ export const DesktopEmojiPicker: Story = {
   },
 }
 
+const japaneseI18n = i18next.cloneInstance({ lng: "ja" })
+
 export const MobileEmojiPicker: Story = {
   ...emojiPickerViewport(320, 568),
   tags: ["!visual-test", "browser-test", "dimension-test"],
-  beforeEach: async () => {
-    const language = i18next.language
-    const saved = localStorage.getItem("appLanguage")
-    await i18next.changeLanguage("ja")
-    return async () => {
-      await i18next.changeLanguage(language)
-      if (saved === null) localStorage.removeItem("appLanguage")
-      else localStorage.setItem("appLanguage", saved)
-    }
-  },
+  decorators: [
+    (Story) => (
+      <I18nextProvider i18n={japaneseI18n}>
+        <Story />
+      </I18nextProvider>
+    ),
+  ],
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "カテゴリを作成" }))
     const body = within(document.body)
