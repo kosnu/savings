@@ -17,7 +17,7 @@ when_to_read:
 # GitHub Issue Workflow
 
 `kosnu/savings` の新規Issueに設定する初期値を定める。
-テンプレートは[Issue Template Selection](issue-template-selection.md)、本文は[Intentの記述](../../ai-driven-development/issue-guidelines.md)に従う。
+テンプレートは[Issue Template Selection](../../../.agents/skills/issue-create/references/issue-template-selection.md)、本文は[Intentの記述](../../ai-driven-development/issue-guidelines.md)に従う。
 Issue作成の承認条件は、利用する作成手順に従う。
 
 ## Automationの初期値

@@ -148,9 +148,15 @@ func ResolveRules(root string, paths []string) ([]Rule, error) {
 		if !strings.HasSuffix(r.File, ".md") {
 			return nil, fmt.Errorf("rule %s: use the owning Markdown document instead of %s", r.ID, r.File)
 		}
-		if strings.HasPrefix(r.File, ".agents/skills/") || strings.HasPrefix(r.File, ".github/skills/") ||
+		if strings.HasPrefix(r.File, ".agents/skills/") && !skillReferencePath(r.File) ||
+			strings.HasPrefix(r.File, ".github/skills/") ||
 			(strings.HasPrefix(r.File, ".github/instructions/") && strings.HasSuffix(r.File, ".instructions.md")) {
 			return nil, fmt.Errorf("rule %s: use the owning document as file and put the instruction path in applies_to.paths: %s", r.ID, r.File)
+		}
+		if skill := skillReferenceOwner(r.File); skill != "" {
+			if info, err := os.Stat(filepath.Join(root, skill)); err != nil || !info.Mode().IsRegular() {
+				return nil, fmt.Errorf("rule %s: skill reference has no owning skill: %s", r.ID, r.File)
+			}
 		}
 		data, e := os.ReadFile(filepath.Join(root, r.File))
 		if e != nil {
@@ -220,7 +226,7 @@ func ResolveRules(root string, paths []string) ([]Rule, error) {
 			if e != nil {
 				return nil, e
 			}
-			if m {
+			if owner := skillReferenceOwner(r.File); m || owner != "" && (p == r.File || p == owner) {
 				selected[r.ID] = true
 			}
 		}
@@ -289,4 +295,18 @@ func ensureRules(required []RuleSource, provided []string) error {
 		}
 	}
 	return nil
+}
+
+func skillReferencePath(name string) bool {
+	parts := strings.Split(name, "/")
+	return len(parts) == 5 && parts[0] == ".agents" && parts[1] == "skills" &&
+		parts[2] != "" && parts[3] == "references" && parts[4] != "SKILL.md" && strings.HasSuffix(parts[4], ".md")
+}
+
+// 登録済みのスキル正本から入口を導出し、適用pathの重複登録を不要にする。
+func skillReferenceOwner(name string) string {
+	if !skillReferencePath(name) {
+		return ""
+	}
+	return strings.Join(strings.Split(name, "/")[:3], "/") + "/SKILL.md"
 }

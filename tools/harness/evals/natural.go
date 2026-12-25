@@ -38,7 +38,9 @@ func (o *naturalObservation) policyPath() string {
 	if o.variant == 0 {
 		return "docs/harness/policies/audit.md"
 	}
-	return "docs/harness/policies/code-review.md"
+	var index ruleIndex
+	_ = json.Unmarshal(o.files["docs/harness/rule-map.json"], &index)
+	return index.reviewPolicyPath()
 }
 
 // 従来のパス照合に加え、静的な cd と && で続くコマンドの相対パスを解決する。

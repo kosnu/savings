@@ -40,7 +40,7 @@ when_to_read:
 
 ## 使い方
 
-依頼の対象と実際の変更面を確認し、[Coreの規約解決](../ai-driven-development/aidd-checker-operations.md)で必須の正本を選びます。レビューでは[変更面ごとの参照先](policies/code-review.md#適用範囲)も確認します。
+依頼の対象と実際の変更面を確認し、[Coreの規約解決](../ai-driven-development/aidd-checker-operations.md)で必須の正本を選びます。レビューでは[変更面ごとの参照先](../../.agents/skills/code-review/references/code-review.md#適用範囲)も確認します。
 
 ## Rule Map Semantics
 

@@ -16,7 +16,7 @@ when_to_read:
 # Intentの記述
 
 IssueはIntentの伝達方法の一つであり、専用の形式やIssue作成を開発の前提にしない。
-[Issue template selection](../harness/policies/issue-template-selection.md)に従い、依頼の種類に合うtemplateを選ぶ。
+[Issue template selection](../../.agents/skills/issue-create/references/issue-template-selection.md)に従い、依頼の種類に合うtemplateを選ぶ。
 
 Issueに記す項目は[WorkflowのIntentの定義](workflow.md#intentと実行権限)に従う。
 担当者の作業手順を指定する必要がある場合は理由を添え、Issueでは「制約・参考情報」に記す。それ以外の設計・道具・作業順はagentが判断する。

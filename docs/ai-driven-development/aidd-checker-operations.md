@@ -34,7 +34,7 @@ rm /tmp/harness-rule-paths.json
 ```
 
 配列の各要素はrepository rootからの相対pathで指定する。この例では`ai-driven.checker`や`documentation.policy`など、
-対象pathに直接一致する規約・surface必須規約と、その依存closureが選ばれる。
+対象pathに直接一致する規約・surface必須規約、登録済みスキル正本（対象pathが正本自身または所有元の `SKILL.md` の場合）と、その依存closureが選ばれる。
 確認後は一時入力ファイルを削除する。
 
 全規約graphの検査は`rules`、実差分の選択は`check-changes`で行う。

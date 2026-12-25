@@ -15,16 +15,16 @@ See [Architecture](docs/architecture.md) for the project layout.
 - In Codex, read the [execution rules](docs/ai-driven-development/codex-adapter.md#ツール実行状態の保持) before tools. Use a [Goal](docs/ai-driven-development/codex-adapter.md#goal機能との接続) when permitted. Honor host requirements for explicit requests.
 - For development, use the [workflow](docs/ai-driven-development/workflow.md) to resume from current evidence and complete verification, review and authorized delivery.
 - Feedback or correction on implemented work, even in chat, triggers [Audit](docs/harness/policies/audit.md#audit). Present reviewed findings and reasons before editing. Continue delegated fixes. Feedback alone permits analysis. Guardrail and Intent improvements need explicit approval.
-- [Retrospective](docs/harness/policies/retrospective.md) requires an explicit request after Merge / Close.
+- [Retrospective](.agents/skills/retrospective/references/retrospective.md) requires an explicit request after Merge / Close.
 - Apply [Git Workflow](docs/harness/policies/git-workflow.md) to Git and GitHub. Resolve any uncertainty about target, diff, authority or safety before writing. Ship only verified staged content and modes.
-- Keep Issue bodies for [Intent](docs/ai-driven-development/issue-guidelines.md). Record any work history in comments only. Read the [Issue workflow](docs/harness/policies/github-issue-workflow.md) before creation or project registration.
+- Keep Issue bodies for [Intent](docs/ai-driven-development/issue-guidelines.md). Record any work history in comments only. For an Issue creation request, use [issue-create](.agents/skills/issue-create/SKILL.md). Read the [Issue workflow](docs/harness/policies/github-issue-workflow.md) before creation or project registration.
 
 ## Context and document routing
 
 Start with named files and the evidence needed for the decision. Read mandatory [rule map](docs/harness/rule-map.json) sources selected by Core, plus rules implied by behavior and their dependencies. Use front matter for discovery, ADRs for history and deprecated docs only for history or deprecated behavior.
 
 - Apply [Documentation Policy](docs/harness/policies/documentation-policy.md) to docs, agent definitions, harness structure and rule routing.
-- Follow [Code Review Policy](docs/harness/policies/code-review.md) for every review, including coverage and unresolved conflicts.
+- Follow [Code Review Policy](.agents/skills/code-review/references/code-review.md) for every review, including coverage and unresolved conflicts.
 - Before adding, moving or extracting Web components, read [Component Structure](apps/web/docs/policies/component-structure.md). Stop and clarify any conflicting request or review comment before editing.
 - Keep Actions YAML to triggers and short calls. Put logic in scripts. Pass pnpm script arguments directly unless the target requires `--`.
 
