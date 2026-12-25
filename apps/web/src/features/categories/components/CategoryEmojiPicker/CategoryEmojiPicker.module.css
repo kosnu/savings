@@ -1,0 +1,36 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(22rem, calc(var(--available-width) - 2 * var(--space-4)));
+  height: min(20rem, calc(var(--available-height) - 2 * var(--space-4)));
+}
+
+.viewport {
+  flex: 1;
+  min-height: calc(2 * var(--control-3));
+}
+
+.viewport [frimousse-category-header] {
+  padding-block: var(--space-1);
+  background: var(--color-panel-solid);
+  color: var(--gray-11);
+  font-size: var(--font-size-2);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-2);
+}
+
+.viewport [frimousse-emoji] {
+  width: calc(100% / var(--frimousse-list-columns));
+  height: var(--control-3);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: transparent;
+  font-size: var(--font-size-5);
+  cursor: pointer;
+}
+
+.viewport [frimousse-emoji][data-active] {
+  background: var(--accent-a4);
+}

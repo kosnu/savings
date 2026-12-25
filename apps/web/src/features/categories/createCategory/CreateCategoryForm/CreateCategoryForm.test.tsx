@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test } from "vite-plus/test"
 
 import settings from "../../../../../../../docs/harness/contracts/categories/settings.json"
 import { createCategorySettingsHandlers } from "../../../../test/msw/handlers/categorySettings"
+import { createEmojiHandlers } from "../../../../test/msw/handlers/emoji"
 import { server } from "../../../../test/msw/server"
 import { act, render, screen, waitFor, within } from "../../../../test/test-utils"
 import { createDeferred } from "../../../../test/utils/createDeferred"
@@ -65,6 +66,33 @@ describe("CreateCategoryForm", () => {
     await waitFor(() => {
       expect(onSuccess).toHaveBeenCalledTimes(1)
     })
+  })
+
+  test("検索で選んだ絵文字で直接入力を置き換え、作成時だけ送信する", async () => {
+    const requests: unknown[] = []
+    server.use(
+      ...createEmojiHandlers(),
+      http.post(CREATE_CATEGORY_WITH_PIN_URL, async ({ request }) => {
+        requests.push(await request.json())
+        return HttpResponse.json(999)
+      }),
+    )
+    const { user } = await renderStory(<Default />)
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "交通費")
+    const emoji = screen.getByRole("textbox", { name: "Emoji" })
+    await user.type(emoji, "🚃")
+    await user.click(screen.getByRole("button", { name: "Choose emoji" }))
+    await user.type(await screen.findByRole("searchbox", { name: "Search emoji" }), "bicycle")
+    await user.click(await screen.findByRole("gridcell", { name: "Bicycle" }))
+    expect(emoji).toHaveValue("🚲")
+    expect(requests).toHaveLength(0)
+    await user.click(screen.getByRole("button", { name: "Create" }))
+    await waitFor(() =>
+      expect(requests).toEqual([
+        expect.objectContaining({ p_category_name: "交通費", p_emoji: "🚲" }),
+      ]),
+    )
+    await waitFor(() => expect(emoji).toHaveValue(""))
   })
 
   test("絵文字を貼り付け、カテゴリ名とは別に同じ作成リクエストで送る", async () => {
@@ -165,6 +193,7 @@ describe("CreateCategoryForm", () => {
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: /Name/ })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: "Emoji" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Choose emoji" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: "Budget" })).toBeDisabled()
     expect(screen.getByRole("checkbox", { name: "Pin category" })).toHaveAttribute(
       "aria-disabled",

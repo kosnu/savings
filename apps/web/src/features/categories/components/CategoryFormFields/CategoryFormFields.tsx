@@ -8,6 +8,7 @@ import { Checkbox } from "../../../../components/inputs/Checkbox"
 import { TextField } from "../../../../components/inputs/TextField"
 import { Flex } from "../../../../components/layout/Layout"
 import { getErrorMessages } from "../../../../utils/getErrorMessages"
+import { CategoryEmojiPicker } from "../CategoryEmojiPicker"
 
 interface CategoryFormFieldsProps {
   name: string
@@ -78,18 +79,21 @@ export function CategoryFormFields({
       </BaseField>
       <BaseField>
         <FieldLabel htmlFor={emojiInputId}>{t("categories.emoji")}</FieldLabel>
-        <TextField
-          disabled={disabled}
-          id={emojiInputId}
-          name="emoji"
-          value={emoji}
-          aria-label={t("categories.emoji")}
-          aria-describedby={hasEmojiError ? emojiErrorId : undefined}
-          aria-invalid={hasEmojiError}
-          onChange={(event) => {
-            onEmojiChange(event.target.value)
-          }}
-        />
+        <Flex gap="2" align="center">
+          <TextField
+            disabled={disabled}
+            id={emojiInputId}
+            name="emoji"
+            value={emoji}
+            aria-label={t("categories.emoji")}
+            aria-describedby={hasEmojiError ? emojiErrorId : undefined}
+            aria-invalid={hasEmojiError}
+            onChange={(event) => {
+              onEmojiChange(event.target.value)
+            }}
+          />
+          <CategoryEmojiPicker disabled={disabled} onSelect={onEmojiChange} />
+        </Flex>
         <span id={emojiErrorId} aria-live="polite">
           <FieldMessages error={hasEmojiError} messages={emojiErrorMessages} />
         </span>
