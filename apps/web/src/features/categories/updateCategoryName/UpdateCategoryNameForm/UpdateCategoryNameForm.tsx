@@ -56,7 +56,7 @@ export function UpdateCategoryNameForm({
   const refreshFailed = submitErrorMessage === "categories.refreshFailed"
   const defaultValues: UpdateCategoryNameFormValues = {
     name: category.name,
-    emoji: categoryEmojiSchema.safeParse(category.emoji).data ?? "",
+    emoji: category.emoji ?? "",
     budgetAmount: category.budgetStatus === "amount" ? String(category.budgetAmount ?? "") : "",
     pinned: category.pinned,
   }
@@ -133,40 +133,44 @@ export function UpdateCategoryNameForm({
         {submitErrorMessage ? (
           <Callout aria-live="polite">{translateMessage(t, submitErrorMessage)}</Callout>
         ) : null}
-        <form.Subscribe
-          selector={(state) => ({ isSubmitting: state.isSubmitting, emoji: state.values.emoji })}
-        >
-          {({ isSubmitting, emoji }) => (
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
             <form.Field name="name">
               {(nameField) => (
                 <form.Field name="budgetAmount">
                   {(budgetField) => (
                     <form.Field name="pinned">
                       {(pinnedField) => (
-                        <CategoryFormFields
-                          name={nameField.state.value}
-                          nameErrors={nameField.state.meta.errors}
-                          emoji={emoji}
-                          onEmojiChange={(value) => {
-                            form.setFieldValue("emoji", value)
-                          }}
-                          budgetAmount={budgetField.state.value}
-                          budgetErrors={budgetField.state.meta.errors}
-                          pinned={pinnedField.state.value}
-                          disabled={isSubmitting || isPending || refreshFailed}
-                          onNameChange={(name) => {
-                            nameField.handleChange(name)
-                            setSubmitErrorMessage(undefined)
-                          }}
-                          onBudgetAmountChange={(budgetAmount) => {
-                            budgetField.handleChange(budgetAmount)
-                            setSubmitErrorMessage(undefined)
-                          }}
-                          onPinnedChange={(pinned) => {
-                            pinnedField.handleChange(pinned)
-                            setSubmitErrorMessage(undefined)
-                          }}
-                        />
+                        <form.Field name="emoji">
+                          {(emojiField) => (
+                            <CategoryFormFields
+                              name={nameField.state.value}
+                              nameErrors={nameField.state.meta.errors}
+                              emoji={emojiField.state.value}
+                              emojiErrors={emojiField.state.meta.errors}
+                              onEmojiChange={(value) => {
+                                emojiField.handleChange(value)
+                                setSubmitErrorMessage(undefined)
+                              }}
+                              budgetAmount={budgetField.state.value}
+                              budgetErrors={budgetField.state.meta.errors}
+                              pinned={pinnedField.state.value}
+                              disabled={isSubmitting || isPending || refreshFailed}
+                              onNameChange={(name) => {
+                                nameField.handleChange(name)
+                                setSubmitErrorMessage(undefined)
+                              }}
+                              onBudgetAmountChange={(budgetAmount) => {
+                                budgetField.handleChange(budgetAmount)
+                                setSubmitErrorMessage(undefined)
+                              }}
+                              onPinnedChange={(pinned) => {
+                                pinnedField.handleChange(pinned)
+                                setSubmitErrorMessage(undefined)
+                              }}
+                            />
+                          )}
+                        </form.Field>
                       )}
                     </form.Field>
                   )}

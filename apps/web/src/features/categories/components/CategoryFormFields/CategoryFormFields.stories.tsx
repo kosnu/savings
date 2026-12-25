@@ -13,6 +13,7 @@ const meta = {
   args: {
     name: "",
     emoji: "",
+    emojiErrors: [],
     onEmojiChange: fn(),
     nameErrors: [],
     budgetAmount: "",
@@ -64,6 +65,8 @@ export const Default: Story = {}
 
 export const ValidationError: Story = {
   args: {
+    emoji: "🍜🍣",
+    emojiErrors: [{ message: "validation.categoryEmoji.invalid" }],
     nameErrors: [{ message: "Category name cannot be empty" }],
     budgetErrors: [{ message: "Amount must be a number" }],
   },

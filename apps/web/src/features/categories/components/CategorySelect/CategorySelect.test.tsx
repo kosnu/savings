@@ -75,8 +75,8 @@ describe("CategorySelect", () => {
     )
 
     await user.click(screen.getByRole("combobox"))
-    await user.click(await screen.findByRole("option", { name: "食費 🍽️" }))
-    expect(screen.getByRole("combobox")).toHaveTextContent("食費 🍽️")
+    await user.click(await screen.findByRole("option", { name: "🍽️ 食費" }))
+    expect(screen.getByRole("combobox")).toHaveTextContent("🍽️ 食費")
     expect(onChange).toHaveBeenCalledWith("10")
   })
 

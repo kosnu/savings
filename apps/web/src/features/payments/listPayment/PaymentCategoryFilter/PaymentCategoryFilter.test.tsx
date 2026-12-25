@@ -142,10 +142,10 @@ describe("PaymentCategoryFilter", () => {
       queryClient,
     })
 
-    await selectCategoryFilterOption(user, "交通費 🚃")
+    await selectCategoryFilterOption(user, "🚃 交通費")
     await waitFor(() => {
       expect(screen.getByRole("combobox", { name: /category filter/i })).toHaveTextContent(
-        "交通費 🚃",
+        "🚃 交通費",
       )
     })
     expect(router.state.location.search.category).toBe("10")

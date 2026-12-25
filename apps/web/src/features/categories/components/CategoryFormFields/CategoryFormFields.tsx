@@ -5,15 +5,14 @@ import { useTranslation } from "react-i18next"
 import { AmountInput } from "../../../../components/inputs/AmountInput"
 import { BaseField, FieldLabel, FieldMessages } from "../../../../components/inputs/BaseField"
 import { Checkbox } from "../../../../components/inputs/Checkbox"
-import { Select } from "../../../../components/inputs/Select"
 import { TextField } from "../../../../components/inputs/TextField"
 import { Flex } from "../../../../components/layout/Layout"
 import { getErrorMessages } from "../../../../utils/getErrorMessages"
-import { categoryEmojiSchema } from "../../categorySchema"
 
 interface CategoryFormFieldsProps {
   name: string
   emoji: string
+  emojiErrors: (StandardSchemaV1Issue | undefined)[]
   onEmojiChange: (emoji: string) => void
   nameErrors: (StandardSchemaV1Issue | undefined)[]
   budgetAmount: string | number | undefined
@@ -29,6 +28,7 @@ export function CategoryFormFields({
   name,
   nameErrors,
   emoji,
+  emojiErrors,
   onEmojiChange,
   budgetAmount,
   budgetErrors,
@@ -39,13 +39,16 @@ export function CategoryFormFields({
   onPinnedChange,
 }: CategoryFormFieldsProps) {
   const nameInputId = useId()
-  const emojiInputId = useId()
   const nameErrorId = useId()
+  const emojiInputId = useId()
+  const emojiErrorId = useId()
   const budgetInputId = useId()
   const budgetMessagesId = useId()
   const { t } = useTranslation()
   const nameErrorMessages = getErrorMessages(nameErrors) ?? []
   const hasNameError = nameErrorMessages.length > 0
+  const emojiErrorMessages = getErrorMessages(emojiErrors) ?? []
+  const hasEmojiError = emojiErrorMessages.length > 0
   const budgetErrorMessages = getErrorMessages(budgetErrors) ?? []
   const hasBudgetError = budgetErrorMessages.length > 0
   const budgetMessages = hasBudgetError ? budgetErrorMessages : [t("categories.budgetHelp")]
@@ -75,22 +78,21 @@ export function CategoryFormFields({
       </BaseField>
       <BaseField>
         <FieldLabel htmlFor={emojiInputId}>{t("categories.emoji")}</FieldLabel>
-        <Select
+        <TextField
+          disabled={disabled}
           id={emojiInputId}
           name="emoji"
-          aria-label={t("categories.emoji")}
-          disabled={disabled}
           value={emoji}
-          alignItemWithTrigger={false}
-          items={categoryEmojiSchema.options.map((value) => ({
-            value,
-            label: value === "" ? t("categories.noEmoji") : value,
-            muted: !value,
-          }))}
-          onValueChange={(value) => {
-            if (value !== null) onEmojiChange(value)
+          aria-label={t("categories.emoji")}
+          aria-describedby={hasEmojiError ? emojiErrorId : undefined}
+          aria-invalid={hasEmojiError}
+          onChange={(event) => {
+            onEmojiChange(event.target.value)
           }}
         />
+        <span id={emojiErrorId} aria-live="polite">
+          <FieldMessages error={hasEmojiError} messages={emojiErrorMessages} />
+        </span>
       </BaseField>
       <BaseField>
         <FieldLabel htmlFor={budgetInputId}>{t("categories.budget")}</FieldLabel>

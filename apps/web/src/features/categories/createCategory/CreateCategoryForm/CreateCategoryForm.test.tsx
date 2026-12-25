@@ -67,7 +67,7 @@ describe("CreateCategoryForm", () => {
     })
   })
 
-  test("絵文字を選び、カテゴリ名とは別に同じ作成リクエストで送る", async () => {
+  test("絵文字を貼り付け、カテゴリ名とは別に同じ作成リクエストで送る", async () => {
     let body: unknown
     server.use(
       http.post(CREATE_CATEGORY_WITH_PIN_URL, async ({ request }) => {
@@ -76,45 +76,39 @@ describe("CreateCategoryForm", () => {
       }),
     )
     const { user } = await renderStory(<Default />)
-    const emoji = screen.getByRole("combobox", { name: "Emoji" })
-    expect(emoji).toHaveTextContent("None")
+    const emoji = screen.getByRole("textbox", { name: "Emoji" })
+    expect(emoji).toHaveValue("")
     await user.type(screen.getByRole("textbox", { name: "Name" }), "交通費")
     await user.click(emoji)
-    await user.click(await screen.findByRole("option", { name: "🚃" }))
-    expect(emoji).toHaveTextContent("🚃")
+    await user.paste("🚲")
+    expect(emoji).toHaveValue("🚲")
     expect(emoji).toHaveFocus()
     await user.click(screen.getByRole("button", { name: "Create" }))
 
-    await waitFor(() => expect(body).toMatchObject({ p_category_name: "交通費", p_emoji: "🚃" }))
-    await waitFor(() => expect(emoji).toHaveTextContent("None"))
+    await waitFor(() => expect(body).toMatchObject({ p_category_name: "交通費", p_emoji: "🚲" }))
+    await waitFor(() => expect(emoji).toHaveValue(""))
   })
 
-  test("絵文字の候補を選ばず閉じても選択値を維持し、再度開ける", async () => {
-    const { user } = await renderStory(<Default />)
-    const emoji = screen.getByRole("combobox", { name: "Emoji" })
-    const name = screen.getByRole("textbox", { name: "Name" })
-    await user.click(emoji)
-    await user.click(await screen.findByRole("option", { name: "🍽️" }))
-    await user.click(emoji)
-    await screen.findByRole("listbox")
-    await user.keyboard("{Escape}")
-    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
-    expect(emoji).toHaveFocus()
-    expect(emoji).toHaveTextContent("🍽️")
+  test("絵文字以外の入力を保持してエラーを示し、修正後は作成できる", async () => {
+    const onSuccess = fn()
+    const { user } = await renderStory(<Default onSuccess={onSuccess} />)
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "食費")
+    const emoji = screen.getByRole("textbox", { name: "Emoji" })
+    await user.type(emoji, "food")
+    await user.click(screen.getByRole("button", { name: "Create" }))
 
-    await user.click(emoji)
-    await screen.findByRole("listbox")
-    await user.click(emoji)
-    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
-    expect(emoji).toHaveFocus()
-    expect(emoji).toHaveTextContent("🍽️")
+    await waitFor(() =>
+      expect(emoji).toHaveAccessibleDescription("Enter one emoji or leave it blank."),
+    )
+    expect(emoji).toHaveValue("food")
+    expect(emoji).toHaveAttribute("aria-invalid", "true")
+    expect(onSuccess).not.toHaveBeenCalled()
 
-    await user.click(emoji)
-    await screen.findByRole("listbox")
-    await user.click(name)
-    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
-    expect(name).toHaveFocus()
-    expect(emoji).toHaveTextContent("🍽️")
+    await user.clear(emoji)
+    await user.type(emoji, "🍜")
+    await user.click(screen.getByRole("button", { name: "Create" }))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+    expect(emoji).toHaveAttribute("aria-invalid", "false")
   })
 
   test.each(settings.create)("$name", async ({ given, then }) => {
@@ -170,7 +164,7 @@ describe("CreateCategoryForm", () => {
     expect(createButton).toBeDisabled()
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: /Name/ })).toBeDisabled()
-    expect(screen.getByRole("combobox", { name: "Emoji" })).toBeDisabled()
+    expect(screen.getByRole("textbox", { name: "Emoji" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: "Budget" })).toBeDisabled()
     expect(screen.getByRole("checkbox", { name: "Pin category" })).toHaveAttribute(
       "aria-disabled",

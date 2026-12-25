@@ -36,7 +36,7 @@ describe("fetchCategorySettingsItems", () => {
   it("カテゴリ設定行と有効予算を取得して正規化する", async () => {
     server.resetHandlers(
       ...createCategorySettingsHandlers({
-        response: [foodCategoryPinned, dailyNecessitiesCategory],
+        response: [{ ...foodCategoryPinned, emoji: "👩‍🍳" }, dailyNecessitiesCategory],
         budgetResponse: [
           { category_id: 10, status: "amount", amount: 0 },
           { category_id: 20, status: "none", amount: null },
@@ -52,6 +52,7 @@ describe("fetchCategorySettingsItems", () => {
           id: 10,
           bookId: 1,
           name: "Food",
+          emoji: "👩‍🍳",
         },
         pinned: true,
         budgetStatus: "amount",

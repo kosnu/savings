@@ -202,7 +202,7 @@ describe("CategoryTotals", () => {
     )
     renderStory()
 
-    expect(await screen.findByText("Food 🍽️")).toBeInTheDocument()
+    expect(await screen.findByText("🍽️ Food")).toBeInTheDocument()
     expect(await screen.findByText("Daily Necessities")).toBeInTheDocument()
     expect(await screen.findByText("Uncategorized")).toBeInTheDocument()
     expect(

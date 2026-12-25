@@ -1,6 +1,8 @@
 alter table public.categories
   add column emoji text
-  constraint categories_emoji_check check (char_length(emoji) <= 16 and emoji ~ '[^[:space:]]');
+  constraint categories_emoji_check check (
+    char_length(emoji) between 1 and 16 and emoji !~ '[[:space:]]'
+  );
 
 -- 既定引数を持つ同名関数が重複しないように旧シグネチャを置き換える。
 drop function public.create_category_with_pin_and_budget(text, boolean, date, integer);
