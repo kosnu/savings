@@ -199,6 +199,7 @@ overrides:
   eslint: 10.17.0
   undici@>=7.0.0 <7.24.0: ^8.0.0
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus:peer: '*'
   vitest@*: 5.1.2
   ws@>=8.0.0 <8.23.0: 8.23.4
 
