@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -21,8 +22,20 @@ class AuditBeforeEdit(unittest.TestCase):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.path = Path(work.name) / "session.jsonl"
+        self.repo = self.path.parent / "repo"
+        self.repo.mkdir()
+        self.git("init", "-q", "-b", "issue-123/first")
+        script = "tools/harness/audit_before_edit.py"
+        (self.repo / script).parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / script, self.repo / script)
+        self.git("add", script)
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                 "-c", "commit.gpgSign=false", "commit", "-qm", "fixture")
         self.append("turn_context", turn_id="current")
         self.message("先頭も含めて集計して", role="user")
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *args], cwd=self.repo, check=True)
 
     def append(self, kind, **payload):
         with self.path.open("a") as file:
@@ -34,20 +47,20 @@ class AuditBeforeEdit(unittest.TestCase):
 
     def blocked(self, command=None, **changes):
         event = {
-            "hook_event_name": "PreToolUse", "turn_id": "current",
+            "hook_event_name": "PreToolUse", "turn_id": "current", "session_id": "parent",
             "transcript_path": str(self.path),
             "tool_name": "Bash" if command else "apply_patch",
             "tool_input": {"command": command or "*** Begin Patch\n*** Add File: x\n+1\n*** End Patch"},
             **changes,
         }
         config = json.loads((ROOT / ".codex/hooks.json").read_text())
-        for group in config["hooks"]["PreToolUse"]:
-            if not re.search(group["matcher"], event["tool_name"]):
+        for group in config["hooks"][event["hook_event_name"]]:
+            if not re.search(group.get("matcher", ""), event.get("agent_type", event["tool_name"])):
                 continue
             for hook in group["hooks"]:
                 self.assertEqual(hook["type"], "command")
                 self.assertFalse(hook.get("async"))
-                result = subprocess.run(["sh", "-c", hook["command"]], cwd=ROOT / "tools",
+                result = subprocess.run(["sh", "-c", hook["command"]], cwd=self.repo / "tools",
                                         text=True, input=json.dumps(event), capture_output=True, check=True)
                 if result.stdout:
                     output = json.loads(result.stdout)["hookSpecificOutput"]
@@ -57,9 +70,30 @@ class AuditBeforeEdit(unittest.TestCase):
                     return True
         return False
 
+    def review(self, turn="current", verdict="pass", text=REPORT, observed=True,
+               agent="audit-reviewer", started=True, investigate=True, child_id="child"):
+        if started:
+            self.append("event_msg", type="item_completed", turn_id=turn,
+                        item={"type": "SubAgentActivity", "kind": "started", "agent_thread_id": child_id})
+        if investigate:
+            self.judgment(agent, child_id, "facts", "investigated", "", observed)
+        self.judgment(agent, child_id, "review", verdict, text, observed)
+
+    def judgment(self, agent, child_id, turn, verdict, text, observed):
+        child = self.path.parent / "child.jsonl"
+        child.write_text(json.dumps({"type": "event_msg", "payload": {
+            "type": "item_completed", "turn_id": turn,
+            "item": {"type": "CommandExecution", "status": "completed", "exit_code": 0}
+        }}) if observed else "")
+        answer = {"verdict": verdict, "reason": "対象コードと計算を照合", "analysis": text}
+        self.blocked(hook_event_name="SubagentStop", agent_type=agent, agent_id=child_id,
+                     turn_id=turn, agent_transcript_path=str(child),
+                     last_assistant_message=json.dumps(answer))
+
     def test_feedback_then_delegated_edit_then_additional_feedback(self):
         self.assertTrue(self.blocked())
         self.assertTrue(self.blocked("python3 fix.py"))
+        self.review()
         self.message(REPORT)
         self.assertFalse(self.blocked())
         self.assertFalse(self.blocked("python3 fix.py"))
@@ -68,6 +102,7 @@ class AuditBeforeEdit(unittest.TestCase):
 
     def test_only_current_visible_analysis_opens_the_gate(self):
         self.message(REPORT, role="user")
+        self.review()
         self.assertTrue(self.blocked())
         self.append("response_item", type="function_call_output", output=REPORT)
         self.assertTrue(self.blocked())
@@ -92,6 +127,7 @@ class AuditBeforeEdit(unittest.TestCase):
         self.assertTrue(self.blocked())
 
     def test_revised_decision_and_unreadable_history(self):
+        self.review()
         self.message(REPORT)
         self.message("追加確認の結果、変更不要と判断しました。")
         self.assertTrue(self.blocked())
@@ -139,6 +175,7 @@ class AuditBeforeEdit(unittest.TestCase):
                 self.message(declaration)
                 self.assertTrue(self.blocked(turn_id=turn))
                 self.assertTrue(self.blocked("python3 fix.py", turn_id=turn))
+            self.review(turn)
             self.message(REPORT)
             self.assertFalse(self.blocked(turn_id=turn))
             previous = turn
@@ -153,6 +190,7 @@ class AuditBeforeEdit(unittest.TestCase):
         self.message("表示も変えて", role="user")
         self.message(CONTINUE)
         self.assertTrue(self.blocked())
+        self.review()
         self.message(REPORT)
         self.assertFalse(self.blocked())
 
@@ -175,3 +213,77 @@ class AuditBeforeEdit(unittest.TestCase):
         self.message("集計範囲を直して", role="user")
         self.message(NEW)
         self.assertTrue(self.blocked(turn_id="second"))
+
+    def test_self_report_unrelated_review_and_changed_analysis_are_rejected(self):
+        self.message(REPORT)
+        self.assertTrue(self.blocked())
+        self.review(agent="other")
+        self.assertTrue(self.blocked())
+        self.review(observed=False)
+        self.assertTrue(self.blocked())
+        self.review()
+        self.assertTrue(self.blocked())  # 合格前の同じ文面では開かない。
+        self.message(REPORT.replace("35", "99"))
+        self.assertTrue(self.blocked())
+        self.message(REPORT)
+        self.assertFalse(self.blocked())
+        self.assertTrue(self.blocked(session_id="another"))
+        self.review(verdict="fail")
+        self.assertTrue(self.blocked())
+        self.message("別の指摘", role="user")
+        self.review(started=False)
+        self.message(REPORT)
+        self.assertTrue(self.blocked())
+
+    def test_invalid_verdict_revokes_earlier_pass(self):
+        self.review()
+        self.message(REPORT)
+        self.assertFalse(self.blocked())
+        self.blocked(hook_event_name="SubagentStop", agent_type="audit-reviewer",
+                     agent_id="child", turn_id="review", last_assistant_message="合格")
+        self.message(REPORT)
+        self.assertTrue(self.blocked())
+        unknown = "根拠は未確認です。原因は未確認です。今修正するのは未確認です。確認方法は未確認です。"
+        self.review(text=unknown)
+        self.message(unknown)
+        self.assertTrue(self.blocked())
+
+    def test_direct_pass_and_another_reviewers_investigation_do_not_count(self):
+        self.review(investigate=False)
+        self.message(REPORT)
+        self.assertTrue(self.blocked())
+        self.judgment("audit-reviewer", "child", "facts", "investigated", "", True)
+        self.judgment("audit-reviewer", "child", "facts", "pass", REPORT, True)
+        self.message(REPORT)
+        self.assertTrue(self.blocked())
+        self.review(investigate=False, child_id="another")
+        self.message(REPORT)
+        self.assertTrue(self.blocked())
+
+    def test_existing_work_before_installation_is_not_new(self):
+        self.message(NEW)
+        (self.repo / "result").write_text("1")
+        self.assertTrue(self.blocked())
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.git("add", "result")
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                 "-c", "commit.gpgSign=false", "commit", "-qm", "implementation")
+        self.assertTrue(self.blocked())
+        self.review()
+        self.message(REPORT)
+        self.assertFalse(self.blocked())
+
+    def test_stop_carries_completion_across_sessions_without_reusing_review(self):
+        self.message(NEW)
+        self.append("event_msg", type="item_completed", turn_id="current",
+                    item={"type": "FileChange", "status": "completed"})
+        self.blocked(hook_event_name="Stop")
+        self.path = self.path.parent / "fresh.jsonl"
+        self.append("turn_context", turn_id="current")
+        self.message("直して", role="user")
+        self.message(NEW)
+        self.assertTrue(self.blocked())
+        self.git("switch", "-qc", "issue-123/second")
+        self.assertTrue(self.blocked())
+        self.git("switch", "-qc", "issue-456/independent")
+        self.assertFalse(self.blocked())
