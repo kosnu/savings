@@ -60,7 +60,7 @@
     "@vitest/coverage-v8": "catalog:",
     "cf": "1.2.0",
     "jsdom": "31.3.0",
-    "msw": "3.0.11",
+    "msw": "3.0.12",
     "msw-storybook-addon": "3.0.4",
     "playwright": "1.66.1",
     "react-docgen": "8.0.5",
