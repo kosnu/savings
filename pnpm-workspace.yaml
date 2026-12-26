@@ -1,7 +1,6 @@
 packages:
   - apps/*
 allowBuilds:
-  "@sentry/cli": true
   esbuild: true
   msw: true
   sharp: true
@@ -24,12 +23,3 @@ overrides:
   vitest@*: "catalog:"
   ws@>=8.0.0 <8.23.0: "8.23.4"
 savePrefix: ""
-minimumReleaseAgeExclude:
-  # Security update: GHSA-ghv9-86vm-4v8m
-  - cross-spawn@7.1.2
-  # Renovate security update: esbuild@0.28.1
-  - esbuild@0.28.1
-  # Security update: GHSA-3924-r96c-gp9w
-  - minimatch@11.0.10
-  # Security update: GHSA-hp5p-9wvv-f553
-  - glob@14.0.9
