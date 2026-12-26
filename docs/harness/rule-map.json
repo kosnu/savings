@@ -455,6 +455,8 @@
         "paths": [
           ".codex/hooks.json",
           ".codex/agents/audit-reviewer.toml",
+          "AGENTS.md",
+          "docs/harness/policies/audit.md",
           "tools/harness/audit_before_edit.py",
           "tools/harness/tests/test_audit_before_edit.py",
           "docs/ai-driven-development/codex-adapter.md"

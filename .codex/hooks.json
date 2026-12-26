@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "common=$(git rev-parse --path-format=absolute --git-common-dir) && python3 -I \"$common/../tools/harness/audit_before_edit.py\" || { echo '編集前の審査を検査できませんでした' >&2; exit 2; }"
+            "command": "common=$(git rev-parse --path-format=absolute --git-common-dir) && python3 -I \"$common/../tools/harness/audit_before_edit.py\" || { echo '編集前の審査を検査できませんでした' >&2; exit 1; }"
           }
         ]
       }
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "common=$(git rev-parse --path-format=absolute --git-common-dir) && python3 -I \"$common/../tools/harness/audit_before_edit.py\" || { echo '編集前の審査を検査できませんでした' >&2; exit 2; }"
+            "command": "common=$(git rev-parse --path-format=absolute --git-common-dir) && python3 -I \"$common/../tools/harness/audit_before_edit.py\" || { echo '編集前の審査を検査できませんでした' >&2; exit 1; }"
           }
         ]
       }
