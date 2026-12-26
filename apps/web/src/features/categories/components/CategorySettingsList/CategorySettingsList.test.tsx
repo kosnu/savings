@@ -7,6 +7,7 @@ import {
   type CategorySettingsResponseRow,
   createCategorySettingsHandlers,
 } from "../../../../test/msw/handlers/categorySettings"
+import { createEmojiHandlers } from "../../../../test/msw/handlers/emoji"
 import { server } from "../../../../test/msw/server"
 import { act, render, screen, waitFor, within } from "../../../../test/test-utils"
 import * as stories from "./CategorySettingsList.stories"
@@ -59,16 +60,30 @@ describe("CategorySettingsList", () => {
     server.resetHandlers(...createCategorySettingsHandlers())
   })
 
-  test("MobileEmojiPicker の日本語表示中も共有言語と保存済みの言語を変えない", async () => {
+  test("MobileEmojiPicker の日本語表示が共有言語、保存設定、次の Story に影響しない", async () => {
     const language = i18next.language
     const saved = localStorage.getItem("appLanguage")
 
     await MobileEmojiPicker.load()
-    await renderCategorySettingsList(<MobileEmojiPicker />)
+    server.use(...createEmojiHandlers())
+    const { user, unmount } = await renderCategorySettingsList(<MobileEmojiPicker />)
 
     expect(await screen.findByLabelText("Daily Necessities のカテゴリ設定")).toHaveTextContent(
       "未設定",
     )
+    await user.click(screen.getByRole("button", { name: "カテゴリを作成" }))
+    const icon = screen.getByRole("textbox", { name: "アイコン" })
+    await user.click(screen.getByRole("button", { name: "絵文字を選ぶ" }))
+    const sushi = await screen.findByRole("gridcell", { name: "すし" })
+    expect(screen.getByRole("searchbox", { name: "絵文字を検索" })).not.toHaveFocus()
+    await user.click(sushi)
+    expect(icon).toHaveValue("🍣")
+    expect(i18next.language).toBe(language)
+    expect(localStorage.getItem("appLanguage")).toBe(saved)
+    unmount()
+
+    await renderCategorySettingsList(<Default />)
+    expect(await screen.findByRole("button", { name: "Create category" })).toBeVisible()
     expect(i18next.language).toBe(language)
     expect(localStorage.getItem("appLanguage")).toBe(saved)
   })
@@ -161,7 +176,7 @@ describe("CategorySettingsList", () => {
     await user.click(screen.getByRole("button", { name: "Edit 食費 category" }))
     const dialog = within(await screen.findByRole("dialog"))
     expect(dialog.getByRole("textbox", { name: "Name" })).toHaveValue("食費")
-    const emoji = dialog.getByRole("textbox", { name: "Emoji" })
+    const emoji = dialog.getByRole("textbox", { name: "Icon" })
     expect(emoji).toHaveValue("🍽️")
     await user.clear(emoji)
     await user.paste("👩‍🍳")
@@ -179,7 +194,7 @@ describe("CategorySettingsList", () => {
     expect(food.getByText("¥30,000")).toBeInTheDocument()
 
     await reopened.user.click(food.getByRole("button", { name: "Edit 食費 category" }))
-    const savedEmoji = await screen.findByRole("textbox", { name: "Emoji" })
+    const savedEmoji = await screen.findByRole("textbox", { name: "Icon" })
     expect(savedEmoji).toHaveValue("👩‍🍳")
     await reopened.user.clear(savedEmoji)
     await reopened.user.click(screen.getByRole("button", { name: "Save" }))
@@ -191,7 +206,7 @@ describe("CategorySettingsList", () => {
     const { user } = await renderCategorySettingsList(<Default />)
     await user.click(await screen.findByRole("button", { name: "Edit Food category" }))
     const dialog = within(await screen.findByRole("dialog"))
-    const emoji = dialog.getByRole("textbox", { name: "Emoji" })
+    const emoji = dialog.getByRole("textbox", { name: "Icon" })
     await user.type(emoji, "🍽️")
     server.use(...createCategorySettingsHandlers({ error: true }))
     await user.click(dialog.getByRole("button", { name: "Save" }))

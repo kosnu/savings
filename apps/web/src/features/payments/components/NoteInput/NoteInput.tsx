@@ -47,10 +47,10 @@ export function NoteInput({ bookId, autoFocus, disabled, id, size = "2", value, 
         if (reason === "input-change" || reason === "item-press") onChange(next)
       }}
     >
-      <Combobox.InputGroup className={styles.group} aria-label={t("payments.note.label")}>
+      <Combobox.InputGroup className={selection.group} aria-label={t("payments.note.label")}>
         <Combobox.Input
           ref={inputRef}
-          render={<TextField size={size} className={styles.input} />}
+          render={<TextField size={size} className={selection.input} />}
           autoFocus={autoFocus}
           id={id}
           name="note"
@@ -69,7 +69,7 @@ export function NoteInput({ bookId, autoFocus, disabled, id, size = "2", value, 
         <Combobox.Trigger
           type="button"
           data-size={size}
-          className={`${sizes.control} ${selection.trigger} ${styles.trigger}`}
+          className={`${sizes.control} ${selection.trigger}`}
           aria-label={t("payments.note.toggleSuggestions")}
           onMouseDown={(event) => {
             // タップでも入力欄にフォーカスを置き、候補を選んだ後に続けて入力できるようにする。

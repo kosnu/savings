@@ -78,22 +78,15 @@ export function CategoryFormFields({
         </span>
       </BaseField>
       <BaseField>
-        <FieldLabel htmlFor={emojiInputId}>{t("categories.emoji")}</FieldLabel>
-        <Flex gap="2" align="center">
-          <TextField
-            disabled={disabled}
-            id={emojiInputId}
-            name="emoji"
-            value={emoji}
-            aria-label={t("categories.emoji")}
-            aria-describedby={hasEmojiError ? emojiErrorId : undefined}
-            aria-invalid={hasEmojiError}
-            onChange={(event) => {
-              onEmojiChange(event.target.value)
-            }}
-          />
-          <CategoryEmojiPicker disabled={disabled} onSelect={onEmojiChange} />
-        </Flex>
+        <FieldLabel htmlFor={emojiInputId}>{t("categories.icon")}</FieldLabel>
+        <CategoryEmojiPicker
+          disabled={disabled}
+          id={emojiInputId}
+          value={emoji}
+          aria-describedby={hasEmojiError ? emojiErrorId : undefined}
+          aria-invalid={hasEmojiError}
+          onChange={onEmojiChange}
+        />
         <span id={emojiErrorId} aria-live="polite">
           <FieldMessages error={hasEmojiError} messages={emojiErrorMessages} />
         </span>

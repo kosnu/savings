@@ -9,3 +9,32 @@
   flex: none;
   color: var(--gray-a11);
 }
+
+.group {
+  position: relative;
+  min-width: 0;
+}
+
+.group .input {
+  padding-inline-end: var(--control-height);
+}
+
+.group .trigger {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  justify-content: flex-end;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding-block: 0;
+  padding-inline-start: 0;
+  border: 0;
+  border-radius: var(--control-radius);
+  background: transparent;
+  cursor: pointer;
+}
+
+.group .trigger[data-disabled] {
+  opacity: 0.55;
+  cursor: default;
+}

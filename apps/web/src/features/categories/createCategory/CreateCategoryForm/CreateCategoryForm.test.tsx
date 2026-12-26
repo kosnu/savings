@@ -79,9 +79,12 @@ describe("CreateCategoryForm", () => {
     )
     const { user } = await renderStory(<Default />)
     await user.type(screen.getByRole("textbox", { name: "Name" }), "交通費")
-    const emoji = screen.getByRole("textbox", { name: "Emoji" })
+    const field = within(screen.getByRole("group", { name: "Icon" }))
+    const emoji = field.getByRole("textbox", { name: "Icon" })
+    expect(screen.getByText("Icon")).toBeVisible()
+    expect(emoji).toHaveAttribute("placeholder", "One emoji (leave blank to clear)")
     await user.type(emoji, "🚃")
-    await user.click(screen.getByRole("button", { name: "Choose emoji" }))
+    await user.click(field.getByRole("button", { name: "Choose emoji" }))
     await user.type(await screen.findByRole("searchbox", { name: "Search emoji" }), "bicycle")
     await user.click(await screen.findByRole("gridcell", { name: "Bicycle" }))
     expect(emoji).toHaveValue("🚲")
@@ -104,7 +107,7 @@ describe("CreateCategoryForm", () => {
       }),
     )
     const { user } = await renderStory(<Default />)
-    const emoji = screen.getByRole("textbox", { name: "Emoji" })
+    const emoji = screen.getByRole("textbox", { name: "Icon" })
     expect(emoji).toHaveValue("")
     await user.type(screen.getByRole("textbox", { name: "Name" }), "交通費")
     await user.click(emoji)
@@ -121,12 +124,14 @@ describe("CreateCategoryForm", () => {
     const onSuccess = fn()
     const { user } = await renderStory(<Default onSuccess={onSuccess} />)
     await user.type(screen.getByRole("textbox", { name: "Name" }), "食費")
-    const emoji = screen.getByRole("textbox", { name: "Emoji" })
+    const emoji = screen.getByRole("textbox", { name: "Icon" })
     await user.type(emoji, "food")
     await user.click(screen.getByRole("button", { name: "Create" }))
 
     await waitFor(() =>
-      expect(emoji).toHaveAccessibleDescription("Enter one emoji or leave it blank."),
+      expect(emoji).toHaveAccessibleDescription(
+        "Enter one emoji or leave blank to clear the icon.",
+      ),
     )
     expect(emoji).toHaveValue("food")
     expect(emoji).toHaveAttribute("aria-invalid", "true")
@@ -192,7 +197,7 @@ describe("CreateCategoryForm", () => {
     expect(createButton).toBeDisabled()
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: /Name/ })).toBeDisabled()
-    expect(screen.getByRole("textbox", { name: "Emoji" })).toBeDisabled()
+    expect(screen.getByRole("textbox", { name: "Icon" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "Choose emoji" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: "Budget" })).toBeDisabled()
     expect(screen.getByRole("checkbox", { name: "Pin category" })).toHaveAttribute(

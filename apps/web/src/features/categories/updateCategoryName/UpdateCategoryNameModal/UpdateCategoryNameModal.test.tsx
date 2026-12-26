@@ -35,7 +35,7 @@ describe("UpdateCategoryNameModal", () => {
 
     expect(dialog).toBeInTheDocument()
     expect(
-      within(dialog).getByText("Update the name, emoji, budget or pin setting."),
+      within(dialog).getByText("Update the name, icon, budget or pin setting."),
     ).toBeInTheDocument()
     expect(within(dialog).getByRole("textbox", { name: /Name/ })).toHaveValue("Food")
   })

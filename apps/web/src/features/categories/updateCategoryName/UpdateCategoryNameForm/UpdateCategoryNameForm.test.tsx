@@ -71,9 +71,10 @@ describe("UpdateCategoryNameForm", () => {
     const { user } = await renderStory(
       <Default category={{ ...stories.default.args.category, emoji: "🍽️" }} />,
     )
-    const emoji = screen.getByRole("textbox", { name: "Emoji" })
+    const field = within(screen.getByRole("group", { name: "Icon" }))
+    const emoji = field.getByRole("textbox", { name: "Icon" })
     expect(emoji).toHaveValue("🍽️")
-    await user.click(screen.getByRole("button", { name: "Choose emoji" }))
+    await user.click(field.getByRole("button", { name: "Choose emoji" }))
     await user.click(await screen.findByRole("gridcell", { name: "Sushi" }))
     expect(emoji).toHaveValue("🍣")
     await user.click(screen.getByRole("button", { name: "Save" }))
@@ -85,12 +86,14 @@ describe("UpdateCategoryNameForm", () => {
   test("絵文字を複数入力すると保存せず、入力欄にエラーを表示する", async () => {
     const onSuccess = fn()
     const { user } = await renderStory(<Default onSuccess={onSuccess} />)
-    const emoji = screen.getByRole("textbox", { name: "Emoji" })
+    const emoji = screen.getByRole("textbox", { name: "Icon" })
     await user.type(emoji, "🍜🍣")
     await user.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(() =>
-      expect(emoji).toHaveAccessibleDescription("Enter one emoji or leave it blank."),
+      expect(emoji).toHaveAccessibleDescription(
+        "Enter one emoji or leave blank to clear the icon.",
+      ),
     )
     expect(emoji).toHaveValue("🍜🍣")
     expect(onSuccess).not.toHaveBeenCalled()
@@ -208,7 +211,7 @@ describe("UpdateCategoryNameForm", () => {
     expect(await within(saveButton).findByLabelText("loading-spinner")).toBeInTheDocument()
     expect(saveButton).toBeDisabled()
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
-    expect(screen.getByRole("textbox", { name: "Emoji" })).toBeDisabled()
+    expect(screen.getByRole("textbox", { name: "Icon" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "Choose emoji" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: "Budget" })).toBeDisabled()
     expect(screen.getByRole("checkbox", { name: "Pin category" })).toHaveAttribute(
