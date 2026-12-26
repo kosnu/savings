@@ -11,7 +11,8 @@ GUIDE = (
     "docs/harness/policies/audit.md に従い、調査・レビュー後に会話の進捗で "
     "「根拠は…」「原因は…（未確定なら不足資料）」「今修正するのは…」「確認方法は…」"
     "を具体的に示してください。修正の委任がなければ分析で終了します。"
-    "新規作業または提示済みの案の継続に限り、原因と今修正の代わりに"
+    "実装完了後の再編集では毎回この分析が必要です。"
+    "初回実装中の新規作業または提示済みの案の継続に限り、原因と今修正の代わりに"
     "「新規作業は…」または「継続作業は…」と対象を示します。"
     "調査には cat、rg、git diff 等の単純な読み取りコマンドを使えます。"
 )
@@ -53,7 +54,7 @@ def simple_read(args):
     return args[0] in {"pwd", "ls", "cat", "head", "tail", "wc", "nl", "grep", "stat"}
 
 
-def presented(text):
+def presented(text, audit_required):
     # 規約の例やツール出力を引用しただけでは解除しない。
     text = re.sub(r"```[\s\S]*?(?:```|$)", "", text)
     text = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith(">"))
@@ -63,14 +64,30 @@ def presented(text):
 
     if not detail("根拠") or not detail("確認方法"):
         return False
-    if "原因は" in text or "今修正" in text:
+    if audit_required or "原因は" in text or "今修正" in text:
         return bool(detail("原因") and detail("今修正するの"))
     return bool(detail("新規作業") or detail("継続作業"))
 
 
+def edit_completed(item, ready):
+    if item.get("status") != "completed":
+        return False
+    if item["type"] == "FileChange":
+        return True
+    if not ready or item["type"] != "CommandExecution" or item.get("exit_code") != 0:
+        return False
+    # シェル経由の変更にはFileChangeがない。読み取りと判定できない成功を含める。
+    argv = item["command"]
+    command = argv[-1] if len(argv) == 3 and argv[1] in ("-lc", "-c") else shlex.join(argv)
+    try:
+        return not read_only(command)
+    except ValueError:
+        return True
+
+
 def current_result(event):
-    turn = event["turn_id"]
-    active = requested = ready = False
+    turn = None
+    edited = audit_required = requested = ready = False
     with open(event["transcript_path"], encoding="utf-8") as transcript:
         for line in transcript:
             entry = json.loads(line)
@@ -78,20 +95,29 @@ def current_result(event):
             if entry["type"] == "turn_context" or (
                 entry["type"] == "event_msg" and item.get("type") == "task_started"
             ):
-                if item["turn_id"] != turn:
-                    requested = ready = False
-                active = bool(turn) and item["turn_id"] == turn
-            elif active and entry["type"] == "response_item" and item.get("type") == "message":
+                if turn != item["turn_id"]:
+                    turn = item["turn_id"]
+                    edited = requested = ready = False
+            elif entry["type"] == "event_msg" and turn and item.get("turn_id") == turn:
+                if item["type"] == "item_completed":
+                    edited = edited or edit_completed(item["item"], ready)
+                elif item["type"] in ("task_complete", "turn_aborted"):
+                    if item["type"] == "task_complete" and edited:
+                        audit_required = True
+                    turn = None
+                    edited = requested = ready = False
+            elif turn and entry["type"] == "response_item" and item.get("type") == "message":
                 if item["role"] == "user":
                     # 同じターンへの追加指摘にも、直前の分析を流用しない。
+                    audit_required = audit_required or edited
                     requested, ready = True, False
                 elif requested and item["role"] == "assistant" and item.get("phase") == "commentary":
                     text = "".join(c["text"] for c in item["content"] if c["type"] == "output_text")
-                    if presented(text):
+                    if presented(text, audit_required):
                         ready = True
                     elif "変更不要" in text or "後日追跡" in text:
                         ready = False
-    return ready
+    return ready and turn == event["turn_id"]
 
 
 def main():

@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[3]
 REPORT = ("根拠は合計のテストが期待値65に対して35を返したことです。"
           "原因は先頭区間の除外です。今修正するのは合計の開始位置です。"
           "確認方法は同じテストと減少例の再実行です。")
+NEW = "新規作業は集計画面の追加です。根拠は新機能の依頼です。確認方法は画面テストです。"
+CONTINUE = "継続作業は集計の実装です。根拠は提示した案への同意です。確認方法は合計の比較です。"
 
 
 class AuditBeforeEdit(unittest.TestCase):
@@ -113,8 +115,63 @@ class AuditBeforeEdit(unittest.TestCase):
     def test_non_feedback_needs_context_and_verification(self):
         self.message("新規作業は集計画面の追加です。")
         self.assertTrue(self.blocked())
-        self.message("新規作業は集計画面の追加です。根拠は新機能の依頼です。確認方法は画面テストです。")
+        self.message(NEW)
         self.assertFalse(self.blocked())
         self.message("提示した案を進めて", role="user")
-        self.message("継続作業は集計の実装です。根拠は提示した案への同意です。確認方法は合計の比較です。")
+        self.message(CONTINUE)
         self.assertFalse(self.blocked())
+
+    def test_every_reedit_requires_fresh_audit_even_after_a_question(self):
+        self.message(NEW)
+        previous = "current"
+        for turn in ("second", "third"):
+            self.append("event_msg", type="item_completed", turn_id=previous,
+                        item={"type": "FileChange", "status": "completed"})
+            self.append("event_msg", type="task_complete", turn_id=previous)
+            self.append("turn_context", turn_id="question-" + turn)
+            self.message("どう計算した？", role="user")
+            self.append("event_msg", type="task_complete", turn_id="question-" + turn)
+            self.append("event_msg", type="task_started", turn_id=turn)
+            self.append("turn_context", turn_id=turn)
+            self.message("先頭も含めて", role="user")
+            self.assertFalse(self.blocked("git diff", turn_id=turn))
+            for declaration in (NEW, CONTINUE):
+                self.message(declaration)
+                self.assertTrue(self.blocked(turn_id=turn))
+                self.assertTrue(self.blocked("python3 fix.py", turn_id=turn))
+            self.message(REPORT)
+            self.assertFalse(self.blocked(turn_id=turn))
+            previous = turn
+
+    def test_failure_during_implementation_does_not_restart_audit(self):
+        self.message(NEW)
+        self.append("event_msg", type="item_completed", turn_id="current",
+                    item={"type": "FileChange", "status": "completed"})
+        self.append("event_msg", type="item_completed", turn_id="current",
+                    item={"type": "CommandExecution", "status": "failed", "exit_code": 1})
+        self.assertFalse(self.blocked())
+        self.message("表示も変えて", role="user")
+        self.message(CONTINUE)
+        self.assertTrue(self.blocked())
+        self.message(REPORT)
+        self.assertFalse(self.blocked())
+
+    def test_shell_edit_counts_but_investigation_and_failed_patch_do_not(self):
+        self.append("event_msg", type="item_completed", turn_id="current",
+                    item={"type": "FileChange", "status": "failed"})
+        self.append("event_msg", type="item_completed", turn_id="current",
+                    item={"type": "CommandExecution", "status": "completed", "exit_code": 0,
+                          "command": ["/bin/zsh", "-lc", "git diff"]})
+        self.append("event_msg", type="task_complete", turn_id="current")
+        self.append("turn_context", turn_id="first")
+        self.message("集計画面を作って", role="user")
+        self.message(NEW)
+        self.assertFalse(self.blocked(turn_id="first"))
+        self.append("event_msg", type="item_completed", turn_id="first",
+                    item={"type": "CommandExecution", "status": "completed", "exit_code": 0,
+                          "command": ["/bin/zsh", "-lc", "python3 fix.py"]})
+        self.append("event_msg", type="task_complete", turn_id="first")
+        self.append("turn_context", turn_id="second")
+        self.message("集計範囲を直して", role="user")
+        self.message(NEW)
+        self.assertTrue(self.blocked(turn_id="second"))
