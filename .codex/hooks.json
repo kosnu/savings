@@ -1,3 +1,15 @@
 {
-  "hooks": {}
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(apply_patch|Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=$(git rev-parse --show-toplevel) && python3 -I \"$root/tools/harness/audit_before_edit.py\" || { echo '編集前の判断を検査できませんでした' >&2; exit 2; }"
+          }
+        ]
+      }
+    ]
+  }
 }

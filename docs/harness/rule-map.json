@@ -449,6 +449,23 @@
       "priority": 89
     },
     {
+      "id": "ai-driven.audit-before-edit",
+      "file": "docs/ai-driven-development/codex-adapter.md",
+      "applies_to": {
+        "paths": [
+          ".codex/hooks.json",
+          "tools/harness/audit_before_edit.py",
+          "tools/harness/tests/test_audit_before_edit.py",
+          "docs/ai-driven-development/codex-adapter.md"
+        ],
+        "topics": ["audit", "codex"],
+        "activities": ["change_codex_hooks"]
+      },
+      "depends_on": ["policy.audit"],
+      "overrides": [],
+      "priority": 89
+    },
+    {
       "id": "policy.audit",
       "file": "docs/harness/policies/audit.md",
       "applies_to": {
