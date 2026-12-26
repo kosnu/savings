@@ -465,6 +465,7 @@ describe("HomePage", () => {
               id: 10,
               book_id: 1,
               name: "New category",
+              emoji: null,
               created_at: "2025-01-01",
               updated_at: "2025-01-01",
             },

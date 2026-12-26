@@ -14,6 +14,7 @@ export function TextField({
 }: Omit<ComponentProps<"input">, "size" | "children"> & {
   size?: ControlSize
   leadingIcon?: ReactNode
+  render?: ComponentProps<typeof Input>["render"]
 }) {
   const input = (
     <Input

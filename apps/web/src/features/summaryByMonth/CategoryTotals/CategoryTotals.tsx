@@ -12,6 +12,7 @@ import { i18next } from "../../../i18n"
 import { toCurrency } from "../../../utils/toCurrency"
 import { useDateRange } from "../../../utils/useDateRange"
 import { BudgetProgress } from "../../budgets"
+import { formatCategoryLabel } from "../../categories"
 import type { CategoryTotals as CategoryTotalsData } from "./fetchCategoryTotals"
 import { useCategoryTotals } from "./useCategoryTotals"
 
@@ -185,7 +186,7 @@ function CategoryTotalName({ total }: { total: CategoryTotalsData[number] }) {
   return (
     <Flex align="center" gap="2" flexGrow="1" minWidth="0">
       <Text className={total.kind === "uncategorized" ? styles.systemLabel : undefined}>
-        {categoryName}
+        {formatCategoryLabel(categoryName, total.categoryEmoji)}
       </Text>
     </Flex>
   )

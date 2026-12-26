@@ -36,7 +36,7 @@ describe("fetchCategorySettingsItems", () => {
   it("カテゴリ設定行と有効予算を取得して正規化する", async () => {
     server.resetHandlers(
       ...createCategorySettingsHandlers({
-        response: [foodCategoryPinned, dailyNecessitiesCategory],
+        response: [{ ...foodCategoryPinned, emoji: "👩‍🍳" }, dailyNecessitiesCategory],
         budgetResponse: [
           { category_id: 10, status: "amount", amount: 0 },
           { category_id: 20, status: "none", amount: null },
@@ -52,6 +52,7 @@ describe("fetchCategorySettingsItems", () => {
           id: 10,
           bookId: 1,
           name: "Food",
+          emoji: "👩‍🍳",
         },
         pinned: true,
         budgetStatus: "amount",
@@ -101,6 +102,7 @@ describe("fetchCategorySettingsItems", () => {
     expect(select).toContain("id")
     expect(select).toContain("book_id")
     expect(select).toContain("name")
+    expect(select).toContain("emoji")
     expect(select).toContain("category_pins:category_pins!category_pins_category_id_fkey")
     expect(requestCapture.categoriesUrl?.searchParams.get("order")).toBe("id.asc")
     expect(requestCapture.categoriesUrl?.searchParams.get("category_pins.limit")).toBe("1")

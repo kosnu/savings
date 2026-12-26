@@ -46,10 +46,22 @@ describe("useUpdateCategoryName", () => {
 
     expect(mockUpdateCategoryName).toHaveBeenCalledTimes(1)
     expect(mockUpdateCategoryName.mock.calls[0]?.[0]).toBe(input)
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: categoryQueryKeys.all })
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: paymentQueryKeys.all })
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: paymentQueryKeys.detailsAll })
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: summaryQueryKeys.categoryTotalsAll })
+    expect(invalidateQueries).toHaveBeenCalledWith(
+      { queryKey: categoryQueryKeys.all },
+      { throwOnError: true },
+    )
+    expect(invalidateQueries).toHaveBeenCalledWith(
+      { queryKey: paymentQueryKeys.all },
+      { throwOnError: true },
+    )
+    expect(invalidateQueries).toHaveBeenCalledWith(
+      { queryKey: paymentQueryKeys.detailsAll },
+      { throwOnError: true },
+    )
+    expect(invalidateQueries).toHaveBeenCalledWith(
+      { queryKey: summaryQueryKeys.categoryTotalsAll },
+      { throwOnError: true },
+    )
     expect(invalidateQueries).toHaveBeenCalledTimes(4)
   })
 

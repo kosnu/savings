@@ -19,6 +19,7 @@ export type PaymentId = NonNullable<Payment["id"]>
 export interface PaymentCategory {
   id: number
   name: string
+  emoji?: string | null
 }
 
 export interface PaymentDetails extends Omit<Payment, "id" | "categoryId"> {

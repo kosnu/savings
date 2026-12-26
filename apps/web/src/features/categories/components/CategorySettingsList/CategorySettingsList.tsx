@@ -1,4 +1,5 @@
 import { Pencil1Icon, PlusIcon, TrashIcon } from "@radix-ui/react-icons"
+import type { TFunction } from "i18next"
 import { Fragment, Suspense } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
@@ -7,10 +8,10 @@ import { Button } from "../../../../components/buttons/ActionButton"
 import { Flex } from "../../../../components/layout/Layout"
 import { Badge, Separator, Skeleton } from "../../../../components/misc/Surface"
 import { Text } from "../../../../components/misc/Typography"
-import { i18next } from "../../../../i18n"
 import { toCurrency } from "../../../../utils/toCurrency"
 import { CreateCategoryModal } from "../../createCategory/CreateCategoryModal"
 import { DeleteCategoryModal } from "../../deleteCategory/DeleteCategoryModal"
+import { formatCategoryLabel } from "../../formatCategoryLabel"
 import type { CategorySettingsItem } from "../../listCategorySettings/types"
 import { useCategorySettingsItems } from "../../listCategorySettings/useCategorySettingsItems"
 import { UpdateCategoryNameModal } from "../../updateCategoryName/UpdateCategoryNameModal"
@@ -159,15 +160,17 @@ function CategorySettingsRow(props: CategoryRowProps) {
 function CategoryNameCell({ item }: { item: CategorySettingsItem }) {
   return (
     <Flex align="center" gap="2" minWidth="0">
-      <Text>{item.category.name}</Text>
+      <Text>{formatCategoryLabel(item.category.name, item.category.emoji)}</Text>
       {item.pinned && <PinBadge />}
     </Flex>
   )
 }
 
 function CategoryBudgetText({ item }: { item: CategorySettingsItem }) {
+  const { t } = useTranslation()
+
   return (
-    <Text color={item.budgetStatus === "amount" ? undefined : "gray"}>{formatBudget(item)}</Text>
+    <Text color={item.budgetStatus === "amount" ? undefined : "gray"}>{formatBudget(item, t)}</Text>
   )
 }
 
@@ -212,13 +215,13 @@ function countPinnedItems(items: CategorySettingsItem[]): number {
   return items.filter((item) => item.pinned).length
 }
 
-function formatBudget(item: CategorySettingsItem): string {
+function formatBudget(item: CategorySettingsItem, t: TFunction): string {
   if (item.budgetStatus === "none") {
-    return i18next.t("common.noBudget")
+    return t("common.noBudget")
   }
 
   if (item.budgetStatus === "unset" || item.budgetAmount === null) {
-    return i18next.t("common.notSet")
+    return t("common.notSet")
   }
 
   return toCurrency(item.budgetAmount)

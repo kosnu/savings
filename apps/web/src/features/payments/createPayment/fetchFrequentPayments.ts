@@ -15,6 +15,7 @@ const frequentPaymentRowsSchema = z.array(
           id: z.number(),
           book_id: z.number(),
           name: z.string(),
+          emoji: z.string().nullish(),
         })
         .nullable(),
     })
@@ -57,7 +58,8 @@ export async function fetchFrequentPayments({
         category:categories!payments_category_id_fkey (
           id,
           book_id,
-          name
+          name,
+          emoji
         )
       `,
     )
@@ -88,6 +90,7 @@ export async function fetchFrequentPayments({
       amount: row.amount,
       categoryId: row.category_id,
       categoryName: row.category?.name ?? null,
+      categoryEmoji: row.category?.emoji ?? undefined,
     })),
   )
 }

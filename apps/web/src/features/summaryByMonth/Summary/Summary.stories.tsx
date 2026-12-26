@@ -114,6 +114,7 @@ const largeAmountCategoryRows: CategoryRow[] = [
     id: 60,
     book_id: 1,
     name: "Large amount",
+    emoji: null,
     created_at: "2025-01-01T00:00:00.000Z",
     updated_at: "2025-01-01T00:00:00.000Z",
   },

@@ -183,6 +183,7 @@ describe("CategoryTotals", () => {
               id: 10,
               book_id: 1,
               name: "Food",
+              emoji: "🍽️",
               created_at: "2025-01-01T00:00:00.000Z",
               updated_at: "2025-01-01T00:00:00.000Z",
             },
@@ -190,6 +191,7 @@ describe("CategoryTotals", () => {
               id: 20,
               book_id: 1,
               name: "Daily Necessities",
+              emoji: null,
               created_at: "2025-01-01T00:00:00.000Z",
               updated_at: "2025-01-01T00:00:00.000Z",
             },
@@ -200,7 +202,7 @@ describe("CategoryTotals", () => {
     )
     renderStory()
 
-    expect(await screen.findByText("Food")).toBeInTheDocument()
+    expect(await screen.findByText("🍽️ Food")).toBeInTheDocument()
     expect(await screen.findByText("Daily Necessities")).toBeInTheDocument()
     expect(await screen.findByText("Uncategorized")).toBeInTheDocument()
     expect(
@@ -275,6 +277,7 @@ describe("CategoryTotals", () => {
         id: 40,
         book_id: 1,
         name: "Unknown",
+        emoji: null,
         created_at: "2025-01-01T00:00:00.000Z",
         updated_at: "2025-01-01T00:00:00.000Z",
       },
@@ -318,6 +321,7 @@ describe("CategoryTotals", () => {
         id: 40,
         book_id: 1,
         name: "Uncategorized",
+        emoji: null,
         created_at: "2025-01-01T00:00:00.000Z",
         updated_at: "2025-01-01T00:00:00.000Z",
       },

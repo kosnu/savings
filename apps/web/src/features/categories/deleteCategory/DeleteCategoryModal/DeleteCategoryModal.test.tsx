@@ -17,14 +17,14 @@ describe("DeleteCategoryModal", () => {
   })
 
   test("削除確認ダイアログを表示する", async () => {
-    const { user } = render(<DeleteCategoryModal category={category} />)
+    const { user } = render(<DeleteCategoryModal category={{ ...category, emoji: "🍽️" }} />)
 
     await user.click(await screen.findByRole("button", { name: "Delete Food category" }))
 
     const dialog = await screen.findByRole("dialog", {
       name: "Delete this category?",
     })
-    expect(within(dialog).getByText("Food")).toBeInTheDocument()
+    expect(within(dialog).getByText("🍽️ Food")).toBeInTheDocument()
     expect(
       within(dialog).getByText(
         "Payments keep their records, but this category and its budget will no longer be available.",

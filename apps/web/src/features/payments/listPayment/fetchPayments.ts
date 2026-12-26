@@ -27,7 +27,8 @@ export async function fetchPayments(
         book_id,
         category:categories!payments_category_id_fkey (
           id,
-          name
+          name,
+          emoji
         )
       `,
     )
