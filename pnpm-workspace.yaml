@@ -1,15 +1,14 @@
 packages:
   - apps/*
 allowBuilds:
-  "@sentry/cli": true
   esbuild: true
   msw: true
   sharp: true
   supabase: true
   workerd: true
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.4000
-  vite-plus: 1.11.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus: 1.11.1
   vitest: 5.1.2
   "@vitest/browser-playwright": 5.1.2
   "@vitest/coverage-v8": 5.1.2
@@ -20,20 +19,7 @@ overrides:
   eslint: "10.17.0"
   undici@>=7.0.0 <7.24.0: "^8.0.0"
   vite@*: "catalog:"
+  "vite-plus:peer": "*"
   vitest@*: "catalog:"
-  ws@>=8.0.0 <8.23.0: "8.23.3"
-peerDependencyRules:
-  allowAny:
-    - vite-plus
-  allowedVersions:
-    vite-plus: "*"
+  ws@>=8.0.0 <8.23.0: "8.23.4"
 savePrefix: ""
-minimumReleaseAgeExclude:
-  # Security update: GHSA-ghv9-86vm-4v8m
-  - cross-spawn@7.1.2
-  # Renovate security update: esbuild@0.28.1
-  - esbuild@0.28.1
-  # Security update: GHSA-3924-r96c-gp9w
-  - minimatch@11.0.10
-  # Security update: GHSA-hp5p-9wvv-f553
-  - glob@14.0.9

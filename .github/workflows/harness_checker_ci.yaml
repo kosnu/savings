@@ -106,8 +106,8 @@ jobs:
       - name: Test agent evals offline
         run: go -C tools/harness/evals test -count=1 ./...
 
-      - name: Test reproduction entrypoint
-        run: python3 -B -m unittest -v tools.harness.tests.test_reproduce_fix
+      - name: Test Codex entrypoints
+        run: python3 -B -m unittest -v tools.harness.tests.test_reproduce_fix tools.harness.tests.test_audit_before_edit
 
       - name: Install dependencies
         run: pnpm ci
