@@ -1,3 +1,37 @@
 {
-  "hooks": {}
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(apply_patch|Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "common=$(git rev-parse --path-format=absolute --git-common-dir) && python3 -I \"$common/../tools/harness/audit_before_edit.py\" || { echo '編集前の審査を検査できませんでした' >&2; exit 2; }",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^audit-reviewer$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "common=$(git rev-parse --path-format=absolute --git-common-dir) && python3 -I \"$common/../tools/harness/audit_before_edit.py\" || { echo '編集前の審査を検査できませんでした' >&2; exit 1; }"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "common=$(git rev-parse --path-format=absolute --git-common-dir) && python3 -I \"$common/../tools/harness/audit_before_edit.py\" || { echo '編集前の審査を検査できませんでした' >&2; exit 1; }"
+          }
+        ]
+      }
+    ]
+  }
 }
