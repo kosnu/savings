@@ -104,7 +104,6 @@ export function CreateCategoryForm({
                               name={nameField.state.value}
                               nameErrors={nameField.state.meta.errors}
                               emoji={emojiField.state.value ?? ""}
-                              emojiErrors={emojiField.state.meta.errors}
                               onEmojiChange={(value) => {
                                 emojiField.handleChange(value)
                                 setSubmitErrorMessage(undefined)

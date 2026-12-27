@@ -28,25 +28,13 @@ export const Default: Story = {
   },
 }
 
-export const EditEmojiByKeyboard: Story = {
-  ...storyViewport(320, 568),
-  tags: ["!visual-test", "browser-test"],
-  play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Edit Food category" }))
-    const dialog = within(await within(document.body).findByRole("dialog"))
-    const emoji = dialog.getByRole("textbox", { name: "Icon" })
-    await userEvent.type(emoji, "🍜")
-    await expect(emoji).toHaveValue("🍜")
-    await userEvent.click(dialog.getByRole("button", { name: "Save" }))
-    await expect(await canvas.findByText("🍜 Food")).toBeVisible()
-    await waitFor(async () => expect(within(document.body).queryByRole("dialog")).toBeNull())
-    await userEvent.click(canvas.getByRole("button", { name: "Edit Food category" }))
-    const savedEmoji = await within(document.body).findByRole("textbox", { name: "Icon" })
-    await expect(savedEmoji).toHaveValue("🍜")
-    await userEvent.clear(savedEmoji)
-    await userEvent.click(within(document.body).getByRole("button", { name: "Save" }))
-    await expect(await canvas.findByText("Food")).toBeVisible()
-  },
+async function expectIconBesideName(trigger: HTMLElement, name: HTMLElement) {
+  const buttonBounds = trigger.getBoundingClientRect()
+  const inputBounds = name.getBoundingClientRect()
+  await expect(buttonBounds.right).toBeLessThanOrEqual(inputBounds.left)
+  await expect(buttonBounds.top).toBeCloseTo(inputBounds.top)
+  await expect(buttonBounds.bottom).toBeCloseTo(inputBounds.bottom)
+  await expect(inputBounds.right).toBeLessThanOrEqual(window.innerWidth)
 }
 
 function emojiPickerViewport(width: number, height: number) {
@@ -62,15 +50,17 @@ function emojiPickerViewport(width: number, height: number) {
 
 export const DesktopEmojiPicker: Story = {
   ...emojiPickerViewport(1280, 900),
-  tags: ["!visual-test", "browser-test"],
+  tags: ["!visual-test", "browser-test", "dimension-test"],
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Edit Food category" }))
     const body = within(document.body)
     const form = within(await body.findByRole("dialog"))
-    const field = within(form.getByRole("group", { name: "Icon" }))
-    const emoji = field.getByRole("textbox", { name: "Icon" })
-    const trigger = field.getByRole("button", { name: "Choose emoji" })
-    await userEvent.type(emoji, "🍽️")
+    const name = form.getByRole("textbox", { name: "Name" })
+    const trigger = form.getByRole("button", { name: "Choose icon" })
+    await expectIconBesideName(trigger, name)
+    await userEvent.click(trigger)
+    await userEvent.click(await body.findByRole("gridcell", { name: "Ramen" }))
+    await expect(trigger).toHaveTextContent("🍜")
 
     for (const action of ["trigger", "outside", "close", "escape"]) {
       await userEvent.click(trigger)
@@ -80,10 +70,10 @@ export const DesktopEmojiPicker: Story = {
       if (action === "escape") await userEvent.keyboard("{Escape}")
       else if (action === "close") {
         await userEvent.click(within(picker).getByRole("button", { name: "Close Emoji picker" }))
-      } else await userEvent.click(action === "trigger" ? trigger : emoji)
+      } else await userEvent.click(action === "trigger" ? trigger : name)
       await waitFor(async () => expect(picker).not.toBeInTheDocument())
-      await expect(emoji).toHaveValue("🍽️")
-      await waitFor(async () => expect(action === "outside" ? emoji : trigger).toHaveFocus())
+      await expect(trigger).toHaveTextContent("🍜")
+      await waitFor(async () => expect(action === "outside" ? name : trigger).toHaveFocus())
     }
 
     await userEvent.keyboard("{Enter}")
@@ -100,9 +90,22 @@ export const DesktopEmojiPicker: Story = {
     await waitFor(async () => expect(body.getAllByRole("gridcell")).toHaveLength(1))
     await userEvent.keyboard("{Enter}")
     await waitFor(async () => expect(trigger).toHaveFocus())
-    await expect(emoji).toHaveValue("🍣")
+    await expect(trigger).toHaveTextContent("🍣")
     await userEvent.click(form.getByRole("button", { name: "Save" }))
     await expect(await canvas.findByText("🍣 Food")).toBeVisible()
+    await waitFor(async () => expect(body.queryByRole("dialog")).toBeNull())
+    await userEvent.click(canvas.getByRole("button", { name: "Edit Food category" }))
+    const saved = await body.findByRole("button", { name: "Choose icon" })
+    await expect(saved).toHaveTextContent("🍣")
+    const selectedWidth = saved.getBoundingClientRect().width
+    await userEvent.click(saved)
+    await userEvent.click(await body.findByRole("button", { name: "Clear icon" }))
+    await waitFor(async () => expect(saved).toHaveFocus())
+    await expect(saved).not.toHaveTextContent("Not set")
+    await expect(saved).toHaveAccessibleDescription("Not set")
+    await expect(saved.getBoundingClientRect().width).toBeCloseTo(selectedWidth)
+    await userEvent.click(body.getByRole("button", { name: "Save" }))
+    await expect(await canvas.findByText("Food")).toBeVisible()
   },
 }
 
@@ -122,19 +125,12 @@ export const MobileEmojiPicker: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "カテゴリを作成" }))
     const body = within(document.body)
     const form = within(await body.findByRole("dialog"))
-    const field = within(form.getByRole("group", { name: "アイコン" }))
-    const emoji = field.getByRole("textbox", { name: "アイコン" })
-    await expect(emoji).toHaveAttribute("placeholder", "絵文字を1つ入力（空欄で解除）")
-    const trigger = field.getByRole("button", { name: "絵文字を選ぶ" })
-    const inputBounds = emoji.getBoundingClientRect()
-    const buttonBounds = trigger.getBoundingClientRect()
-    await expect(buttonBounds.left).toBeGreaterThanOrEqual(inputBounds.left)
-    await expect(buttonBounds.right).toBeLessThanOrEqual(inputBounds.right)
-    await expect(buttonBounds.top).toBeGreaterThanOrEqual(inputBounds.top)
-    await expect(buttonBounds.bottom).toBeLessThanOrEqual(inputBounds.bottom)
-    await userEvent.click(form.getByText("アイコン"))
-    await expect(emoji).toHaveFocus()
-    await expect(body.queryByRole("dialog", { name: "絵文字ピッカー" })).toBeNull()
+    const trigger = form.getByRole("button", { name: "アイコンを選ぶ" })
+    const name = form.getByRole("textbox", { name: "名前" })
+    await expect(trigger).not.toHaveTextContent("未設定")
+    await expect(trigger).toHaveAccessibleDescription("未設定")
+    const unsetWidth = trigger.getBoundingClientRect().width
+    await expectIconBesideName(trigger, name)
     await userEvent.click(trigger)
     const picker = await body.findByRole("dialog", { name: "絵文字ピッカー" })
     const list = within(picker)
@@ -151,10 +147,15 @@ export const MobileEmojiPicker: Story = {
     await waitFor(async () => expect(list.getAllByRole("gridcell")).toHaveLength(1))
     await userEvent.click(list.getByRole("gridcell", { name: "自転車" }))
     await waitFor(async () => expect(trigger).toHaveFocus())
-    await expect(emoji).toHaveValue("🚲")
-    await userEvent.clear(emoji)
-    await userEvent.type(emoji, "🚃")
-    await expect(emoji).toHaveValue("🚃")
+    await expect(trigger).toHaveTextContent("🚲")
+    await expect(trigger).toHaveAccessibleDescription("🚲")
+    await expect(trigger.getBoundingClientRect().width).toBeCloseTo(unsetWidth)
+    await expectIconBesideName(trigger, name)
+    await userEvent.click(trigger)
+    await userEvent.click(await body.findByRole("button", { name: "アイコンを解除" }))
+    await waitFor(async () => expect(trigger).toHaveFocus())
+    await expect(trigger).not.toHaveTextContent("未設定")
+    await expect(trigger).toHaveAccessibleDescription("未設定")
   },
 }
 

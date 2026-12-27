@@ -13,7 +13,6 @@ import { CategoryEmojiPicker } from "../CategoryEmojiPicker"
 interface CategoryFormFieldsProps {
   name: string
   emoji: string
-  emojiErrors: (StandardSchemaV1Issue | undefined)[]
   onEmojiChange: (emoji: string) => void
   nameErrors: (StandardSchemaV1Issue | undefined)[]
   budgetAmount: string | number | undefined
@@ -29,7 +28,6 @@ export function CategoryFormFields({
   name,
   nameErrors,
   emoji,
-  emojiErrors,
   onEmojiChange,
   budgetAmount,
   budgetErrors,
@@ -41,15 +39,11 @@ export function CategoryFormFields({
 }: CategoryFormFieldsProps) {
   const nameInputId = useId()
   const nameErrorId = useId()
-  const emojiInputId = useId()
-  const emojiErrorId = useId()
   const budgetInputId = useId()
   const budgetMessagesId = useId()
   const { t } = useTranslation()
   const nameErrorMessages = getErrorMessages(nameErrors) ?? []
   const hasNameError = nameErrorMessages.length > 0
-  const emojiErrorMessages = getErrorMessages(emojiErrors) ?? []
-  const hasEmojiError = emojiErrorMessages.length > 0
   const budgetErrorMessages = getErrorMessages(budgetErrors) ?? []
   const hasBudgetError = budgetErrorMessages.length > 0
   const budgetMessages = hasBudgetError ? budgetErrorMessages : [t("categories.budgetHelp")]
@@ -60,35 +54,24 @@ export function CategoryFormFields({
         <FieldLabel htmlFor={nameInputId} required>
           {t("categories.name")}
         </FieldLabel>
-        <TextField
-          autoFocus
-          disabled={disabled}
-          id={nameInputId}
-          name="name"
-          value={name}
-          aria-label={t("categories.name")}
-          aria-describedby={hasNameError ? nameErrorId : undefined}
-          aria-invalid={hasNameError}
-          onChange={(event) => {
-            onNameChange(event.target.value)
-          }}
-        />
+        <Flex gap="2" align="center">
+          <CategoryEmojiPicker disabled={disabled} value={emoji} onChange={onEmojiChange} />
+          <TextField
+            autoFocus
+            disabled={disabled}
+            id={nameInputId}
+            name="name"
+            value={name}
+            aria-label={t("categories.name")}
+            aria-describedby={hasNameError ? nameErrorId : undefined}
+            aria-invalid={hasNameError}
+            onChange={(event) => {
+              onNameChange(event.target.value)
+            }}
+          />
+        </Flex>
         <span id={nameErrorId}>
           <FieldMessages error={hasNameError} messages={nameErrorMessages} />
-        </span>
-      </BaseField>
-      <BaseField>
-        <FieldLabel htmlFor={emojiInputId}>{t("categories.icon")}</FieldLabel>
-        <CategoryEmojiPicker
-          disabled={disabled}
-          id={emojiInputId}
-          value={emoji}
-          aria-describedby={hasEmojiError ? emojiErrorId : undefined}
-          aria-invalid={hasEmojiError}
-          onChange={onEmojiChange}
-        />
-        <span id={emojiErrorId} aria-live="polite">
-          <FieldMessages error={hasEmojiError} messages={emojiErrorMessages} />
         </span>
       </BaseField>
       <BaseField>

@@ -1,11 +1,11 @@
 import * as z from "zod"
 
 import { optionalAmountFieldSchema } from "../../../domain/amount"
-import { categoryEmojiSchema, categoryNameSchema } from "../categorySchema"
+import { categoryNameSchema } from "../categorySchema"
 
 const baseSchema = z.object({
   name: categoryNameSchema,
-  emoji: categoryEmojiSchema.optional(),
+  emoji: z.string().optional(),
   budgetAmount: optionalAmountFieldSchema,
   pinned: z.boolean(),
 })

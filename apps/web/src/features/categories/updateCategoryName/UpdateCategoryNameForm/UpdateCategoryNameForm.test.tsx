@@ -59,7 +59,10 @@ describe("UpdateCategoryNameForm", () => {
     expect(onSuccess).not.toHaveBeenCalled()
   })
 
-  test("既存の絵文字をピッカーで変更し、名前を維持して保存する", async () => {
+  test.each([
+    { action: "変更", emoji: "🍣" },
+    { action: "解除", emoji: "" },
+  ])("既存の絵文字をピッカーで$actionし、名前を維持して保存する", async ({ emoji }) => {
     let body: unknown
     server.use(
       ...createEmojiHandlers(),
@@ -71,32 +74,20 @@ describe("UpdateCategoryNameForm", () => {
     const { user } = await renderStory(
       <Default category={{ ...stories.default.args.category, emoji: "🍽️" }} />,
     )
-    const field = within(screen.getByRole("group", { name: "Icon" }))
-    const emoji = field.getByRole("textbox", { name: "Icon" })
-    expect(emoji).toHaveValue("🍽️")
-    await user.click(field.getByRole("button", { name: "Choose emoji" }))
-    await user.click(await screen.findByRole("gridcell", { name: "Sushi" }))
-    expect(emoji).toHaveValue("🍣")
+    const trigger = screen.getByRole("button", { name: "Choose icon" })
+    expect(trigger).toHaveTextContent("🍽️")
+    await user.click(trigger)
+    await user.click(
+      emoji
+        ? await screen.findByRole("gridcell", { name: "Sushi" })
+        : await screen.findByRole("button", { name: "Clear icon" }),
+    )
+    expect(trigger).toHaveAccessibleDescription(emoji || "Not set")
+    expect(body).toBeUndefined()
     await user.click(screen.getByRole("button", { name: "Save" }))
     await waitFor(() =>
-      expect(body).toMatchObject({ p_category_id: 10, p_category_name: "Food", p_emoji: "🍣" }),
+      expect(body).toMatchObject({ p_category_id: 10, p_category_name: "Food", p_emoji: emoji }),
     )
-  })
-
-  test("絵文字を複数入力すると保存せず、入力欄にエラーを表示する", async () => {
-    const onSuccess = fn()
-    const { user } = await renderStory(<Default onSuccess={onSuccess} />)
-    const emoji = screen.getByRole("textbox", { name: "Icon" })
-    await user.type(emoji, "🍜🍣")
-    await user.click(screen.getByRole("button", { name: "Save" }))
-
-    await waitFor(() =>
-      expect(emoji).toHaveAccessibleDescription(
-        "Enter one emoji or leave blank to clear the icon.",
-      ),
-    )
-    expect(emoji).toHaveValue("🍜🍣")
-    expect(onSuccess).not.toHaveBeenCalled()
   })
 
   test("有効なカテゴリ名で保存に成功するとonSuccessを呼ぶ", async () => {
@@ -211,8 +202,7 @@ describe("UpdateCategoryNameForm", () => {
     expect(await within(saveButton).findByLabelText("loading-spinner")).toBeInTheDocument()
     expect(saveButton).toBeDisabled()
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
-    expect(screen.getByRole("textbox", { name: "Icon" })).toBeDisabled()
-    expect(screen.getByRole("button", { name: "Choose emoji" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Choose icon" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: "Budget" })).toBeDisabled()
     expect(screen.getByRole("checkbox", { name: "Pin category" })).toHaveAttribute(
       "aria-disabled",

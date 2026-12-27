@@ -33,11 +33,13 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+export const Selected: Story = { args: { value: "🍽️" } }
 export const Disabled: Story = { args: { disabled: true } }
 
 async function openPicker(canvasElement: HTMLElement) {
-  const field = within(canvasElement).getByRole("group", { name: i18next.t("categories.icon") })
-  const trigger = within(field).getByRole("button", { name: i18next.t("categories.pickEmoji") })
+  const trigger = within(canvasElement).getByRole("button", {
+    name: i18next.t("categories.pickIcon"),
+  })
   await userEvent.click(trigger)
   const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", {
     name: i18next.t("categories.emojiPicker"),

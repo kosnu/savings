@@ -10,7 +10,7 @@ import { Flex } from "../../../../components/layout/Layout"
 import { optionalAmountFieldSchema } from "../../../../domain/amount"
 import { translateMessage } from "../../../../i18n/translateMessage"
 import { CATEGORY_PIN_LIMIT, categoryPinLimitErrorMessage } from "../../categoryPinLimitError"
-import { categoryEmojiSchema, categoryNameSchema } from "../../categorySchema"
+import { categoryNameSchema } from "../../categorySchema"
 import { CategoryFormFields } from "../../components/CategoryFormFields"
 import { CategoryRefreshError } from "../../queryKeys"
 import { toCategoryNameUpdateErrorMessage } from "../categoryNameUpdateError"
@@ -18,7 +18,7 @@ import { useUpdateCategoryName } from "../useUpdateCategoryName"
 
 const updateCategoryNameFormSubmitSchema = z.object({
   name: categoryNameSchema,
-  emoji: categoryEmojiSchema,
+  emoji: z.string(),
   budgetAmount: optionalAmountFieldSchema,
   pinned: z.boolean(),
 })
@@ -147,7 +147,6 @@ export function UpdateCategoryNameForm({
                               name={nameField.state.value}
                               nameErrors={nameField.state.meta.errors}
                               emoji={emojiField.state.value}
-                              emojiErrors={emojiField.state.meta.errors}
                               onEmojiChange={(value) => {
                                 emojiField.handleChange(value)
                                 setSubmitErrorMessage(undefined)
