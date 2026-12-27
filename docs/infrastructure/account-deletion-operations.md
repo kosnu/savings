@@ -22,15 +22,15 @@ when_to_read:
 
 ## 公開前の確認と順序
 
-共有Dev・本番のDB適用、Auth設定、Cron、実アカウント試験は対象project・使用アカウント・削除範囲・停止/復旧方法を提示して承認を得る。以下のSQLは承認済み対象へ管理接続して実行する手順であり、公開承認そのものではない。
+共有Dev・本番のDB適用、Auth設定、Cron、実アカウント試験、新規受付の有効化は対象project・使用アカウント・削除範囲・停止/復旧方法を提示して承認を得る。以下のSQLは承認済み対象へ管理接続して実行する手順であり、公開承認そのものではない。
 
-1. 対象projectを照合し、最新migrationを適用する。`private`をData API公開schemaへ追加しない。通常クライアントへ管理roleやtable権限を与えない。
+1. 対象projectと正式配信済みcommitを照合する。必要なDB migrationとWebが未配信なら[本番リリース手順](../production-release/index.md)に従って新規受付を停止した状態でDB、Webの順で配信する。既に配信済みなら再配信しない。`private`をData API公開schemaへ追加せず、通常クライアントへ管理roleやtable権限を与えない。リリースのmigration適用はCron登録や新規受付の有効化を行わない。
 2. Auth redirect allowlistで対象originの通常ログインcallback `/auth` を確認する。他環境や任意URLを追加しない。
-3. backup保持を最大7日に設定し、要求状態一覧のアクセス制限・30日保持・復旧手順を確認する。復旧元以後のcommit済み状態を欠けなく得られない運用では受付を有効化しない。
-4. ジョブを所有する管理接続で[環境共通のCron設定SQL](../../apps/api/supabase/operations/account_deletion_jobs.sql)を適用する。登録者に `account_deletion_admin` への切替権限を付け、同じtransactionで切替できることを確認してから両ジョブを登録する。`cron.timezone` はUTC/GMT。削除は `* 18 * * *`（日本時間03:00〜03:59、毎分最大10件、最大600件/日）で、残件ゼロでも動的停止しない。処理中の1件は完了し得るが、04時以降に新しい候補を処理しない。残件は翌日に回す。保守は `0 18 * * *`（日本時間03:00）に、取消・完了から30日経った受付記録を消去する。
+3. 運営者が利用できるbackupの有無を確認する。ない場合は復旧を保証しない。ある場合は保持を最大7日に設定し、要求状態一覧のアクセス制限・30日保持・復旧手順を隔離環境で確認する。利用できるbackupがあるにもかかわらず復旧元以後のcommit済み状態を欠けなく得られない運用では受付を有効化しない。backupの導入や契約変更で既存backupを利用する前にも同じ確認を行う。基盤側の保持条件はPrivacyの説明に従う。
+4. ジョブを所有する管理接続で[環境共通のCron設定SQL](../../apps/api/supabase/operations/account_deletion_jobs.sql)を適用する（両ジョブが正しく設定済みなら再登録しない）。登録者に `account_deletion_admin` への切替権限を付け、同じtransactionで切替できることを確認してから両ジョブを登録する。`cron.timezone` はUTC/GMT。削除は `* 18 * * *`（日本時間03:00〜03:59、毎分最大10件、理論上限600件/日）で、残件ゼロでも動的停止しない。処理中の1件は完了し得るが、04時以降に新しい候補を処理しない。残件は翌日に回す。保守は `0 18 * * *`（日本時間03:00）に、取消・完了から30日経った受付記録を消去する。
 5. 承認されたDevで、Google新sessionの `session_id`・作成時刻、無効なcallbackによる既存session置換の防止と他端末refresh維持、認証同期前のcallback検証、別端末の既存sessionでpendingを検知したときの自動ログアウトと、期限内の本人の通常ログインによる復帰、旧JWTのREST/RPC拒否を実測する。別のアカウントを選んだ通常ログインでは元の予約が残り、他人のデータが表示されないことも確認する。
-6. 実環境の公開schema/view/GraphQL/Realtime/Storage経路と停止認可を照合する。Cronの03時台起動・04時境界・翌日再開・保守を確認し、実規模相当の合成データで10件の処理時間・timeout・滞留解消を測る。600件/日を超える需要が見込まれた時点で再設計する。
-7. Webと日英Privacyを配信する。旧Webのactive利用が維持され、pendingは旧Webでも利用できないことを確認してから、新規受付を有効化する。
+6. 実環境の公開schema/view/GraphQL/Realtime/Storage経路と停止認可を照合する。承認済みDevでCronの定時削除・保守起動、隔離DBで分割処理・04時境界・翌日再開・timeout時の切り分けを確認する。想定する削除要求数と1件あたりのデータ量を確認して[設計の処理容量の条件](../design/account-deletion.md#期限後のジョブ)に従い評価し、想定負荷を既存の検証結果で評価できない場合は必要な規模の合成データで追加測定する。理論上限を計測済みの処理容量と扱わない。
+7. 配信済みWebと日英Privacyを照合する。旧Webのactive利用が維持され、pendingは旧Webでも利用できないことを確認する。DBとWebが公開条件を満たしていることに加え、対象projectで削除・保守Cronの設定と新規受付の状態を確認したうえで、承認を得て未有効化の場合のみ新規受付を有効化する。
 
 ```sql
 update private.account_deletion_control set accepting_requests = true where singleton;
@@ -90,6 +90,8 @@ from cron.job where jobname = 'burneto-account-deletion';
 ```
 
 ## バックアップ復旧
+
+運営者が利用できるbackupがない環境では本手順による復旧はできない。契約変更等で古いbackupが利用可能になっても、必要な要求状態一覧を取得できなければ公開環境として復旧しない。
 
 要求状態一覧は `private.account_deletion_requests` の全列（確認キーはhashのみ）を要求ID単位の最新commit状態として保持する。pendingと終端後30日以内が対象。取得・保管・搬送は管理者限定の暗号化された経路で行い、生データをIssue、PR、Sentryへ添付しない。
 
