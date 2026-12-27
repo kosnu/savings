@@ -127,6 +127,7 @@ describe("fetchCategoryTotals", () => {
           response: given.categories.map((category) => ({
             ...category,
             book_id: 1,
+            emoji: null,
             created_at: "2025-01-01T00:00:00.000Z",
             updated_at: "2025-01-01T00:00:00.000Z",
           })),
@@ -156,6 +157,7 @@ describe("fetchCategoryTotals", () => {
         id: 10,
         book_id: 1,
         name: "Food",
+        emoji: null,
         created_at: "2025-01-01T00:00:00.000Z",
         updated_at: "2025-01-01T00:00:00.000Z",
       },
@@ -163,6 +165,7 @@ describe("fetchCategoryTotals", () => {
         id: 40,
         book_id: 1,
         name: "Unknown",
+        emoji: null,
         created_at: "2025-01-01T00:00:00.000Z",
         updated_at: "2025-01-01T00:00:00.000Z",
       },
@@ -213,6 +216,7 @@ describe("fetchCategoryTotals", () => {
         id: 40,
         book_id: 1,
         name: "Uncategorized",
+        emoji: null,
         created_at: "2025-01-01T00:00:00.000Z",
         updated_at: "2025-01-01T00:00:00.000Z",
       },
@@ -292,6 +296,7 @@ describe("fetchCategoryTotals", () => {
     const categorySelect = requestCapture.categoriesUrl?.searchParams.get("select")
     expect(categorySelect).toContain("id")
     expect(categorySelect).toContain("name")
+    expect(categorySelect).toContain("emoji")
     expect(categorySelect).toContain("category_pins:category_pins!category_pins_category_id_fkey")
     expect(categorySelect).toContain("payments:payments!payments_category_id_fkey")
     expect(requestCapture.categoriesUrl?.searchParams.getAll("payments.date")).toEqual([

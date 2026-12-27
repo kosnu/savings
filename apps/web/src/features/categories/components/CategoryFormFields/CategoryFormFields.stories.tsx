@@ -12,6 +12,8 @@ const meta = {
   },
   args: {
     name: "",
+    emoji: "",
+    onEmojiChange: fn(),
     nameErrors: [],
     budgetAmount: "",
     budgetErrors: [],
@@ -22,6 +24,7 @@ const meta = {
     onPinnedChange: fn(),
   },
   render: (args) => {
+    const [emoji, setEmoji] = useState(args.emoji)
     const [name, setName] = useState(args.name)
     const [budgetAmount, setBudgetAmount] = useState(args.budgetAmount)
     const [pinned, setPinned] = useState(args.pinned)
@@ -30,6 +33,11 @@ const meta = {
       <CategoryFormFields
         {...args}
         name={name}
+        emoji={emoji}
+        onEmojiChange={(value) => {
+          setEmoji(value)
+          args.onEmojiChange(value)
+        }}
         budgetAmount={budgetAmount}
         pinned={pinned}
         onNameChange={(nextName) => {
@@ -64,6 +72,7 @@ export const ValidationError: Story = {
 export const Disabled: Story = {
   args: {
     name: "Food",
+    emoji: "🍽️",
     budgetAmount: "30000",
     pinned: true,
     disabled: true,

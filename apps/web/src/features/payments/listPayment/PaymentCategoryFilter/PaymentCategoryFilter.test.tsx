@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query"
 import { createRoute } from "@tanstack/react-router"
 import { http } from "msw"
 import { beforeEach, describe, expect, test } from "vite-plus/test"
@@ -23,9 +24,9 @@ function renderPaymentCategoryFilter(
   {
     cacheCategories = true,
     cachedCategories = categories,
-  }: { cacheCategories?: boolean; cachedCategories?: Category[] } = {},
+    queryClient = createTestQueryClient(),
+  }: { cacheCategories?: boolean; cachedCategories?: Category[]; queryClient?: QueryClient } = {},
 ) {
-  const queryClient = createTestQueryClient()
   if (cacheCategories) {
     queryClient.setQueryData(categoryQueryKeys.list, cachedCategories)
   }
@@ -121,6 +122,33 @@ describe("PaymentCategoryFilter", () => {
     expect(await screen.findByRole("combobox", { name: /category filter/i })).toHaveTextContent(
       "Food",
     )
+  })
+
+  test("カテゴリ更新後に開くと再取得した絵文字を選択肢と絞り込み中のラベルに表示する", async () => {
+    const queryClient = createTestQueryClient()
+    queryClient.setQueryData(categoryQueryKeys.list, categories)
+    await queryClient.invalidateQueries({ queryKey: categoryQueryKeys.all })
+    server.use(
+      ...createCategoryHandlers({
+        get: {
+          response: [
+            { id: 10, book_id: 1, name: "交通費", emoji: "🚃", created_at: null, updated_at: null },
+          ],
+        },
+      }),
+    )
+    const { user, router } = renderPaymentCategoryFilter("/payments?year=2025&month=6", {
+      cacheCategories: false,
+      queryClient,
+    })
+
+    await selectCategoryFilterOption(user, "🚃 交通費")
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: /category filter/i })).toHaveTextContent(
+        "🚃 交通費",
+      )
+    })
+    expect(router.state.location.search.category).toBe("10")
   })
 
   test("カテゴリ取得中でもURL searchの登録済みカテゴリは読み込み中表示にする", async () => {

@@ -17,7 +17,7 @@ async function renderStory(story: ReactElement) {
 
 async function openUpdateCategoryNameModal() {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: /edit food category name/i }))
+    fireEvent.click(screen.getByRole("button", { name: /edit food category/i }))
   })
 
   return await screen.findByRole("dialog", { name: "Edit category" })
@@ -34,7 +34,9 @@ describe("UpdateCategoryNameModal", () => {
     const dialog = await openUpdateCategoryNameModal()
 
     expect(dialog).toBeInTheDocument()
-    expect(within(dialog).getByText("Update the category name.")).toBeInTheDocument()
+    expect(
+      within(dialog).getByText("Update the name, icon, budget or pin setting."),
+    ).toBeInTheDocument()
     expect(within(dialog).getByRole("textbox", { name: /Name/ })).toHaveValue("Food")
   })
 

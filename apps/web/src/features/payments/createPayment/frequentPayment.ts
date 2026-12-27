@@ -14,6 +14,7 @@ export interface FrequentPaymentSource {
   note: string | null
   amount: number
   categoryId: number | null
+  categoryEmoji?: string
   categoryName?: string | null
 }
 
@@ -21,6 +22,7 @@ export interface FrequentPayment {
   note: string
   amount: number
   categoryId: number | null
+  categoryEmoji?: string
   categoryName: string | null
   count: number
 }
@@ -55,6 +57,7 @@ export function findFrequentPayments(sources: FrequentPaymentSource[]): Frequent
       amount: source.amount,
       categoryId: source.categoryId,
       categoryName: source.categoryName ?? null,
+      categoryEmoji: source.categoryEmoji,
       count: 1,
     })
   }

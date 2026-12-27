@@ -10,6 +10,7 @@ export async function updateCategoryName(value: CategoryNameUpdateInput): Promis
     p_category_id: value.categoryId,
     p_category_name: value.name,
     p_effective_month: toDateOnlyString(toMonthStartDate(clampDateToSupportedRange(new Date()))),
+    p_emoji: value.emoji,
     p_pinned: value.pinned,
   })
 

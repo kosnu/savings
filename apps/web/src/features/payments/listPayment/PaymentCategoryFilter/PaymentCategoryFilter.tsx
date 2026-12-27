@@ -7,6 +7,7 @@ import { Select, SelectOption } from "../../../../components/inputs/Select"
 import {
   CategoryOption,
   ErrorCategoryOption,
+  formatCategoryLabel,
   useCategories,
   usePrefetchCategories,
 } from "../../../categories"
@@ -42,10 +43,12 @@ export const PaymentCategoryFilter = memo(function PaymentCategoryFilter({ id }:
     [navigate],
   )
 
-  const selectedLabel = selectedCategoryValue
-    ? (categories?.find((category) => String(category.id) === selectedCategoryValue)?.name ??
-      (categories ? t("payments.category.unknown") : t("payments.category.loading")))
-    : undefined
+  const selected = categories?.find((category) => category.id === categoryId)
+  const selectedLabel = selected
+    ? formatCategoryLabel(selected.name, selected.emoji)
+    : selectedCategoryValue
+      ? t(categories ? "payments.category.unknown" : "payments.category.loading")
+      : undefined
 
   return (
     <Select

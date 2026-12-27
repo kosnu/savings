@@ -9,6 +9,7 @@ export async function createCategory(value: CategoryCreateValues): Promise<numbe
     p_budget_amount: parsedValue.budgetAmount ?? null,
     p_category_name: parsedValue.name,
     p_effective_month: toDateOnlyString(toMonthStartDate(clampDateToSupportedRange(new Date()))),
+    p_emoji: parsedValue.emoji === "" ? undefined : parsedValue.emoji,
     p_pinned: parsedValue.pinned,
   })
 

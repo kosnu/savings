@@ -11,12 +11,14 @@ import { Text } from "../../../../components/misc/Typography"
 import { DialogPanel } from "../../../../components/overlay/DialogPanel"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"
 import { useDialog } from "../../../../utils/useDialog"
+import { formatCategoryLabel } from "../../formatCategoryLabel"
 import { useDeleteCategory } from "../useDeleteCategory"
 
 interface DeleteCategoryModalProps {
   category?: {
     id: number
     name: string
+    emoji?: string | null
   } | null
   trigger?: ReactElement
 }
@@ -26,7 +28,9 @@ export function DeleteCategoryModal({ category, trigger }: DeleteCategoryModalPr
   const { openSnackbar } = useSnackbar()
   const { deleteCategory, isPending } = useDeleteCategory()
   const { t } = useTranslation()
-  const categoryName = category?.name ?? t("categories.notFound")
+  const categoryName = category
+    ? formatCategoryLabel(category.name, category.emoji)
+    : t("categories.notFound")
   const triggerAriaLabel = category
     ? t("categories.deleteAria", { name: category.name })
     : t("categories.deleteAriaFallback")

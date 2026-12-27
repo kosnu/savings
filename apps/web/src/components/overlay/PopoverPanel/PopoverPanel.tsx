@@ -5,6 +5,7 @@ import styles from "./PopoverPanel.module.css"
 
 interface PopoverPanelProps {
   "aria-label": string
+  initialFocus?: Popover.Popup.Props["initialFocus"]
   children: ReactNode
 }
 

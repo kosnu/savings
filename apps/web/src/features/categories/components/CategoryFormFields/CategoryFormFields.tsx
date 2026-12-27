@@ -8,9 +8,12 @@ import { Checkbox } from "../../../../components/inputs/Checkbox"
 import { TextField } from "../../../../components/inputs/TextField"
 import { Flex } from "../../../../components/layout/Layout"
 import { getErrorMessages } from "../../../../utils/getErrorMessages"
+import { CategoryEmojiPicker } from "../CategoryEmojiPicker"
 
 interface CategoryFormFieldsProps {
   name: string
+  emoji: string
+  onEmojiChange: (emoji: string) => void
   nameErrors: (StandardSchemaV1Issue | undefined)[]
   budgetAmount: string | number | undefined
   budgetErrors: (StandardSchemaV1Issue | undefined)[]
@@ -24,6 +27,8 @@ interface CategoryFormFieldsProps {
 export function CategoryFormFields({
   name,
   nameErrors,
+  emoji,
+  onEmojiChange,
   budgetAmount,
   budgetErrors,
   pinned,
@@ -49,19 +54,22 @@ export function CategoryFormFields({
         <FieldLabel htmlFor={nameInputId} required>
           {t("categories.name")}
         </FieldLabel>
-        <TextField
-          autoFocus
-          disabled={disabled}
-          id={nameInputId}
-          name="name"
-          value={name}
-          aria-label={t("categories.name")}
-          aria-describedby={hasNameError ? nameErrorId : undefined}
-          aria-invalid={hasNameError}
-          onChange={(event) => {
-            onNameChange(event.target.value)
-          }}
-        />
+        <Flex gap="2" align="center">
+          <CategoryEmojiPicker disabled={disabled} value={emoji} onChange={onEmojiChange} />
+          <TextField
+            autoFocus
+            disabled={disabled}
+            id={nameInputId}
+            name="name"
+            value={name}
+            aria-label={t("categories.name")}
+            aria-describedby={hasNameError ? nameErrorId : undefined}
+            aria-invalid={hasNameError}
+            onChange={(event) => {
+              onNameChange(event.target.value)
+            }}
+          />
+        </Flex>
         <span id={nameErrorId}>
           <FieldMessages error={hasNameError} messages={nameErrorMessages} />
         </span>

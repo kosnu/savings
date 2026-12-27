@@ -7,6 +7,7 @@ const paymentCategoryResponseSchema = z
   .object({
     id: z.number(),
     name: z.string(),
+    emoji: z.string().nullish(),
   })
   .nullable()
 

@@ -17,10 +17,7 @@ export function useCreateCategory(): UseCreateCategoryReturn {
   const { mutateAsync, isPending } = useMutation({
     mutationFn: async (value: CategoryCreateValues) => createCategoryRecord(value),
     onSuccess: async () => {
-      await Promise.all([
-        invalidateCategoryQueries(queryClient),
-        queryClient.invalidateQueries({ queryKey: summaryQueryKeys.categoryTotalsAll }),
-      ])
+      await invalidateCategoryQueries(queryClient, summaryQueryKeys.categoryTotalsAll)
     },
   })
 

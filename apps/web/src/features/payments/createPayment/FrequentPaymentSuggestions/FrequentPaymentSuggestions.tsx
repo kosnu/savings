@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { Flex } from "../../../../components/layout/Layout"
 import { Heading, Text } from "../../../../components/misc/Typography"
 import { toCurrency } from "../../../../utils/toCurrency"
+import { formatCategoryLabel } from "../../../categories"
 import type { FrequentPayment } from "../frequentPayment"
 import { useFrequentPayments } from "../useFrequentPayments"
 
@@ -61,7 +62,7 @@ export const FrequentPaymentSuggestions = memo(function FrequentPaymentSuggestio
                   {amount}
                 </Text>
                 <Text size="1" color="gray" className={styles.value}>
-                  {category}
+                  {formatCategoryLabel(category, payment.categoryEmoji)}
                 </Text>
               </Flex>
             </Button>

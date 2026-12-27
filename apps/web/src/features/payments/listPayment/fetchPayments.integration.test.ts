@@ -42,6 +42,7 @@ describe("fetchPayments", () => {
     expect(fetchedPayments.find((payment) => payment.categoryId === 10)?.category).toEqual({
       id: 10,
       name: "Food",
+      emoji: null,
     })
   })
 
@@ -170,6 +171,7 @@ describe("fetchPayments", () => {
     expect(requestCapture.url?.searchParams.get("select")).toContain(
       "category:categories!payments_category_id_fkey",
     )
+    expect(requestCapture.url?.searchParams.get("select")).toContain("emoji")
   })
 
   it("直近取得ではBook・降順・5件上限を指定し、年月とカテゴリで絞らない", async () => {

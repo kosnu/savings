@@ -5,6 +5,7 @@ import { categoryNameSchema } from "../categorySchema"
 
 const baseSchema = z.object({
   name: categoryNameSchema,
+  emoji: z.string().optional(),
   budgetAmount: optionalAmountFieldSchema,
   pinned: z.boolean(),
 })
@@ -16,12 +17,14 @@ export const categoryCreateSchema = baseSchema.required({
 
 export interface CategoryCreateFormValues {
   name: string
+  emoji?: string
   budgetAmount: string | number | undefined
   pinned: boolean
 }
 
 export interface CategoryCreateValues {
   name: string
+  emoji?: string
   budgetAmount?: string | number | undefined
   pinned: boolean
 }

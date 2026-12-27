@@ -1,4 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query"
+import type { QueryClient, QueryKey } from "@tanstack/react-query"
 
 export const categoryQueryKeys = {
   all: ["categories"],
@@ -6,6 +6,19 @@ export const categoryQueryKeys = {
   settingsItems: ["categories", "settingsItems"],
 } as const
 
-export async function invalidateCategoryQueries(queryClient: QueryClient): Promise<void> {
-  await queryClient.invalidateQueries({ queryKey: categoryQueryKeys.all })
+export class CategoryRefreshError extends Error {}
+
+export async function invalidateCategoryQueries(
+  queryClient: QueryClient,
+  ...relatedKeys: QueryKey[]
+): Promise<void> {
+  try {
+    await Promise.all(
+      [categoryQueryKeys.all, ...relatedKeys].map(async (queryKey) =>
+        queryClient.invalidateQueries({ queryKey }, { throwOnError: true }),
+      ),
+    )
+  } catch {
+    throw new CategoryRefreshError("Failed to refresh categories.")
+  }
 }

@@ -18,12 +18,12 @@ export function useUpdateCategoryName(): UseUpdateCategoryNameReturn {
   const { mutateAsync, isPending } = useMutation({
     mutationFn: updateCategoryNameRecord,
     onSuccess: async () => {
-      await Promise.all([
-        invalidateCategoryQueries(queryClient),
-        queryClient.invalidateQueries({ queryKey: paymentQueryKeys.all }),
-        queryClient.invalidateQueries({ queryKey: paymentQueryKeys.detailsAll }),
-        queryClient.invalidateQueries({ queryKey: summaryQueryKeys.categoryTotalsAll }),
-      ])
+      await invalidateCategoryQueries(
+        queryClient,
+        paymentQueryKeys.all,
+        paymentQueryKeys.detailsAll,
+        summaryQueryKeys.categoryTotalsAll,
+      )
     },
   })
 

@@ -12,6 +12,7 @@ const categoryTotalsPaymentRowSchema = z.object({
 const categoryTotalsRowSchema = z.object({
   id: z.number(),
   name: z.string(),
+  emoji: z.string().nullish(),
   category_pins: z
     .array(
       z.object({
@@ -30,6 +31,7 @@ export interface CategoryTotal {
   key: string
   categoryId: number | null
   categoryName: string
+  categoryEmoji?: string | null
   totalAmount: number
   budgetStatus: "amount" | "none" | "unset"
   budgetAmount: number | null
@@ -43,6 +45,7 @@ export type CategoryTotals = CategoryTotal[]
 const categoryTotalsColumns = `
   id,
   name,
+  emoji,
   category_pins:category_pins!category_pins_category_id_fkey (
     id,
     category_id
@@ -158,6 +161,7 @@ function toCategoryTotal(
     key: `category:${row.id}`,
     categoryId: row.id,
     categoryName: row.name,
+    categoryEmoji: row.emoji ?? undefined,
     totalAmount,
     budgetStatus: budgetState.status,
     budgetAmount: budgetState.amount,

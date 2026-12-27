@@ -58,6 +58,28 @@ describe("CategorySelect", () => {
     expect(screen.queryByText("No category")).not.toBeInTheDocument()
   })
 
+  test("カテゴリ名と絵文字を表示し、選択値にはIDを使う", async () => {
+    const category = {
+      id: 10,
+      bookId: 1,
+      name: "食費",
+      emoji: "🍽️",
+      createdDate: new Date(),
+      updatedDate: new Date(),
+    }
+    const onChange = vi.fn()
+    const { user } = renderWithTheme(
+      <Default items={[category]} onChange={onChange}>
+        <CategoryOption category={category} />
+      </Default>,
+    )
+
+    await user.click(screen.getByRole("combobox"))
+    await user.click(await screen.findByRole("option", { name: "🍽️ 食費" }))
+    expect(screen.getByRole("combobox")).toHaveTextContent("🍽️ 食費")
+    expect(onChange).toHaveBeenCalledWith("10")
+  })
+
   test("Default story では category option を展開できる", async () => {
     const { user } = renderWithTheme(<Default />)
 

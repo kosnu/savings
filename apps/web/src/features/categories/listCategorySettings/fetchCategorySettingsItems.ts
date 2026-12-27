@@ -9,6 +9,7 @@ const categorySettingsColumns = `
   id,
   book_id,
   name,
+  emoji,
   category_pins:category_pins!category_pins_category_id_fkey (
     id,
     category_id
@@ -24,6 +25,7 @@ const categorySettingsRowSchema = z.object({
   id: z.number(),
   book_id: z.number(),
   name: z.string(),
+  emoji: z.string().nullish(),
   category_pins: z.array(categoryPinRowSchema).nullable(),
 })
 
@@ -84,6 +86,7 @@ function toCategorySettingsItem(
       id: row.id,
       bookId: row.book_id,
       name: row.name,
+      emoji: row.emoji,
     },
     pinned: (row.category_pins ?? []).some((pin) => pin.category_id === row.id),
     budgetStatus: budgetState.status,

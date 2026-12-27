@@ -11,11 +11,9 @@ interface UseCategoriesReturn {
 const categoriesQueryOptions = queryOptions({
   queryKey: categoryQueryKeys.list,
   queryFn: async () => fetchCategories(),
-  // データを無期限に新鮮（fresh）扱いにすることで、同じ queryKey で
-  // コンポーネントがマウントしても React Query が自動で再フェッチしません。
+  // カテゴリ保存で無効化された場合だけ、次の表示時に再取得する。
   staleTime: Infinity,
   // 不要な自動再フェッチトリガーを無効化します。
-  refetchOnMount: false,
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
 })

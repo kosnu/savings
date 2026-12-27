@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test } from "vite-plus/test"
 
 import settings from "../../../../../../../docs/harness/contracts/categories/settings.json"
 import { createCategorySettingsHandlers } from "../../../../test/msw/handlers/categorySettings"
+import { createEmojiHandlers } from "../../../../test/msw/handlers/emoji"
 import { server } from "../../../../test/msw/server"
 import { act, render, screen, waitFor, within } from "../../../../test/test-utils"
 import { createDeferred } from "../../../../test/utils/createDeferred"
@@ -56,6 +57,37 @@ describe("UpdateCategoryNameForm", () => {
     expect(nameInput).toHaveAttribute("aria-invalid", "true")
     expect(nameInput).toHaveAccessibleDescription("Category name cannot be empty")
     expect(onSuccess).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    { action: "変更", emoji: "🍣" },
+    { action: "解除", emoji: "" },
+  ])("既存の絵文字をピッカーで$actionし、名前を維持して保存する", async ({ emoji }) => {
+    let body: unknown
+    server.use(
+      ...createEmojiHandlers(),
+      http.post(UPDATE_CATEGORY_WITH_PIN_URL, async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json(null)
+      }),
+    )
+    const { user } = await renderStory(
+      <Default category={{ ...stories.default.args.category, emoji: "🍽️" }} />,
+    )
+    const trigger = screen.getByRole("button", { name: "Choose icon" })
+    expect(trigger).toHaveTextContent("🍽️")
+    await user.click(trigger)
+    await user.click(
+      emoji
+        ? await screen.findByRole("gridcell", { name: "Sushi" })
+        : await screen.findByRole("button", { name: "Clear icon" }),
+    )
+    expect(trigger).toHaveAccessibleDescription(emoji || "Not set")
+    expect(body).toBeUndefined()
+    await user.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() =>
+      expect(body).toMatchObject({ p_category_id: 10, p_category_name: "Food", p_emoji: emoji }),
+    )
   })
 
   test("有効なカテゴリ名で保存に成功するとonSuccessを呼ぶ", async () => {
@@ -170,6 +202,7 @@ describe("UpdateCategoryNameForm", () => {
     expect(await within(saveButton).findByLabelText("loading-spinner")).toBeInTheDocument()
     expect(saveButton).toBeDisabled()
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Choose icon" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: "Budget" })).toBeDisabled()
     expect(screen.getByRole("checkbox", { name: "Pin category" })).toHaveAttribute(
       "aria-disabled",

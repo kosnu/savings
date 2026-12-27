@@ -18,6 +18,7 @@ const initialCategoryRows: CategoryRow[] = [
     id: 10,
     book_id: 1,
     name: "Food",
+    emoji: null,
     created_at: "2025-01-01T00:00:00.000Z",
     updated_at: "2025-01-01T00:00:00.000Z",
   },
@@ -25,6 +26,7 @@ const initialCategoryRows: CategoryRow[] = [
     id: 20,
     book_id: 1,
     name: "Daily Necessities",
+    emoji: null,
     created_at: "2025-01-01T00:00:00.000Z",
     updated_at: "2025-01-01T00:00:00.000Z",
   },
@@ -32,6 +34,7 @@ const initialCategoryRows: CategoryRow[] = [
     id: 30,
     book_id: 1,
     name: "Entertainment",
+    emoji: null,
     created_at: "2025-01-01T00:00:00.000Z",
     updated_at: "2025-01-01T00:00:00.000Z",
   },
@@ -39,6 +42,7 @@ const initialCategoryRows: CategoryRow[] = [
     id: otherBookFoodCat.id,
     book_id: otherBookFoodCat.bookId,
     name: otherBookFoodCat.name,
+    emoji: null,
     created_at: "2025-01-01T00:00:00.000Z",
     updated_at: "2025-01-01T00:00:00.000Z",
   },
@@ -162,6 +166,7 @@ function toCategoryTotalsRow(
   return {
     id: category.id,
     name: category.name,
+    emoji: category.emoji,
     category_pins: pinnedCategoryIds.includes(category.id)
       ? [
           {

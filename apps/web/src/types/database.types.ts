@@ -95,6 +95,7 @@ export type Database = {
         Row: {
           book_id: number
           created_at: string | null
+          emoji: string | null
           id: number
           name: string
           updated_at: string | null
@@ -102,6 +103,7 @@ export type Database = {
         Insert: {
           book_id?: number
           created_at?: string | null
+          emoji?: string | null
           id?: never
           name: string
           updated_at?: string | null
@@ -109,6 +111,7 @@ export type Database = {
         Update: {
           book_id?: number
           created_at?: string | null
+          emoji?: string | null
           id?: never
           name?: string
           updated_at?: string | null
@@ -370,6 +373,7 @@ export type Database = {
           p_budget_amount?: number | null
           p_category_name: string
           p_effective_month: string
+          p_emoji?: string
           p_pinned: boolean
         }
         Returns: number
@@ -420,6 +424,7 @@ export type Database = {
           p_category_id: number
           p_category_name: string
           p_effective_month: string
+          p_emoji?: string
           p_pinned: boolean
         }
         Returns: undefined

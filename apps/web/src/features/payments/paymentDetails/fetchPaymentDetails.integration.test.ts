@@ -30,6 +30,7 @@ describe("fetchPaymentDetails", () => {
     expect(payment?.category).toEqual({
       id: 10,
       name: "Food",
+      emoji: null,
     })
   })
 
@@ -102,6 +103,7 @@ describe("fetchPaymentDetails", () => {
 
     await fetchPaymentDetails(42, 10)
 
+    expect(requestCapture.url?.searchParams.get("select")).toContain("emoji")
     expect(requestCapture.url?.searchParams.get("id")).toBe("eq.10")
     expect(requestCapture.url?.searchParams.get("book_id")).toBe("eq.42")
   })

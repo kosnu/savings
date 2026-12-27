@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test } from "vite-plus/test"
 
 import settings from "../../../../../../../docs/harness/contracts/categories/settings.json"
 import { createCategorySettingsHandlers } from "../../../../test/msw/handlers/categorySettings"
+import { createEmojiHandlers } from "../../../../test/msw/handlers/emoji"
 import { server } from "../../../../test/msw/server"
 import { act, render, screen, waitFor, within } from "../../../../test/test-utils"
 import { createDeferred } from "../../../../test/utils/createDeferred"
@@ -67,6 +68,34 @@ describe("CreateCategoryForm", () => {
     })
   })
 
+  test("検索で選んだ絵文字を作成時だけ送信し、成功後は未設定に戻す", async () => {
+    const requests: unknown[] = []
+    server.use(
+      ...createEmojiHandlers(),
+      http.post(CREATE_CATEGORY_WITH_PIN_URL, async ({ request }) => {
+        requests.push(await request.json())
+        return HttpResponse.json(999)
+      }),
+    )
+    const { user } = await renderStory(<Default />)
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "交通費")
+    const trigger = screen.getByRole("button", { name: "Choose icon" })
+    expect(trigger).toHaveAccessibleDescription("Not set")
+    expect(screen.queryByRole("textbox", { name: "Icon" })).not.toBeInTheDocument()
+    await user.click(trigger)
+    await user.type(await screen.findByRole("searchbox", { name: "Search emoji" }), "bicycle")
+    await user.click(await screen.findByRole("gridcell", { name: "Bicycle" }))
+    expect(trigger).toHaveTextContent("🚲")
+    expect(requests).toHaveLength(0)
+    await user.click(screen.getByRole("button", { name: "Create" }))
+    await waitFor(() =>
+      expect(requests).toEqual([
+        expect.objectContaining({ p_category_name: "交通費", p_emoji: "🚲" }),
+      ]),
+    )
+    await waitFor(() => expect(trigger).toHaveAccessibleDescription("Not set"))
+  })
+
   test.each(settings.create)("$name", async ({ given, then }) => {
     const onSuccess = fn()
     let requestBody: Record<string, unknown> | undefined
@@ -120,6 +149,7 @@ describe("CreateCategoryForm", () => {
     expect(createButton).toBeDisabled()
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: /Name/ })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Choose icon" })).toBeDisabled()
     expect(screen.getByRole("textbox", { name: "Budget" })).toBeDisabled()
     expect(screen.getByRole("checkbox", { name: "Pin category" })).toHaveAttribute(
       "aria-disabled",
