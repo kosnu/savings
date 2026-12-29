@@ -7,7 +7,7 @@ import { createPaymentHandlers } from "../../../test/msw/handlers/payments"
 import { server } from "../../../test/msw/server"
 import { supabaseTestClient } from "../../../test/utils/createSupabaseTestClient"
 import { mapPaymentToRow } from "../../../test/utils/mapPaymentToRow"
-import { fetchPayments } from "./fetchPayments"
+import { fetchPaymentPage, fetchPayments } from "./fetchPayments"
 
 vi.mock("../../../lib/supabase", () => ({
   getSupabaseClient: () => supabaseTestClient,
@@ -190,6 +190,43 @@ describe("fetchPayments", () => {
     expect(params.get("order")).toBe("date.desc,id.desc")
     expect(params.has("date")).toBe(false)
     expect(params.has("category_id")).toBe(false)
+  })
+
+  it("同じ支払日をまたいで30件ずつ取得し、最後の30件で停止する", async () => {
+    const rows = Array.from({ length: 60 }, (_, index) => ({
+      ...mapPaymentToRow(payments[0]),
+      id: 60 - index,
+      category: null,
+    }))
+    const requests: URL[] = []
+    server.use(
+      http.get("*/rest/v1/payments*", ({ request }) => {
+        requests.push(new URL(request.url))
+        const first = requests.length === 1
+        return HttpResponse.json(first ? rows.slice(0, 30) : rows.slice(30), {
+          headers: { "Content-Range": first ? "0-29/60" : "0-29/30" },
+        })
+      }),
+    )
+    const range: [Date, Date] = [new Date(2025, 5, 1), new Date(2025, 5, 30)]
+    const first = await fetchPaymentPage(1, range, 10, null)
+    expect(first.nextCursor).toEqual({ date: "2025-06-02", id: 31 })
+    const second = await fetchPaymentPage(1, range, 10, first.nextCursor)
+    expect(second.nextCursor).toBeNull()
+    expect([...first.payments, ...second.payments].map((payment) => payment.id)).toEqual(
+      rows.map((row) => row.id),
+    )
+    for (const request of requests) {
+      expect(request.searchParams.get("limit")).toBe("30")
+      expect(request.searchParams.get("order")).toBe("date.desc,id.desc")
+      expect(request.searchParams.get("book_id")).toBe("eq.1")
+      expect(request.searchParams.get("category_id")).toBe("eq.10")
+      expect(request.searchParams.getAll("date")).toEqual(["gte.2025-06-01", "lte.2025-06-30"])
+    }
+    expect(requests[0]!.searchParams.has("or")).toBe(false)
+    expect(requests[1]!.searchParams.get("or")).toBe(
+      "(date.lt.2025-06-02,and(date.eq.2025-06-02,id.lt.31))",
+    )
   })
 
   it("selected Book IDを取得条件にする", async () => {

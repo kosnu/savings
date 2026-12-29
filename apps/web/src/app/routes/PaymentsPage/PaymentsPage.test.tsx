@@ -53,9 +53,7 @@ const initialPaymentRows = payments.map(mapPaymentToRow)
 const initialCurrentMonthPaymentRows = initialPaymentRows.filter((payment) =>
   payment.date.startsWith("2025-06-"),
 )
-const currentMonthPaymentsQueryDate = new Date(2025, 5, 1).toISOString()
 const paymentsPageCacheScopeId = "00000000-0000-4000-8000-000000000000"
-const paymentsPageCacheScope = `payments-page-${paymentsPageCacheScopeId}`
 const uncategorizedPayment = mapPaymentToRow({
   ...payments[0],
   id: 1000,
@@ -83,26 +81,6 @@ function renderStory() {
 function renderPaymentsPageRoute(initialEntry: string) {
   const queryClient = createTestQueryClient()
   queryClient.setQueryData(categoryQueryKeys.list, categories)
-  queryClient.setQueryData(
-    paymentQueryKeys.list(1, paymentsPageCacheScope, currentMonthPaymentsQueryDate, foodCat.id),
-    initialCurrentMonthPaymentRows.filter((payment) => payment.category_id === foodCat.id),
-    { updatedAt: 0 },
-  )
-  queryClient.setQueryData(
-    paymentQueryKeys.list(
-      1,
-      paymentsPageCacheScope,
-      currentMonthPaymentsQueryDate,
-      entertainmentCat.id,
-    ),
-    [],
-    { updatedAt: 0 },
-  )
-  queryClient.setQueryData(
-    paymentQueryKeys.list(1, paymentsPageCacheScope, currentMonthPaymentsQueryDate, null),
-    [uncategorizedPayment],
-    { updatedAt: 0 },
-  )
 
   const view = renderWithRouter(
     initialEntry,
