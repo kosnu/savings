@@ -1,11 +1,12 @@
 import {
   AuthorizationError,
   authorizationErrorRedirect,
-  type ConsentDescription,
   type OAuthHelpers,
   OAuthError,
 } from "@cloudflare/workers-oauth-provider"
 import { createClient } from "@supabase/supabase-js"
+
+import { consentPage } from "./consent-page"
 
 export const scopes = ["household:read", "payments:create"] as const
 export type Scope = (typeof scopes)[number]
@@ -131,31 +132,6 @@ function isScope(value: string): value is Scope {
   return scopes.some((scope) => value === scope)
 }
 
-const scopeLabels: Record<Scope, string> = {
-  "household:read":
-    "利用できる帳簿、カテゴリ、支払い、予算の参照 / Read accessible books, categories, payments and budgets",
-  "payments:create": "個別に確認・承認した支払いの登録 / Record individually approved payments",
-}
-
-function escape(value: string) {
-  return value.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`)
-}
-
-function consentPage(details: ConsentDescription, handle: string) {
-  const requested = details.scope.filter(isScope)
-  const options = requested.length ? requested : scopes
-  return `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Burneto | 連携の許可</title><main>
-<h1>Burneto への連携 / Connect to Burneto</h1>
-<p>連携先 / Client: <strong>${escape(details.clientName)}</strong></p>
-<p>${details.clientDomain ? `公開元 / Publisher: ${escape(details.clientDomain)}` : "アプリ名は登録者の申告です / The client name is self-reported."}</p>
-<p>接続先 / Redirect destination: <strong>${escape(details.redirectHost)}</strong></p>
-${details.redirectIsLoopback ? "<p>自分で起動したローカルアプリの場合のみ続行してください / Continue only for a local app you started.</p>" : ""}
-<form method="post" action="/authorize"><input type="hidden" name="handle" value="${escape(handle)}">
-<fieldset><legend>許可する操作 / Permissions</legend>${options.map((scope) => `<p><label><input type="checkbox" name="scope" value="${scope}" checked> ${escape(scopeLabels[scope])}</label></p>`).join("")}</fieldset>
-<p>編集・削除・一括登録は許可されません / Editing, deletion and bulk registration are not permitted.</p>
-<button name="decision" value="approve">許可してログイン / Allow and sign in</button> <button name="decision" value="deny">拒否 / Deny</button></form></main></html>`
-}
-
 async function sha256(value: string) {
   const bytes = new Uint8Array(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
@@ -249,7 +225,13 @@ export async function authorizationPage(request: Request, env: AuthEnv, oauth: O
       consent.headers.set("Content-Type", "text/html; charset=utf-8")
       // 同一オリジンのフォームPOSTでOriginを保ち、認可URLのクエリは送らない。
       consent.headers.set("Referrer-Policy", "strict-origin")
-      return new Response(consentPage(details, consent.handle), { headers: consent.headers })
+      const requested = details.scope.filter(isScope)
+      return new Response(
+        consentPage(details, consent.handle, requested.length ? requested : scopes),
+        {
+          headers: consent.headers,
+        },
+      )
     }
     if (url.pathname === "/authorize" && request.method === "POST") {
       const form = await request.formData()
