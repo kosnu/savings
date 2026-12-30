@@ -231,7 +231,7 @@ Web ビルドでは従来の Supabase・Sentry 環境変数を維持する。
 
 共有 Dev Supabase project を1つ用意し、DB・Auth・Data API を全ブランチで共有する。
 本番 project、データ、OAuth 設定から分離し、合成データだけを使う。
-フロントエンドは専用 Worker `burneto-dev` の native Previews を `pr-<PR番号>` ごとに配信する。
+フロントエンドは専用 Worker `burneto-dev`、MCPは `burneto-mcp-dev` の native Previews を `pr-<PR番号>` ごとに配信する。MCPの認可用KVは共有Dev専用とし、[MCPのPreview配信](../../apps/mcp/README.md#dev-preview配信)に従う。
 PR終了時の削除は同じPRの配信と直列化し、共有DB・Auth・データは変更しない。
 `cloudflare.config.ts` は Preview context または development mode で本番 domain を外す。
 CloudからもPRのpreviewラベルでGitHub Actionsを起動する。配信経路はActionsに統一し、native cfコマンドを使用する。

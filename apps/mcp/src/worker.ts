@@ -25,12 +25,25 @@ import {
   type SessionProps,
 } from "./auth"
 
-export type Env = AuthEnv & { OAUTH_KV: KVNamespace; OAUTH_PROVIDER?: OAuthHelpers }
+export type Env = AuthEnv & {
+  OAUTH_KV: KVNamespace
+  OAUTH_PROVIDER?: OAuthHelpers
+  MCP_PREVIEW_ORIGIN?: string
+}
 const handler = createMcpHandler(
   () => new McpServer({ name: "burneto", version: "0.0.0" }, { capabilities: { tools: {} } }),
   { legacy: "stateless" },
 )
-const allowedHostnames = [...localhostAllowedHostnames(), "burneto-mcp-dev.coursek8814.workers.dev"]
+function configuredHostnames(env: Env): string[] {
+  if (!env.MCP_PREVIEW_ORIGIN) return localhostAllowedHostnames()
+  if (
+    !/^https:\/\/pr-[1-9][0-9]*-burneto-mcp-dev\.coursek8814\.workers\.dev$/u.test(
+      env.MCP_PREVIEW_ORIGIN,
+    )
+  )
+    return []
+  return [new URL(env.MCP_PREVIEW_ORIGIN).hostname]
+}
 
 function isAuthorizedContext(
   context: ExecutionContext,
@@ -122,6 +135,7 @@ function provider(origin: string) {
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const allowedHostnames = configuredHostnames(env)
     const rejected =
       hostHeaderValidationResponse(request, allowedHostnames) ??
       originValidationResponse(request, allowedHostnames)

@@ -1,42 +1,219 @@
-name: Deploy Dev MCP
+name: Deploy Dev MCP Preview
 
+# 同一repositoryのPRだけを受け付け、固定SHAをdevelopment Environmentで配信する。
 on:
+  pull_request:
+    branches: [main]
+    types: [labeled, synchronize, closed]
   workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "同一リポジトリの main 宛て PR 番号"
+        required: true
+        type: string
+      operation:
+        description: "配信、または終了済みPRのPreview削除"
+        required: true
+        default: deploy
+        type: choice
+        options: [deploy, cleanup]
 
-permissions:
-  contents: read
+run-name: Dev MCP Preview PR ${{ github.event.pull_request.number || inputs.pr_number }} @ ${{ github.event.pull_request.head.sha || 'resolve-current-head' }}
+
+permissions: {}
+
+# 配信・終了通知・配信後の削除を同じ PR で直列化する。実行中は中断しない。
+# 別ラベルの付与と preview ラベルなしの head 更新は PR の待機枠を使わない。
+concurrency:
+  group: >-
+    ${{ ((github.event.action == 'labeled' && github.event.label.name != 'preview') ||
+         (github.event.action == 'synchronize' && !contains(github.event.pull_request.labels.*.name, 'preview'))) &&
+        format('dev-mcp-preview-skip-{0}', github.run_id) ||
+        format('dev-mcp-preview-pr-{0}', github.event.pull_request.number || inputs.pr_number) }}
+  cancel-in-progress: false
+  queue: max
 
 jobs:
-  deploy:
-    if: github.ref == 'refs/heads/main'
+  # Web Preview と同じく PR 選択から配信まで同じ job で実行する。
+  deploy-mcp:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+       (inputs.operation == 'deploy' || inputs.operation == '')) ||
+      (github.event_name == 'pull_request' &&
+       ((github.event.action == 'labeled' && github.event.label.name == 'preview') ||
+        (github.event.action == 'synchronize' && github.event.pull_request.state == 'open' &&
+         contains(github.event.pull_request.labels.*.name, 'preview'))) &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.base.ref == 'main')
     runs-on: ubuntu-latest
     environment: development
-    concurrency:
-      group: burneto-mcp-dev
-      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.pr.outputs.sha }}
+      url: ${{ steps.deployment.outputs.url }}
+      description: ${{ steps.deployment.outputs.description }}
+      completed_at: ${{ steps.deployment.outputs.completed_at }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout trusted deployment helpers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Resolve selected PR head
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: node tools/dev-preview/authorize.mjs
+
+      # 既存 PR が古い補助コードを持っていても、main の契約で検証・通知する。
+      - name: Preserve trusted Preview helpers
+        run: |
+          mkdir -p "$RUNNER_TEMP/preview-control"
+          cp tools/dev-preview/{preview,report,deploy,authorize,mcp}.mjs "$RUNNER_TEMP/preview-control/"
+
+      - name: Checkout validated commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           package-manager-cache: false
-      - run: pnpm ci
+
+      - name: Install dependencies
+        run: pnpm ci
+
       - run: pnpm --filter mcp typecheck
       - run: pnpm --filter mcp test
-      - run: |
-          test "$MCP_SUPABASE_URL" = "https://ufekmuxkmodwydxmdbln.supabase.co"
-          test -n "$MCP_SUPABASE_PUBLISHABLE_KEY"
-          pnpm --filter mcp build
+
+      - name: Build Dev MCP Preview
+        id: preview
         env:
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          CLOUDFLARE_PREVIEW_BUILD: "true"
+          CF_SEND_TELEMETRY: "false"
           MCP_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           MCP_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      - run: pnpm --filter mcp exec cf deploy --prebuilt --mode development --dry-run
-      - run: pnpm --filter mcp exec cf deploy --prebuilt --mode development
+          MCP_OAUTH_KV_ID: ${{ vars.MCP_OAUTH_KV_ID }}
+        run: |
+          set -euo pipefail
+          export MCP_PREVIEW_ORIGIN
+          MCP_PREVIEW_ORIGIN=$(node "$RUNNER_TEMP/preview-control/mcp.mjs" origin "$PR_NUMBER")
+          echo "name=pr-$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          pnpm --filter mcp build
+          node "$RUNNER_TEMP/preview-control/mcp.mjs" check-build
+
+      - name: Recheck PR before publishing Preview
         env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_BRANCH: ${{ steps.pr.outputs.branch }}
+          EXPECTED_SHA: ${{ steps.pr.outputs.sha }}
+        run: node "$RUNNER_TEMP/preview-control/authorize.mjs"
+
+      - name: Deploy Dev MCP Preview
+        id: deployment
+        shell: bash
+        env:
+          PREVIEW_APP: mcp
+          PREVIEW_NAME: ${{ steps.preview.outputs.name }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - run: pnpm --filter mcp check:connection https://burneto-mcp-dev.coursek8814.workers.dev/mcp
+          CF_SEND_TELEMETRY: "false"
+          DEPLOYED_SHA: ${{ steps.pr.outputs.sha }}
+          PREVIEW_BRANCH: ${{ steps.pr.outputs.branch }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+        run: |
+          node "$RUNNER_TEMP/preview-control/deploy.mjs" > "$RUNNER_TEMP/preview.json"
+          test -s "$RUNNER_TEMP/preview.json"
+          node "$RUNNER_TEMP/preview-control/report.mjs" "$RUNNER_TEMP/preview.json"
+      - name: Verify MCP discovery and unauthorized rejection
+        env:
+          MCP_URL: ${{ steps.deployment.outputs.url }}
+        run: pnpm --filter mcp check:connection "$MCP_URL"
+
+  cleanup:
+    name: Check PR state and delete closed Dev MCP Preview
+    needs: deploy-mcp
+    if: >-
+      always() &&
+      (needs.deploy-mcp.result != 'skipped' ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+        inputs.operation == 'cleanup') ||
+       (github.event_name == 'pull_request' && github.event.action == 'closed' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.base.ref == 'main'))
+    runs-on: ubuntu-latest
+    environment: development
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      closed: ${{ steps.state.outputs.closed }}
+    steps:
+      # 配信 job の filesystem / outputs は削除コードに使わない。
+      - name: Checkout trusted cleanup helpers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Check current PR state
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+        run: node tools/dev-preview/lifecycle.mjs reconcile
+      - name: Delete only the selected native MCP Preview
+        if: steps.state.outputs.closed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          PREVIEW_APP: mcp
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          test -f tools/dev-preview/mcp.mjs
+          node tools/dev-preview/cleanup.mjs
+
+  report:
+    name: Publish Dev MCP Preview URL
+    needs: [deploy-mcp, cleanup]
+    if: needs.deploy-mcp.result == 'success' && needs.cleanup.outputs.closed == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      # PR コードを checkout / 実行せず、配信成功時だけ検証済み SHA へ登録する。
+      - name: Link the latest successful deployment from PR checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED_SHA: ${{ needs.deploy-mcp.outputs.sha }}
+          PREVIEW_URL: ${{ needs.deploy-mcp.outputs.url }}
+          DESCRIPTION: ${{ needs.deploy-mcp.outputs.description }}
+          COMPLETED_AT: ${{ needs.deploy-mcp.outputs.completed_at }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOYED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test -n "$PREVIEW_URL"
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          [[ "$COMPLETED_AT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$ ]]
+          context="Dev MCP Preview URL / PR #$PR_NUMBER"
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/$DEPLOYED_SHA/status?per_page=100" \
+            --jq ".statuses[] | select(.context == \"$context\") | .description")
+          # 古い配信の通知jobだけを再試行しても、新しい成功結果を上書きしない。
+          if [[ "${latest:0:24}" > "$COMPLETED_AT" ]]; then
+            echo "A newer successful deployment is already linked."
+            exit 0
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$DEPLOYED_SHA" \
+            -f state=success -f context="$context" \
+            -f description="$DESCRIPTION" -f target_url="$PREVIEW_URL"
