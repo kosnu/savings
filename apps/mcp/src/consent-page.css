@@ -1,0 +1,76 @@
+.consent {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--container-2) + 2 * var(--space-4));
+  margin-inline: auto;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.consent header,
+.consent form,
+.client,
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.consent h1 {
+  margin: 0;
+  font-size: var(--font-size-6);
+  line-height: var(--heading-line-height-6);
+  letter-spacing: var(--letter-spacing-6);
+  font-weight: var(--font-weight-bold);
+}
+
+.consent p {
+  margin: 0;
+}
+
+.consent fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.consent legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.permission {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  cursor: pointer;
+  font-size: var(--font-size-2);
+  line-height: var(--line-height-2);
+}
+
+.permission input {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent-9);
+}
+
+.notice {
+  color: var(--gray-11);
+  font-size: var(--font-size-2);
+  line-height: var(--line-height-2);
+}
+
+.actions button {
+  min-height: var(--touch-target);
+  height: auto;
+  padding-block: var(--space-2);
+  white-space: normal;
+  text-align: center;
+}
