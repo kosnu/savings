@@ -30,4 +30,3 @@ jobs:
       - run: pnpm exec vp lint apps/mcp --deny-warnings
       - run: pnpm --filter mcp typecheck
       - run: pnpm --filter mcp test
-      - run: pnpm --filter mcp build

@@ -1,4 +1,12 @@
 import {
+  GrantType,
+  OAuthProvider,
+  OAuthError,
+  insufficientScope,
+  type OAuthHelpers,
+  type OAuthResourceContext,
+} from "@cloudflare/workers-oauth-provider"
+import {
   createMcpHandler,
   hostHeaderValidationResponse,
   localhostAllowedHostnames,
@@ -6,25 +14,122 @@ import {
   originValidationResponse,
 } from "@modelcontextprotocol/server"
 
-// 接続基盤のみ。認可が実装されるまで家計簿の機能やデータ接続を登録しない。
+import {
+  authorizationPage,
+  authorizeAccount,
+  refreshGrant,
+  scopes,
+  type AuthEnv,
+  isGrantProps,
+  isSessionProps,
+  type SessionProps,
+} from "./auth"
+
+export type Env = AuthEnv & { OAUTH_KV: KVNamespace; OAUTH_PROVIDER?: OAuthHelpers }
 const handler = createMcpHandler(
   () => new McpServer({ name: "burneto", version: "0.0.0" }, { capabilities: { tools: {} } }),
   { legacy: "stateless" },
 )
-
 const allowedHostnames = [...localhostAllowedHostnames(), "burneto-mcp-dev.coursek8814.workers.dev"]
 
-export default {
-  async fetch(request: Request): Promise<Response> {
-    if (new URL(request.url).pathname !== "/mcp") {
-      return new Response("Not Found", { status: 404 })
-    }
+function isAuthorizedContext(
+  context: ExecutionContext,
+): context is OAuthResourceContext<SessionProps> {
+  if (
+    !isSessionProps(context.props) ||
+    !("auth" in context) ||
+    typeof context.auth !== "object" ||
+    context.auth === null
+  )
+    return false
+  const auth = context.auth
+  return (
+    "scope" in auth &&
+    Array.isArray(auth.scope) &&
+    "userId" in auth &&
+    typeof auth.userId === "string" &&
+    "audience" in auth &&
+    typeof auth.audience === "string" &&
+    "token" in auth &&
+    typeof auth.token === "string"
+  )
+}
 
+// 家計簿機能を追加するときも、OAuth scopeと既存DBの本人権限を両方適用する。
+function provider(origin: string) {
+  return new OAuthProvider<Env>({
+    apiRoute: "/mcp",
+    resourceMetadata: { resource: `${origin}/mcp`, authorization_servers: [origin] },
+    authorizeEndpoint: "/authorize",
+    tokenEndpoint: "/oauth/token",
+    clientRegistrationEndpoint: "/oauth/register",
+    scopesSupported: [...scopes],
+    apiHandler: {
+      async fetch(request, env, context) {
+        if (!isAuthorizedContext(context)) return new Response("Unauthorized", { status: 401 })
+        const ctx = context
+        if (new URL(request.url).pathname !== "/mcp")
+          return new Response("Not Found", { status: 404 })
+        const session = ctx.props
+        if (!ctx.auth.scope.some((scope) => scopes.some((supported) => supported === scope)))
+          return insufficientScope(ctx.auth, [...scopes])
+        let authorized = false
+        try {
+          authorized = Boolean(
+            session &&
+            ctx.auth.userId === session.userId &&
+            session.expiresAt > Date.now() / 1000 &&
+            (await authorizeAccount(env, session.accessToken, session.userId)),
+          )
+        } catch {
+          return new Response("Authorization temporarily unavailable", { status: 503 })
+        }
+        if (!authorized) {
+          return new Response("Unauthorized", {
+            status: 401,
+            headers: {
+              "WWW-Authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
+            },
+          })
+        }
+        return handler.fetch(request)
+      },
+    },
+    defaultHandler: {
+      async fetch(request, env) {
+        if (!env.OAUTH_PROVIDER) return new Response("Authorization unavailable", { status: 503 })
+        return authorizationPage(request, env, env.OAUTH_PROVIDER)
+      },
+    },
+    tokenExchangeCallback: async ({ grantType, props, userId, env }) => {
+      const previous: unknown = props
+      if (!isGrantProps(previous) || previous.userId !== userId)
+        throw new OAuthError("invalid_grant", { description: "Authorization is no longer valid" })
+      const grant =
+        grantType === GrantType.REFRESH_TOKEN ? await refreshGrant(env, previous) : previous
+      const expiresIn = Math.floor(grant.expiresAt - Date.now() / 1000) - 5
+      if (expiresIn < 60 || !(await authorizeAccount(env, grant.accessToken, grant.userId)))
+        throw new OAuthError("invalid_grant", { description: "Authorization is no longer valid" })
+      const { refreshToken: _, ...session } = grant
+      return {
+        newProps: grant,
+        accessTokenProps: session,
+        accessTokenTTL: Math.min(expiresIn, 3600),
+      }
+    },
+  })
+}
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const rejected =
       hostHeaderValidationResponse(request, allowedHostnames) ??
       originValidationResponse(request, allowedHostnames)
     if (rejected) return rejected
-
-    return handler.fetch(request)
+    const url = new URL(request.url)
+    if (!allowedHostnames.includes(url.hostname)) return new Response("Forbidden", { status: 403 })
+    if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY)
+      return new Response("Authorization unavailable", { status: 503 })
+    return provider(url.origin).fetch(request, env, ctx)
   },
 }

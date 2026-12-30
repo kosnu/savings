@@ -1,24 +1,27 @@
 # Burneto MCP
 
-[利用ストーリー](../../docs/user-stories/mcp.md)を実現するためのMCPサーバー。Webの静的配信と分離したCloudflare Workerで、Streamable HTTPの `/mcp` を提供する。
+[利用ストーリー](../../docs/user-stories/mcp.md)を実現するMCPサーバー。Webの静的配信と分離したCloudflare Workerで、Streamable HTTPの `/mcp` を提供する。
 
-## 現在の範囲
+## 認可
 
-接続・機能一覧取得・再接続のみ。MCPの2025-era初期化と2026-era discoveryに対応するstatelessなSDKを使う。機能一覧は空で、Supabaseへの接続・認証情報・家計簿の参照や変更は存在しない。利用者の認可は後続のIssueで扱う。
+MCPクライアントにはOAuth 2.1で専用トークンを発行する。本人はBurnetoの既存Supabase Authでログインし、連携先と許可する操作を確認する。`household:read` は利用可能な帳簿・カテゴリ・支払い・予算の参照、`payments:create` は個別承認した支払いの登録を表す。機能は後続Issueで追加する。
 
-## ローカル検証
+Supabaseの通常トークンを外部クライアントに渡さず、Worker内の認可grantに暗号化して保持する。MCPトークンの検証に加え、既存の本人・利用停止判定を通す。家計簿機能は許可scopeを確認し、本人トークンを用いて既存のDB認可を適用する。編集・削除・一括登録はscopeに含めない。
 
-リポジトリルートで実行する。
+## ローカル開発
+
+`pnpm ci` 後、既存の[ローカルSupabase](../api/README.md#ローカル-supabase-の起動)を起動する。ローカルAuthのredirect許可 (`AUTH_REDIRECT_URL`) は、WebとMCPのcallbackを含むループバックの範囲にする（例: `http://127.0.0.1:*/**`）。Hosted環境にはこの緩い許可を適用しない。
 
 ```sh
-pnpm ci
-pnpm --filter mcp typecheck
-pnpm --filter mcp test
+MCP_SUPABASE_URL=http://127.0.0.1:54321 \
+MCP_SUPABASE_PUBLISHABLE_KEY=<local-publishable-key> \
 pnpm --filter mcp dev --port 8787
 ```
 
-別のターミナルから `pnpm --filter mcp check:connection http://127.0.0.1:8787/mcp` を実行すると、実際のMCPクライアントで初期化・機能一覧・再接続を確認できる。
+クライアントの接続先は `http://127.0.0.1:8787/mcp`。通常のWebログインは変更しない。KVのローカル実装もWorkerと同時に起動する。
+
+`pnpm --filter mcp test` は実際のWorkerランタイム・KV・MCPクライアントを使い、SupabaseとのHTTP境界のみ合成応答を使う。`pnpm --filter mcp check:connection <接続先>` はOAuth discoveryと未認証拒否を確認する。テスト用MCP access tokenを環境変数 `MCP_ACCESS_TOKEN` に渡すと、初期化・機能一覧取得・再接続も確認できる。
 
 ## Dev配信
 
-`Deploy Dev MCP` workflowをmainから手動実行する。対象は `burneto-mcp-dev` のみ。配信後の接続検査まで成功すれば、Dev環境で接続基盤を確認できたことになる。本番配信とDB変更は行わない。
+`Deploy Dev MCP` workflowをmainから手動実行する。対象は `burneto-mcp-dev` のみ。DevのSupabase URL・publishable key、専用OAuth KV、Supabase Authの厳密なcallback URL許可（`https://burneto-mcp-dev.coursek8814.workers.dev/callback` のstate queryを伴うredirect）が必要。実際のアカウントを使った接続確認は別途行う。本番配信・本番DB変更は対象外。
