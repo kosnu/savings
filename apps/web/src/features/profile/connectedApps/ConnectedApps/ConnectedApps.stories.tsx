@@ -4,6 +4,11 @@ import { userEvent, within } from "storybook/test"
 import { createMcpConnectionHandlers } from "../../../../test/msw/handlers/mcpConnections"
 import { ConnectedApps } from "./ConnectedApps"
 
+function parameters(options?: Parameters<typeof createMcpConnectionHandlers>[0]) {
+  const createHandlers = () => createMcpConnectionHandlers(options)
+  return { msw: { handlers: createHandlers() }, mcpConnectionHandlers: createHandlers }
+}
+
 const meta = {
   title: "Features/Profile/ConnectedApps",
   component: ConnectedApps,
@@ -13,41 +18,46 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  parameters: { msw: { handlers: createMcpConnectionHandlers() } },
+  parameters: parameters(),
   play: async ({ canvas }) => {
     await canvas.findByText("Test assistant")
   },
 }
 export const Empty: Story = {
-  parameters: { msw: { handlers: createMcpConnectionHandlers({ records: [] }) } },
+  parameters: parameters({ records: [] }),
   play: async ({ canvas }) => {
     await canvas.findByText("No connected apps.")
   },
 }
 export const Loading: Story = {
-  parameters: { msw: { handlers: createMcpConnectionHandlers({ loading: true }) } },
+  parameters: parameters({ loading: true }),
   play: async ({ canvas }) => {
     await canvas.findByLabelText("Loading")
   },
 }
 export const LoadError: Story = {
-  parameters: { msw: { handlers: createMcpConnectionHandlers({ loadError: true }) } },
+  parameters: parameters({ loadError: true }),
   play: async ({ canvas }) => {
     await canvas.findByRole("alert", {}, { timeout: 5000 })
   },
 }
 export const RevokeError: Story = {
-  parameters: { msw: { handlers: createMcpConnectionHandlers({ revokeError: true }) } },
+  parameters: parameters({ revokeError: true }),
   play: async ({ canvas, canvasElement }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Disconnect Test assistant" }))
     const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog")
     await userEvent.click(within(dialog).getByRole("button", { name: "Disconnect" }))
     await within(dialog).findByRole("alert")
+    // エラー後に有効化されたボタンのフォーカス枠を画像比較時だけ固定する。
+    if (import.meta.env.VITE_STORYBOOK_VISUAL_BROWSER) {
+      const button = within(dialog).getByRole("button", { name: "Disconnect" })
+      if (button === button.ownerDocument.activeElement) button.blur()
+    }
   },
 }
 
 export const Revoking: Story = {
-  parameters: { msw: { handlers: createMcpConnectionHandlers({ revoking: true }) } },
+  parameters: parameters({ revoking: true }),
   play: async ({ canvas, canvasElement }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Disconnect Test assistant" }))
     const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog")
