@@ -22,6 +22,8 @@ pnpm --filter mcp dev --port 8787
 
 `pnpm --filter mcp test` は実際のWorkerランタイム・KV・MCPクライアントを使い、SupabaseとのHTTP境界のみ合成応答を使う。`pnpm --filter mcp check:connection <接続先>` はOAuth discoveryと未認証拒否を確認する。テスト用MCP access tokenを環境変数 `MCP_ACCESS_TOKEN` に渡すと、初期化・機能一覧取得・再接続も確認できる。
 
-## Dev配信
+## Dev Preview配信
 
-`Deploy Dev MCP` workflowをmainから手動実行する。対象は `burneto-mcp-dev` のみ。DevのSupabase URL・publishable key、専用OAuth KV、Supabase Authの厳密なcallback URL許可（`https://burneto-mcp-dev.coursek8814.workers.dev/callback` のstate queryを伴うredirect）が必要。実際のアカウントを使った接続確認は別途行う。本番配信・本番DB変更は対象外。
+Webと同様に `preview` ラベルまたは `Deploy Dev MCP Preview` の手動実行で、PRごとのnative Preview `pr-<番号>-burneto-mcp-dev.coursek8814.workers.dev/mcp` を配信する。PR終了後は対象Previewだけを削除する。固定Dev Workerへの通常配信は行わない。
+
+Dev SupabaseとOAuth KVを共用する。GitHubのdevelopment EnvironmentのVariable `MCP_OAUTH_KV_ID` に既存Dev KVのIDを設定し、Dev AuthのRedirect URLsに `https://pr-*-burneto-mcp-dev.coursek8814.workers.dev/callback?state=*` を許可する。各Previewは自分のoriginだけを許可し、OAuthの対象URLも分離される。実アカウントでの認可・接続確認は別途行う。本番配信・本番DB変更は対象外。

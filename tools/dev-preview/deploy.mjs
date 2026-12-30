@@ -3,7 +3,8 @@ import { pathToFileURL } from "node:url"
 
 import { prPreviewName } from "./preview.mjs"
 
-export function deploymentArgs(help, name) {
+export function deploymentArgs(help, name, app = "web") {
+  if (!["web", "mcp"].includes(app)) throw new Error("不正な Preview アプリです。")
   const modern =
     /^cf previews deploy \[directory\]\s*$/mu.test(help) && /^\s+--preview-name\s+/mu.test(help)
   const legacy = /^cf previews deploy \[preview-name\]\s*$/mu.test(help)
@@ -12,7 +13,7 @@ export function deploymentArgs(help, name) {
   }
   return [
     "--filter",
-    "web",
+    app,
     "exec",
     "cf",
     "previews",
@@ -26,13 +27,15 @@ export function deploymentArgs(help, name) {
 
 export function deployPreview(env = process.env, run = spawnSync) {
   const name = prPreviewName(env.PR_NUMBER)
+  const app = env.PREVIEW_APP ?? "web"
+  if (!["web", "mcp"].includes(app)) throw new Error("不正な Preview アプリです。")
   if (env.PREVIEW_NAME !== name) {
     throw new Error("配信対象の PR と Preview 名が一致しません。")
   }
   // help は配信結果へ混ぜず、失敗時も内容をログへ転載しない。
   const helpEnv = { ...env, NO_COLOR: "1", CF_SEND_TELEMETRY: "false" }
   delete helpEnv.CLOUDFLARE_API_TOKEN
-  const help = run("pnpm", ["--filter", "web", "exec", "cf", "previews", "deploy", "--help"], {
+  const help = run("pnpm", ["--filter", app, "exec", "cf", "previews", "deploy", "--help"], {
     env: helpEnv,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -42,7 +45,7 @@ export function deployPreview(env = process.env, run = spawnSync) {
   if (help.error || help.status !== 0 || help.signal) {
     throw new Error("cf の help を取得できないため配信しません。")
   }
-  const result = run("pnpm", deploymentArgs(help.stdout, name), {
+  const result = run("pnpm", deploymentArgs(help.stdout, name, app), {
     env,
     stdio: ["ignore", "inherit", "inherit"],
   })

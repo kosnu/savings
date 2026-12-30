@@ -199,9 +199,15 @@ jobs:
     if: needs.deploy-web.result == 'success' && needs.cleanup.outputs.closed == 'false'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       statuses: write
     steps:
-      # PR コードを checkout / 実行せず、配信成功時だけ検証済み SHA へ登録する。
+      # main の通知コードだけを使用し、PR のコードや依存関係を実行しない。
+      - name: Checkout trusted reporting helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
       - name: Link the latest successful deployment from PR checks
         env:
           GH_TOKEN: ${{ github.token }}
@@ -210,20 +216,4 @@ jobs:
           DESCRIPTION: ${{ needs.deploy-web.outputs.description }}
           COMPLETED_AT: ${{ needs.deploy-web.outputs.completed_at }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
-        run: |
-          set -euo pipefail
-          [[ "$DEPLOYED_SHA" =~ ^[0-9a-f]{40}$ ]]
-          test -n "$PREVIEW_URL"
-          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
-          [[ "$COMPLETED_AT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$ ]]
-          context="Dev Preview URL / PR #$PR_NUMBER"
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/$DEPLOYED_SHA/status?per_page=100" \
-            --jq ".statuses[] | select(.context == \"$context\") | .description")
-          # 古い配信の通知jobだけを再試行しても、新しい成功結果を上書きしない。
-          if [[ "${latest:0:24}" > "$COMPLETED_AT" ]]; then
-            echo "A newer successful deployment is already linked."
-            exit 0
-          fi
-          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$DEPLOYED_SHA" \
-            -f state=success -f context="$context" \
-            -f description="$DESCRIPTION" -f target_url="$PREVIEW_URL"
+        run: node tools/dev-preview/publish-status.mjs

@@ -89,8 +89,8 @@ test("長いbranchもサマリーに残し、status description は API 上限�
   assert.ok(report.summary.includes(`${"x".repeat(200)}&lt;details&gt;&amp;`))
 })
 
-// 実CLIとworkflowから抽出したshellを実行し、fake ghへの要求を観測する。実APIには登録しない。
-test("CLI → outputs → report shell は PR SHA の成功 status 要求を生成し、古い通知を抑止する", async () => {
+// 実CLIと共通通知スクリプトを実行し、fake ghへの要求を観測する。実APIには登録しない。
+test("CLI → outputs → report script は PR SHA の成功 status 要求を生成し、古い通知を抑止する", async () => {
   const dir = mkdtempSync(join(tmpdir(), "preview-report-"))
   try {
     const json = join(dir, "preview.json")
@@ -129,15 +129,20 @@ test("CLI → outputs → report shell は PR SHA の成功 status 要求を生�
     const job = workflow.split("\n  report:\n")[1]
     assert.ok(job.includes("needs: [deploy-web, cleanup]"))
     assert.ok(job.includes("statuses: write"))
-    assert.ok(!job.includes("checkout" + "@"))
+    assert.ok(job.includes("ref: refs/heads/main"))
+    assert.ok(job.includes("persist-credentials: false"))
+    assert.ok(job.includes("run: node tools/dev-preview/publish-status.mjs"))
     assert.ok(!job.includes("if: always()"))
     assert.equal((workflow.match(/statuses: write/gu) ?? []).length, 1)
     assert.ok(job.includes("DEPLOYED_SHA: ${{ needs.deploy-web.outputs.sha }}"))
-    const script = job
-      .split("        run: |\n")[1]
-      .split("\n")
-      .map((line) => line.replace(/^          /u, ""))
-      .join("\n")
+    const script = new URL("publish-status.mjs", import.meta.url).pathname
+    const mcpJob = readFileSync(
+      new URL("../../.github/workflows/deploy_dev_mcp.yaml", import.meta.url),
+      "utf8",
+    ).split("\n  report:\n")[1]
+    assert.ok(mcpJob.includes("ref: refs/heads/main"))
+    assert.ok(mcpJob.includes("PREVIEW_APP: mcp"))
+    assert.ok(mcpJob.includes("run: node tools/dev-preview/publish-status.mjs"))
     for (const [runNumber, attempt, id] of [
       ["42", "1", "first"],
       ["42", "2", "retry"],
@@ -171,7 +176,7 @@ test("CLI → outputs → report shell は PR SHA の成功 status 要求を生�
             return [line.slice(0, index), line.slice(index + 1)]
           }),
       )
-      execFileSync("bash", ["-c", script], {
+      execFileSync(process.execPath, [script], {
         env: {
           ...processEnv,
           PATH: `${dir}:${process.env.PATH}`,
@@ -195,7 +200,7 @@ test("CLI → outputs → report shell は PR SHA の成功 status 要求を生�
     }
     assert.equal(readFileSync(calls, "utf8").trim().split("\n").length, 3)
     // 通知jobだけの遅れた再実行は、新しい成功配信を上書きしない。
-    execFileSync("bash", ["-c", script], {
+    execFileSync(process.execPath, [script], {
       env: {
         ...process.env,
         ...env,
@@ -208,6 +213,23 @@ test("CLI → outputs → report shell は PR SHA の成功 status 要求を生�
       },
     })
     assert.equal(readFileSync(calls, "utf8").trim().split("\n").length, 3)
+    execFileSync(process.execPath, [script], {
+      env: {
+        ...process.env,
+        ...env,
+        PATH: `${dir}:${process.env.PATH}`,
+        CALLS: calls,
+        PREVIEW_APP: "mcp",
+        PREVIEW_URL: "https://pr-1918-burneto-mcp-dev.coursek8814.workers.dev/mcp",
+        DESCRIPTION: "2026-10-12T20:00:00.000Z | PR #1918",
+        COMPLETED_AT: "2026-10-12T20:00:00.000Z",
+      },
+    })
+    const mcpArgs = JSON.parse(readFileSync(calls, "utf8").trim().split("\n").at(-1))
+    assert.ok(mcpArgs.includes("context=Dev MCP Preview URL / PR #1918"))
+    assert.ok(
+      mcpArgs.includes("target_url=https://pr-1918-burneto-mcp-dev.coursek8814.workers.dev/mcp"),
+    )
     writeFileSync(json, JSON.stringify({ ...deployment, preview_urls: [] }))
     assert.throws(() =>
       execFileSync(process.execPath, [new URL("report.mjs", import.meta.url).pathname, json], {
@@ -215,7 +237,7 @@ test("CLI → outputs → report shell は PR SHA の成功 status 要求を生�
         stdio: "pipe",
       }),
     )
-    assert.equal(readFileSync(calls, "utf8").trim().split("\n").length, 3)
+    assert.equal(readFileSync(calls, "utf8").trim().split("\n").length, 4)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
