@@ -1,29 +1,297 @@
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
+
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
-import { describe, expect, it } from "vitest"
+import { Miniflare, Response as WorkerResponse } from "miniflare"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import worker from "./worker"
+const origin = "http://localhost:8787"
+const endpoint = new URL("/mcp", origin)
+const userId = "23900000-0000-0000-0000-000000000001"
+const upstreamToken = "synthetic-upstream-access"
+const upstreamRefresh = "synthetic-upstream-refresh"
+const redirectUri = "http://127.0.0.1:12345/callback"
+const verifier = "test-pkce-verifier-abcdefghijklmnopqrstuvwxyz-123456789"
+const challenge = createHash("sha256").update(verifier).digest("base64url")
+let accountActive = true
+let accessLifetime = 3600
+let mf: Miniflare
 
-const endpoint = new URL("http://localhost:8787/mcp")
+beforeAll(async () => {
+  mf = new Miniflare({
+    workers: [
+      {
+        config: {
+          name: "burneto-mcp-test",
+          compatibilityDate: "2026-12-30",
+          compatibilityFlags: ["nodejs_compat"],
+          manifest: {
+            mainModule: "index.js",
+            modules: {
+              "index.js": {
+                type: "esm",
+                contents: readFileSync(
+                  ".cloudflare/output/v1/workers/default/bundle/index.js",
+                  "utf8",
+                ),
+              },
+            },
+          },
+          env: {
+            OAUTH_KV: { type: "kv" },
+            SUPABASE_URL: { type: "text", value: "https://auth.example.test" },
+            SUPABASE_PUBLISHABLE_KEY: { type: "text", value: "test-key" },
+          },
+        },
+        dev: {
+          outboundService: {
+            type: "fetcher",
+            handler: async (request) => {
+              const url = new URL(request.url)
+              if (url.origin !== "https://auth.example.test")
+                return new WorkerResponse(null, { status: 502 })
+              if (
+                url.pathname === "/auth/v1/token" &&
+                url.searchParams.get("grant_type") === "pkce"
+              ) {
+                const body = (await request.json()) as { auth_code: string; code_verifier: string }
+                if (body.auth_code !== "valid-code" || !body.code_verifier)
+                  return new WorkerResponse(null, { status: 400 })
+                return WorkerResponse.json({
+                  access_token: upstreamToken,
+                  refresh_token: upstreamRefresh,
+                  expires_in: accessLifetime,
+                  user: { id: userId },
+                })
+              }
+              if (
+                url.pathname === "/auth/v1/token" &&
+                url.searchParams.get("grant_type") === "refresh_token"
+              ) {
+                const body = (await request.json()) as { refresh_token: string }
+                if (body.refresh_token !== upstreamRefresh)
+                  return WorkerResponse.json({ message: "Invalid refresh token" }, { status: 400 })
+                return WorkerResponse.json({
+                  access_token: upstreamToken,
+                  refresh_token: "rotated-upstream-refresh",
+                  token_type: "bearer",
+                  expires_in: 3600,
+                  user: {
+                    id: userId,
+                    aud: "authenticated",
+                    app_metadata: {},
+                    user_metadata: {},
+                    created_at: "2026-12-30T00:00:00Z",
+                  },
+                })
+              }
+              if (request.headers.get("Authorization") !== `Bearer ${upstreamToken}`)
+                return new WorkerResponse(null, { status: 401 })
+              if (url.pathname === "/auth/v1/user")
+                return WorkerResponse.json({
+                  id: userId,
+                  aud: "authenticated",
+                  app_metadata: {},
+                  user_metadata: {},
+                  created_at: "2026-12-30T00:00:00Z",
+                })
+              if (url.pathname === "/rest/v1/rpc/get_authenticated_user_id")
+                return accountActive
+                  ? WorkerResponse.json(1)
+                  : WorkerResponse.json(
+                      { code: "42501", message: "Account is unavailable." },
+                      { status: 403 },
+                    )
+              return new WorkerResponse(null, { status: 404 })
+            },
+          },
+        },
+      },
+    ],
+  })
+  await mf.ready
+}, 30000)
+afterAll(async () => {
+  await mf?.dispose()
+})
 
-function connectClient(url = endpoint, mode: "legacy" | "auto" = "auto") {
+async function dispatch(path: string | URL, init?: RequestInit) {
+  const url = new URL(path, origin)
+  const headers = new Headers(init?.headers)
+  headers.set("host", url.host)
+  return mf.dispatchFetch(url, {
+    method: init?.method,
+    headers: Object.fromEntries(headers),
+    body: init?.body as string | undefined,
+    redirect: "manual",
+  })
+}
+
+function cookies(response: Awaited<ReturnType<typeof dispatch>>) {
+  return response.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ")
+}
+
+async function form(path: string | URL, values: Record<string, string>, cookie = "") {
+  return dispatch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Cookie: cookie },
+    body: new URLSearchParams(values).toString(),
+  })
+}
+
+async function startConsent() {
+  const registration = await dispatch("/oauth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      client_name: "Test <AI>",
+      redirect_uris: [redirectUri],
+      token_endpoint_auth_method: "none",
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+    }),
+  })
+  expect(registration.status).toBe(201)
+  const { client_id: clientId } = (await registration.json()) as { client_id: string }
+  const authorizeUrl = new URL("/authorize", origin)
+  authorizeUrl.search = new URLSearchParams({
+    client_id: clientId,
+    response_type: "code",
+    redirect_uri: redirectUri,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    state: "client-state",
+    scope: "household:read payments:create",
+    resource: endpoint.href,
+  }).toString()
+  const response = await dispatch(authorizeUrl)
+  expect(response.status).toBe(200)
+  const html = await response.text()
+  expect(html).toContain("Test &#60;AI&#62;")
+  expect(html).toContain("household:read")
+  expect(html).toContain("payments:create")
+  const handle = html.match(/name="handle" value="([^"]+)"/)?.[1]
+  expect(handle).toBeTruthy()
+  return { clientId, handle: handle!, cookie: cookies(response) }
+}
+
+async function authorizationCode() {
+  const consent = await startConsent()
+  const approved = await form(
+    "/authorize",
+    { handle: consent.handle, decision: "approve", scope: "household:read" },
+    consent.cookie,
+  )
+  expect(approved.status).toBe(302)
+  const upstream = new URL(approved.headers.get("location")!)
+  expect(upstream.origin).toBe("https://auth.example.test")
+  const callback = new URL(upstream.searchParams.get("redirect_to")!)
+  callback.searchParams.set("code", "valid-code")
+  const upstreamCookie = cookies(approved)
+  expect((await dispatch(callback)).status).toBe(400)
+  const completed = await dispatch(callback, { headers: { Cookie: upstreamCookie } })
+  expect(completed.status).toBe(302)
+  const destination = new URL(completed.headers.get("location")!)
+  expect(destination.origin + destination.pathname).toBe(redirectUri)
+  expect(destination.searchParams.get("state")).toBe("client-state")
+  const code = destination.searchParams.get("code")!
+  expect(code).toBeTruthy()
+  return { clientId: consent.clientId, code }
+}
+
+async function exchange({ clientId, code }: { clientId: string; code: string }) {
+  return form("/oauth/token", {
+    grant_type: "authorization_code",
+    client_id: clientId,
+    code,
+    code_verifier: verifier,
+    redirect_uri: redirectUri,
+    resource: endpoint.href,
+  })
+}
+
+async function authorize() {
+  const authorization = await authorizationCode()
+  const tokens = await exchange(authorization)
+  expect(tokens.status).toBe(200)
+  const result = (await tokens.json()) as {
+    access_token: string
+    refresh_token: string
+    scope: string
+  }
+  expect(result.scope).toBe("household:read")
+  expect(result.access_token).not.toBe(upstreamToken)
+  expect(result.refresh_token).not.toBe(upstreamRefresh)
+  return { ...result, clientId: authorization.clientId }
+}
+
+function connectClient(token: string, mode: "legacy" | "auto") {
   const client = new Client(
     { name: "burneto-test", version: "0.0.0" },
     { versionNegotiation: { mode } },
   )
-  const transport = new StreamableHTTPClientTransport(url, {
+  const transport = new StreamableHTTPClientTransport(endpoint, {
     fetch: async (input, init) => {
       const request = new Request(input, init)
-      request.headers.set("host", new URL(request.url).host)
-      return worker.fetch(request)
+      request.headers.set("Authorization", `Bearer ${token}`)
+      const response = await dispatch(request.url, {
+        method: request.method,
+        headers: request.headers,
+        body: request.body ? await request.text() : undefined,
+      })
+      return new Response(await response.text(), {
+        status: response.status,
+        headers: Object.fromEntries(response.headers),
+      })
     },
   })
   return { client, transport }
 }
 
-describe("MCP接続基盤", () => {
-  it("初期化して機能一覧を取得し、切断後に再接続できる", async () => {
+describe("MCP OAuth認可", () => {
+  it("未認証・無効トークンでは接続できず、OAuthを発見できる", async () => {
+    const response = await dispatch(endpoint)
+    expect(response.status).toBe(401)
+    expect(response.headers.get("www-authenticate")).toContain("oauth-protected-resource/mcp")
+    const metadata = await dispatch("/.well-known/oauth-protected-resource/mcp")
+    expect(await metadata.json()).toMatchObject({
+      resource: endpoint.href,
+      authorization_servers: [origin],
+    })
+    expect(
+      (await dispatch(endpoint, { headers: { Authorization: "Bearer invalid" } })).status,
+    ).toBe(401)
+  })
+
+  it("拒否は認可コードを発行せず、別ブラウザからの承認を拒否する", async () => {
+    const consent = await startConsent()
+    expect(
+      (
+        await form("/authorize", {
+          handle: consent.handle,
+          decision: "approve",
+          scope: "household:read",
+        })
+      ).status,
+    ).toBe(400)
+    const denied = await form(
+      "/authorize",
+      { handle: consent.handle, decision: "deny" },
+      consent.cookie,
+    )
+    expect(denied.status).toBe(302)
+    const destination = new URL(denied.headers.get("location")!)
+    expect(destination.searchParams.get("error")).toBe("access_denied")
+    expect(destination.searchParams.has("code")).toBe(false)
+  })
+
+  it("許可されたクライアントが初期化・再接続でき、アカウント停止後は拒否される", async () => {
+    const { access_token: token } = await authorize()
     for (const mode of ["legacy", "auto"] as const) {
-      const { client, transport } = connectClient(endpoint, mode)
+      const { client, transport } = connectClient(token, mode)
       try {
         await client.connect(transport)
         expect(client.getServerVersion()?.name).toBe("burneto")
@@ -32,38 +300,44 @@ describe("MCP接続基盤", () => {
         await client.close()
       }
     }
-  })
-
-  it("誤った接続先では初期化に失敗する", async () => {
-    const { client, transport } = connectClient(new URL("/wrong", endpoint))
+    accountActive = false
     try {
-      await expect(client.connect(transport)).rejects.toThrow()
+      expect(
+        (await dispatch(endpoint, { headers: { Authorization: `Bearer ${token}` } })).status,
+      ).toBe(401)
     } finally {
-      await client.close()
+      accountActive = true
     }
   })
 
-  it("未認証のクライアントに家計簿機能を公開しない", async () => {
-    const { client, transport } = connectClient()
-    try {
-      await client.connect(transport)
-      expect((await client.listTools()).tools).toEqual([])
-      expect(client.getServerCapabilities()?.resources).toBeUndefined()
-      await expect(
-        client.callTool({ name: "create_payment", arguments: { amount: 850 } }),
-      ).rejects.toThrow("Tool create_payment not found")
-    } finally {
-      await client.close()
-    }
-  })
-
-  it("許可されていないOriginとHostを拒否する", async () => {
-    const badOrigin = new Request(endpoint, {
-      headers: { host: endpoint.host, origin: "https://untrusted.example" },
+  it("更新トークンで許可範囲を拡大できない", async () => {
+    const grant = await authorize()
+    const expand = await form("/oauth/token", {
+      grant_type: "refresh_token",
+      client_id: grant.clientId,
+      refresh_token: grant.refresh_token,
+      scope: "household:read payments:create",
+      resource: endpoint.href,
     })
-    expect((await worker.fetch(badOrigin)).status).toBe(403)
+    expect(expand.status).toBe(200)
+    expect(await expand.json()).toMatchObject({ scope: "household:read" })
+  })
 
-    const badHost = new Request(endpoint, { headers: { host: "untrusted.example" } })
-    expect((await worker.fetch(badHost)).status).toBe(403)
+  it("失効間近の本人セッションから新しいMCPトークンを発行しない", async () => {
+    accessLifetime = 1
+    try {
+      const response = await exchange(await authorizationCode())
+      expect(response.status).toBe(400)
+      expect(await response.json()).toMatchObject({ error: "invalid_grant" })
+    } finally {
+      accessLifetime = 3600
+    }
+  })
+
+  it("不正なOrigin・Hostを拒否する", async () => {
+    expect(
+      (await dispatch(endpoint, { headers: { Origin: "https://untrusted.example" } })).status,
+    ).toBe(403)
+    expect((await dispatch("http://untrusted.example/mcp")).status).toBe(403)
   })
 })

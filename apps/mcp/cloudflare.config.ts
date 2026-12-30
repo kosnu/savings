@@ -1,4 +1,4 @@
-import { defineConfig } from "cf/config"
+import { bindings, defineConfig } from "cf/config"
 
 export default defineConfig({
   worker: {
@@ -8,6 +8,11 @@ export default defineConfig({
     compatibilityFlags: ["nodejs_compat"],
     workersDev: true,
     domains: [],
+    env: {
+      OAUTH_KV: bindings.kv(),
+      SUPABASE_URL: bindings.text(process.env.MCP_SUPABASE_URL ?? "http://127.0.0.1:54321"),
+      SUPABASE_PUBLISHABLE_KEY: bindings.text(process.env.MCP_SUPABASE_PUBLISHABLE_KEY ?? ""),
+    },
     observability: {
       enabled: true,
       traces: { enabled: true },

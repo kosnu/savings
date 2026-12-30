@@ -6,17 +6,21 @@
     "dev": "vp dev --mode development --host 127.0.0.1",
     "build": "vp build --mode development",
     "typecheck": "tsc --noEmit",
-    "test": "vp test run",
+    "test": "pnpm build && vp test run",
     "check:connection": "node scripts/check-connection.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.6.0"
+    "@cloudflare/workers-oauth-provider": "1.5.0",
+    "@modelcontextprotocol/server": "2.6.0",
+    "@supabase/supabase-js": "2.120.1"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.2.0",
+    "@cloudflare/workers-types": "5.20261216.1",
     "@modelcontextprotocol/client": "2.6.0",
     "@types/node": "26.6.12",
     "cf": "1.2.0",
+    "miniflare": "5.20261216.0",
     "typescript": "7.1.2",
     "vite-plus": "catalog:",
     "vitest": "catalog:"

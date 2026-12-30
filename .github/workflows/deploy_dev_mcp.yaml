@@ -27,7 +27,13 @@ jobs:
       - run: pnpm ci
       - run: pnpm --filter mcp typecheck
       - run: pnpm --filter mcp test
-      - run: pnpm --filter mcp build
+      - run: |
+          test "$MCP_SUPABASE_URL" = "https://ufekmuxkmodwydxmdbln.supabase.co"
+          test -n "$MCP_SUPABASE_PUBLISHABLE_KEY"
+          pnpm --filter mcp build
+        env:
+          MCP_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          MCP_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - run: pnpm --filter mcp exec cf deploy --prebuilt --mode development --dry-run
       - run: pnpm --filter mcp exec cf deploy --prebuilt --mode development
         env:

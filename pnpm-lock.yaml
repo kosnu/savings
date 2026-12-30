@@ -222,13 +222,22 @@ importers:
 
   apps/mcp:
     dependencies:
+      '@cloudflare/workers-oauth-provider':
+        specifier: 1.5.0
+        version: 1.5.0
       '@modelcontextprotocol/server':
         specifier: 2.6.0
         version: 2.6.0
+      '@supabase/supabase-js':
+        specifier: 2.120.1
+        version: 2.120.1(@opentelemetry/api@1.9.1)
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: 2.2.0
         version: 2.2.0(@types/node@26.6.12)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(typescript@7.1.2))(workerd@1.20261216.1)
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@modelcontextprotocol/client':
         specifier: 2.6.0
         version: 2.6.0
@@ -238,6 +247,9 @@ importers:
       cf:
         specifier: 1.2.0
         version: 1.2.0(@types/node@26.6.12)
+      miniflare:
+        specifier: 5.20261216.0
+        version: 5.20261216.0(@types/node@26.6.12)
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -557,6 +569,9 @@ packages:
     engines: {node: '>=16'}
     cpu: [x64]
     os: [win32]
+
+  '@cloudflare/workers-oauth-provider@1.5.0':
+    resolution: {integrity: sha512-XkvUdpCCW0sOPw7r/G4K9b4A0/Sngutp6fAhBa6syfSkch6wczzIXDyHDEq6Mzm+6SQja2Qt/kThPvZ0bDkWRw==}
 
   '@cloudflare/workers-types@5.20261216.1':
     resolution: {integrity: sha512-/mL94z0tfDmCqzcRegW8hJ/O8R8qMXXcTISmmmbWWVg7+t3m9O7s4h9o+NeIES5ZQH1i7C/rx6jg4Z4W5AgATw==}
@@ -4298,6 +4313,8 @@ snapshots:
 
   '@cloudflare/workerd-windows-64@1.20261216.1':
     optional: true
+
+  '@cloudflare/workers-oauth-provider@1.5.0': {}
 
   '@cloudflare/workers-types@5.20261216.1': {}
 
