@@ -8,7 +8,14 @@ import { renderWithRouter } from "../../../../test/helpers/renderWithRouter"
 import { createCategoryHandlers } from "../../../../test/msw/handlers/categories"
 import { createPaymentHandlers } from "../../../../test/msw/handlers/payments"
 import { server } from "../../../../test/msw/server"
-import { createTestQueryClient, render, screen, waitFor, within } from "../../../../test/test-utils"
+import {
+  act,
+  createTestQueryClient,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "../../../../test/test-utils"
 import { mapPaymentToRow } from "../../../../test/utils/mapPaymentToRow"
 import { paymentsSearchSchema } from "../paymentsSearchSchema"
 import { RecentPayments } from "../RecentPayments"
@@ -74,6 +81,84 @@ describe("PaymentList", () => {
     expect(await screen.findAllByRole("button", { name: /コンビニ/ })).toHaveLength(2)
     expect(await screen.findByText("Food")).toBeInTheDocument()
     expect(await screen.findByText("Daily Necessities")).toBeInTheDocument()
+  })
+
+  test("追加取得に失敗しても明細を保持し、同じ境界から再試行できる", async () => {
+    let reachEnd: (() => void) | undefined
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          reachEnd = () =>
+            callback(
+              [{ isIntersecting: true } as IntersectionObserverEntry],
+              this as unknown as IntersectionObserver,
+            )
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const rows = Array.from({ length: 32 }, (_, index) => ({
+      ...mapPaymentToRow(payments[0]),
+      id: 32 - index,
+      note: `Page item ${32 - index}`,
+      category: null,
+    }))
+    const requests: URL[] = []
+    server.use(
+      http.get("*/rest/v1/payments*", ({ request }) => {
+        const url = new URL(request.url)
+        requests.push(url)
+        if (!url.searchParams.has("or")) {
+          return HttpResponse.json(rows.slice(0, 30), { headers: { "Content-Range": "0-29/32" } })
+        }
+        if (requests.length === 2) {
+          return HttpResponse.json({ message: "Failed" }, { status: 500 })
+        }
+        return HttpResponse.json(rows.slice(30), { headers: { "Content-Range": "0-1/2" } })
+      }),
+    )
+    const { user, router } = renderPaymentList("/payments?year=2025&month=6")
+    const items = () => screen.getAllByRole("button", { name: /Page item / })
+    await waitFor(() => expect(items()).toHaveLength(30))
+    expect(requests).toHaveLength(1)
+    expect(reachEnd).toBeDefined()
+    act(() => reachEnd!())
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load more payments.")
+    expect(items()).toHaveLength(30)
+    await user.click(screen.getByRole("button", { name: "Try again" }))
+    await waitFor(() => expect(items()).toHaveLength(32))
+    expect(requests).toHaveLength(3)
+    expect(requests[2]!.searchParams.get("or")).toBe(requests[1]!.searchParams.get("or"))
+
+    // 別の絞り込みに移ったときは旧明細を引き継がず、戻しても先頭から取得する。
+    server.use(
+      http.get("*/rest/v1/payments*", ({ request }) => {
+        const url = new URL(request.url)
+        requests.push(url)
+        if (url.searchParams.getAll("date").includes("gte.2025-05-01")) {
+          return HttpResponse.json([{ ...rows[0], note: "May item", date: "2025-05-02" }], {
+            headers: { "Content-Range": "0-0/1" },
+          })
+        }
+        if (url.searchParams.get("category_id") === "eq.10") {
+          return HttpResponse.json([{ ...rows[0], note: "Filtered item" }], {
+            headers: { "Content-Range": "0-0/1" },
+          })
+        }
+        return HttpResponse.json(rows.slice(0, 30), { headers: { "Content-Range": "0-29/32" } })
+      }),
+    )
+    await router.navigate({ to: "/payments", search: (prev) => ({ ...prev, category: "10" }) })
+    expect(await screen.findByRole("button", { name: /Filtered item/ })).toBeInTheDocument()
+    expect(screen.queryAllByRole("button", { name: /Page item / })).toHaveLength(0)
+    await router.navigate({ to: "/payments", search: (prev) => ({ ...prev, category: undefined }) })
+    await waitFor(() => expect(items()).toHaveLength(30))
+    expect(requests[requests.length - 1]!.searchParams.has("or")).toBe(false)
+    await router.navigate({ to: "/payments", search: (prev) => ({ ...prev, month: "5" }) })
+    expect(await screen.findByRole("button", { name: /May item/ })).toBeInTheDocument()
+    expect(screen.queryAllByRole("button", { name: /Page item / })).toHaveLength(0)
   })
 
   test("未分類の支払い行はカテゴリ名を表示しない", async () => {

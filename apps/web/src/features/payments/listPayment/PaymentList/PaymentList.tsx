@@ -1,6 +1,6 @@
 import { QueryErrorResetBoundary } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { memo, Suspense, useCallback, useRef } from "react"
+import { memo, Suspense, useCallback, useRef, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 
@@ -29,6 +29,21 @@ export const PaymentList = memo(function PaymentList({ bookId, cacheScope }: Pay
   const navigate = useNavigate({ from: "/payments" })
   const { date } = useDateRange()
   const normalizedCacheScope = cacheScope ?? defaultPaymentListCacheScope
+  const selectionKey = JSON.stringify([
+    bookId,
+    normalizedCacheScope,
+    date?.toISOString(),
+    categoryId === undefined ? "all" : categoryId,
+  ])
+  const [selection, setSelection] = useState({ key: selectionKey, revision: 0 })
+  if (selection.key !== selectionKey) {
+    setSelection({ key: selectionKey, revision: selection.revision + 1 })
+  }
+  // 条件を戻した場合も以前の追加取得済みページを使わず、先頭から取得する。
+  const currentCacheScope =
+    selection.revision === 0
+      ? normalizedCacheScope
+      : `${normalizedCacheScope}-${selection.revision}`
   const listRef = useRef<HTMLDivElement>(null)
   const { open, selectedPaymentId, openPaymentDetails, onOpenChange } =
     usePaymentDetailsState("/payments")
@@ -54,7 +69,7 @@ export const PaymentList = memo(function PaymentList({ bookId, cacheScope }: Pay
             {({ reset }) => (
               <ErrorBoundary
                 onReset={reset}
-                resetKeys={[bookId, normalizedCacheScope, date.toISOString(), categoryId]}
+                resetKeys={[bookId, currentCacheScope, date.toISOString(), categoryId]}
                 fallbackRender={({ resetErrorBoundary }) => (
                   <PaymentListError
                     onRetry={() => {
@@ -67,11 +82,12 @@ export const PaymentList = memo(function PaymentList({ bookId, cacheScope }: Pay
                 <Suspense fallback={<SkeltonItems />}>
                   <Items
                     bookId={bookId}
-                    cacheScope={normalizedCacheScope}
+                    cacheScope={currentCacheScope}
                     categoryId={categoryId}
                     onOpenPayment={openPaymentDetails}
                     filtered={categoryId !== undefined}
                     onClearCategory={handleClearCategory}
+                    onRetryFocus={() => listRef.current?.focus({ preventScroll: true })}
                   />
                 </Suspense>
               </ErrorBoundary>
@@ -99,6 +115,7 @@ interface ItemsProps {
   onOpenPayment: (paymentId: PaymentId, trigger: HTMLButtonElement) => void
   filtered: boolean
   onClearCategory: () => void
+  onRetryFocus: () => void
 }
 
 const Items = memo(function Body({
@@ -108,8 +125,28 @@ const Items = memo(function Body({
   onOpenPayment,
   filtered,
   onClearCategory,
+  onRetryFocus,
 }: ItemsProps) {
-  const { data } = usePayments(bookId, { cacheScope, categoryId })
+  const { t } = useTranslation()
+  const { data, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
+    usePayments(bookId, { cacheScope, categoryId })
+
+  const observeEnd = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (!element || isFetching || isFetchNextPageError) return
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            void fetchNextPage({ cancelRefetch: false })
+          }
+        },
+        { rootMargin: "200px" },
+      )
+      observer.observe(element)
+      return () => observer.disconnect()
+    },
+    [fetchNextPage, isFetching, isFetchNextPageError],
+  )
 
   if (data.length === 0) {
     return <EmptyItems filtered={filtered} onClearCategory={onClearCategory} />
@@ -132,6 +169,22 @@ const Items = memo(function Body({
           />
         )
       })}
+      {hasNextPage &&
+        (isFetchingNextPage ? (
+          <Text as="output" color="gray" size="2">
+            {t("common.loading")}
+          </Text>
+        ) : isFetchNextPageError ? (
+          <PaymentListError
+            additional
+            onRetry={() => {
+              onRetryFocus()
+              void fetchNextPage({ cancelRefetch: false })
+            }}
+          />
+        ) : (
+          <div ref={observeEnd} aria-hidden />
+        ))}
     </>
   )
 })
@@ -167,13 +220,19 @@ function SkeltonItems() {
   )
 }
 
-function PaymentListError({ onRetry }: { onRetry: () => void }) {
+function PaymentListError({
+  onRetry,
+  additional = false,
+}: {
+  onRetry: () => void
+  additional?: boolean
+}) {
   const { t } = useTranslation()
 
   return (
     <Flex direction="column" gap="2" align="start">
       <Text color="red" role="alert">
-        {t("payments.list.loadError")}
+        {t(additional ? "payments.list.loadMoreError" : "payments.list.loadError")}
       </Text>
       <Button type="button" variant="soft" onClick={onRetry}>
         {t("common.retry")}

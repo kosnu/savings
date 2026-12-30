@@ -1,31 +1,31 @@
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 
-import type { Payment } from "../../../types/payment"
 import { useDateRange } from "../../../utils/useDateRange"
 import { paymentQueryKeys } from "../queryKeys"
-import { fetchPayments } from "./fetchPayments"
-
-interface UseGetPaymentsReturn {
-  data: Payment[]
-}
+import { fetchPaymentPage, type PaymentCursor } from "./fetchPayments"
 
 interface UsePaymentsOptions {
   cacheScope: string
   categoryId?: number | null
 }
 
-export function usePayments(
-  bookId: number,
-  { cacheScope, categoryId }: UsePaymentsOptions,
-): UseGetPaymentsReturn {
+export function usePayments(bookId: number, { cacheScope, categoryId }: UsePaymentsOptions) {
   const { date, dateRange } = useDateRange()
-  const query = useSuspenseQuery({
+  const query = useSuspenseInfiniteQuery({
     queryKey: paymentQueryKeys.list(bookId, cacheScope, date?.toISOString() ?? "all", categoryId),
-    queryFn: async () => fetchPayments(bookId, dateRange, { categoryId }),
+    initialPageParam: null,
+    queryFn: async ({ pageParam }: { pageParam: PaymentCursor | null }) =>
+      fetchPaymentPage(bookId, dateRange, categoryId, pageParam),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 3000, // 3秒
   })
 
   return {
-    data: query.data,
+    data: query.data.pages.flatMap((page) => page.payments),
+    hasNextPage: query.hasNextPage,
+    isFetching: query.isFetching,
+    isFetchingNextPage: query.isFetchingNextPage,
+    isFetchNextPageError: query.isFetchNextPageError,
+    fetchNextPage: query.fetchNextPage,
   }
 }

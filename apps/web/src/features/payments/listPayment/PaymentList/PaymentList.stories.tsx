@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { userEvent, within } from "storybook/test"
+import { HttpResponse, http } from "msw"
+import { expect, userEvent, within } from "storybook/test"
 
 import { payments } from "../../../../test/data/payments"
 import { createStoryRouter, paymentsRouteBuilder } from "../../../../test/helpers/routerDecorator"
@@ -112,3 +113,41 @@ export const NarrowNoteEditor = detailsStory(320, 568, "note")
 export const MobileNoteEditor = detailsStory(390, 844, "note")
 export const DesktopNoteEditor = detailsStory(1280, 900, "note")
 export const NarrowAmountError = detailsStory(320, 568, "amountError")
+
+// 同日の60件を30件ずつ返し、実際のスクロール操作から追加取得と終了を確認する。
+const paginatedRows = Array.from({ length: 60 }, (_, index) => ({
+  ...mapPaymentToRow(payments[0]),
+  id: 60 - index,
+  note: `Pagination ${60 - index}`,
+  category: { id: 10, name: "Food", emoji: null },
+}))
+
+export const InfiniteScroll: Story = {
+  ...storyViewport(390, 844),
+  tags: ["browser-test", "!visual-test"],
+  parameters: {
+    ...storyViewport(390, 844).parameters,
+    msw: {
+      handlers: [
+        http.get("*/rest/v1/payments*", ({ request }) => {
+          const params = new URL(request.url).searchParams
+          const cursor = params.get("or")
+          const rows = cursor ? paginatedRows.slice(30) : paginatedRows.slice(0, 30)
+          return HttpResponse.json(rows, {
+            headers: { "Content-Range": cursor ? "0-29/30" : "0-29/60" },
+          })
+        }),
+        ...createCategoryHandlers(),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("button", { name: /Pagination 31/ })
+    await expect(canvas.getAllByRole("button", { name: /Pagination / })).toHaveLength(30)
+    canvas
+      .getByRole("button", { name: /Pagination 31/ })
+      .scrollIntoView({ block: "start", behavior: "instant" })
+    await canvas.findByRole("button", { name: /Pagination 1\b/ })
+    await expect(canvas.getAllByRole("button", { name: /Pagination / })).toHaveLength(60)
+  },
+}
