@@ -27,6 +27,7 @@ import {
   type AuthorizedSessionProps,
 } from "./auth"
 import { registerHouseholdTools } from "./household-tools"
+import { registerPaymentTools } from "./payment-tools"
 
 export type Env = AuthEnv & {
   OAUTH_KV: KVNamespace
@@ -115,6 +116,8 @@ function provider(origin: string) {
             )
             if (ctx.auth.scope.includes("household:read"))
               registerHouseholdTools(server, env, session.accessToken)
+            if (ctx.auth.scope.includes("payments:create"))
+              registerPaymentTools(server, env, session)
             return server
           },
           { legacy: "stateless" },

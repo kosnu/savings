@@ -19,6 +19,8 @@ let lastGrantId = ""
 let accessLifetime = 3600
 let householdFailure = false
 let householdRequests = 0
+const paymentOperation = "23930000-0000-4000-8000-000000000003"
+const paymentRpcCalls: { name: string; args: Record<string, unknown> }[] = []
 const accessibleBooks = [
   { id: 11, name: "家計簿" },
   { id: 12, name: "家計簿" },
@@ -122,6 +124,31 @@ beforeAll(async () => {
                   )
                 }
                 return new WorkerResponse(null, { status: 400 })
+              }
+              if (
+                [
+                  "/rest/v1/rpc/prepare_mcp_payment",
+                  "/rest/v1/rpc/confirm_mcp_payment",
+                  "/rest/v1/rpc/cancel_mcp_payment",
+                ].includes(url.pathname)
+              ) {
+                const name = url.pathname.split("/").pop()!
+                const args = (await request.json()) as Record<string, unknown>
+                paymentRpcCalls.push({ name, args })
+                if (name === "prepare_mcp_payment")
+                  return WorkerResponse.json({
+                    operation_id: paymentOperation,
+                    expires_at: "2026-12-31T00:10:00+00:00",
+                    book_name: "家計簿",
+                    category_name: null,
+                  })
+                if (name === "cancel_mcp_payment") return WorkerResponse.json(true)
+                if (args.p_operation_id !== paymentOperation || args.p_amount !== 850)
+                  return WorkerResponse.json(
+                    { code: "22023", message: "Confirmation changed" },
+                    { status: 400 },
+                  )
+                return WorkerResponse.json(123)
               }
               if (url.pathname === "/rest/v1/rpc/register_mcp_connection") {
                 const body = (await request.json()) as { p_grant_id: string; p_scopes: string[] }
@@ -398,7 +425,11 @@ describe("MCP OAuth認可", () => {
     const { client, transport } = connectClient(token, "auto")
     try {
       await client.connect(transport)
-      expect((await client.listTools()).tools).toEqual([])
+      expect((await client.listTools()).tools.map(({ name }) => name)).toEqual([
+        "prepare_payment",
+        "create_payment",
+        "cancel_payment",
+      ])
       const before = householdRequests
       await expect(client.callTool({ name: "list_books", arguments: {} })).rejects.toMatchObject({
         code: -32602,
@@ -407,6 +438,84 @@ describe("MCP OAuth認可", () => {
         client.callTool({ name: "list_categories", arguments: { bookId: 11 } }),
       ).rejects.toMatchObject({ code: -32602 })
       expect(householdRequests).toBe(before)
+    } finally {
+      await client.close()
+    }
+  })
+
+  it("登録権限で確認内容を用意し、同じ操作ID・本人JWT・同じ入力を保存RPCに渡す", async () => {
+    const { access_token: token } = await authorize("payments:create")
+    const { client, transport } = connectClient(token, "auto")
+    const payment = { bookId: 11, date: "2026-12-31", amount: 850, categoryId: null, note: "昼食" }
+    const rpcArgs = {
+      p_grant_id: lastGrantId,
+      p_book_id: 11,
+      p_date: payment.date,
+      p_amount: 850,
+      p_category_id: null,
+      p_note: "昼食",
+    }
+    try {
+      await client.connect(transport)
+      const start = paymentRpcCalls.length
+      expect(await client.callTool({ name: "prepare_payment", arguments: payment })).toMatchObject({
+        structuredContent: {
+          operationId: paymentOperation,
+          bookName: "家計簿",
+          categoryName: null,
+          payment,
+        },
+      })
+      expect(paymentRpcCalls.slice(start)).toEqual([{ name: "prepare_mcp_payment", args: rpcArgs }])
+      const confirmation = { ...payment, operationId: paymentOperation }
+      expect(
+        await client.callTool({ name: "create_payment", arguments: confirmation }),
+      ).toMatchObject({ structuredContent: { paymentId: 123 } })
+      expect(paymentRpcCalls.at(-1)).toEqual({
+        name: "confirm_mcp_payment",
+        args: { ...rpcArgs, p_operation_id: paymentOperation },
+      })
+      expect(
+        await client.callTool({
+          name: "create_payment",
+          arguments: { ...confirmation, amount: 851 },
+        }),
+      ).toMatchObject({ isError: true })
+      expect(
+        await client.callTool({
+          name: "cancel_payment",
+          arguments: { operationId: paymentOperation },
+        }),
+      ).toMatchObject({ structuredContent: { cancelled: true } })
+      const before = paymentRpcCalls.length
+      for (const invalid of [
+        { ...payment, amount: -1 },
+        { ...payment, date: "2033-01-01" },
+        { ...payment, note: "a".repeat(31) },
+      ]) {
+        await expect(
+          client.callTool({ name: "prepare_payment", arguments: invalid }),
+        ).resolves.toMatchObject({ isError: true })
+      }
+      expect(paymentRpcCalls.length).toBe(before)
+    } finally {
+      await client.close()
+    }
+  })
+
+  it("参照権限のみの認可で登録ツールを直接呼び出しても登録RPCに到達しない", async () => {
+    const { access_token: token } = await authorize()
+    const { client, transport } = connectClient(token, "auto")
+    try {
+      await client.connect(transport)
+      const before = paymentRpcCalls.length
+      await expect(
+        client.callTool({
+          name: "create_payment",
+          arguments: { operationId: paymentOperation, bookId: 11, date: "2026-12-31", amount: 850 },
+        }),
+      ).rejects.toMatchObject({ code: -32602 })
+      expect(paymentRpcCalls.length).toBe(before)
     } finally {
       await client.close()
     }
