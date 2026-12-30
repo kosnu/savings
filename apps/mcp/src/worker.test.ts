@@ -17,6 +17,13 @@ let accountActive = true
 const connections = new Map<string, string[]>()
 let lastGrantId = ""
 let accessLifetime = 3600
+let householdFailure = false
+let householdRequests = 0
+const accessibleBooks = [
+  { id: 11, name: "家計簿" },
+  { id: 12, name: "家計簿" },
+]
+const firstBookCategories = [{ id: 101, name: "食費", emoji: "🍚" }]
 let mf: Miniflare
 
 beforeAll(async () => {
@@ -97,6 +104,25 @@ beforeAll(async () => {
                   user_metadata: {},
                   created_at: "2026-12-30T00:00:00Z",
                 })
+              if (url.pathname === "/rest/v1/books") {
+                householdRequests++
+                if (request.method !== "GET") return new WorkerResponse(null, { status: 405 })
+                if (householdFailure)
+                  return WorkerResponse.json({ message: "Data API failed" }, { status: 500 })
+                if (url.searchParams.get("select") === "id,name")
+                  return WorkerResponse.json(accessibleBooks)
+                if (url.searchParams.get("select") === "id,name,categories(id,name,emoji)") {
+                  const selected = accessibleBooks.find(
+                    ({ id }) => url.searchParams.get("id") === `eq.${id}`,
+                  )
+                  return WorkerResponse.json(
+                    selected
+                      ? [{ ...selected, categories: selected.id === 11 ? firstBookCategories : [] }]
+                      : [],
+                  )
+                }
+                return new WorkerResponse(null, { status: 400 })
+              }
               if (url.pathname === "/rest/v1/rpc/register_mcp_connection") {
                 const body = (await request.json()) as { p_grant_id: string; p_scopes: string[] }
                 lastGrantId = body.p_grant_id
@@ -198,11 +224,11 @@ async function startConsent() {
   return { clientId, handle: handle!, cookie: cookies(response) }
 }
 
-async function authorizationCode() {
+async function authorizationCode(scope = "household:read") {
   const consent = await startConsent()
   const approved = await form(
     "/authorize",
-    { handle: consent.handle, decision: "approve", scope: "household:read" },
+    { handle: consent.handle, decision: "approve", scope },
     consent.cookie,
   )
   expect(approved.status).toBe(302)
@@ -234,8 +260,8 @@ async function exchange({ clientId, code }: { clientId: string; code: string }) 
   })
 }
 
-async function authorize() {
-  const authorization = await authorizationCode()
+async function authorize(scope = "household:read") {
+  const authorization = await authorizationCode(scope)
   const tokens = await exchange(authorization)
   expect(tokens.status).toBe(200)
   const result = (await tokens.json()) as {
@@ -243,7 +269,7 @@ async function authorize() {
     refresh_token: string
     scope: string
   }
-  expect(result.scope).toBe("household:read")
+  expect(result.scope).toBe(scope)
   expect(result.access_token).not.toBe(upstreamToken)
   expect(result.refresh_token).not.toBe(upstreamRefresh)
   return { ...result, clientId: authorization.clientId }
@@ -317,7 +343,10 @@ describe("MCP OAuth認可", () => {
       try {
         await client.connect(transport)
         expect(client.getServerVersion()?.name).toBe("burneto")
-        expect((await client.listTools()).tools).toEqual([])
+        expect((await client.listTools()).tools.map(({ name }) => name)).toEqual([
+          "list_books",
+          "list_categories",
+        ])
       } finally {
         await client.close()
       }
@@ -329,6 +358,57 @@ describe("MCP OAuth認可", () => {
       ).toBe(401)
     } finally {
       accountActive = true
+    }
+  })
+
+  it("本人が利用できる帳簿と指定帳簿のカテゴリをIDで識別し、空・権限外・取得失敗を区別する", async () => {
+    const { access_token: token } = await authorize()
+    const { client, transport } = connectClient(token, "auto")
+    try {
+      await client.connect(transport)
+      expect(await client.callTool({ name: "list_books", arguments: {} })).toMatchObject({
+        structuredContent: { books: accessibleBooks },
+      })
+      expect(
+        await client.callTool({ name: "list_categories", arguments: { bookId: 11 } }),
+      ).toMatchObject({
+        structuredContent: { book: accessibleBooks[0], categories: firstBookCategories },
+      })
+      expect(
+        await client.callTool({ name: "list_categories", arguments: { bookId: 12 } }),
+      ).toMatchObject({ structuredContent: { book: accessibleBooks[1], categories: [] } })
+      expect(
+        await client.callTool({ name: "list_categories", arguments: { bookId: 999 } }),
+      ).toMatchObject({ isError: true })
+      householdFailure = true
+      expect(await client.callTool({ name: "list_books", arguments: {} })).toMatchObject({
+        isError: true,
+      })
+      expect(
+        await client.callTool({ name: "list_categories", arguments: { bookId: 11 } }),
+      ).toMatchObject({ isError: true })
+    } finally {
+      householdFailure = false
+      await client.close()
+    }
+  })
+
+  it("登録権限のみの認可では参照ツールを公開せず、直接呼び出してもDBにアクセスしない", async () => {
+    const { access_token: token } = await authorize("payments:create")
+    const { client, transport } = connectClient(token, "auto")
+    try {
+      await client.connect(transport)
+      expect((await client.listTools()).tools).toEqual([])
+      const before = householdRequests
+      await expect(client.callTool({ name: "list_books", arguments: {} })).rejects.toMatchObject({
+        code: -32602,
+      })
+      await expect(
+        client.callTool({ name: "list_categories", arguments: { bookId: 11 } }),
+      ).rejects.toMatchObject({ code: -32602 })
+      expect(householdRequests).toBe(before)
+    } finally {
+      await client.close()
     }
   })
 
