@@ -127,6 +127,9 @@ func apiChecks(ctx context.Context, a api, service string) error {
 		}
 		users[i] = u
 	}
+	if e := mcpHouseholdReadChecks(ctx, a, users[0], users[1]); e != nil {
+		return e
+	}
 	columnData, e := sql(ctx, `select coalesce(json_object_agg(name,columns),'{}') from (select c.relname as name,json_agg(a.attname order by a.attnum) as columns from pg_class c join pg_namespace n on n.oid=c.relnamespace join pg_attribute a on a.attrelid=c.oid where n.nspname='public' and a.attnum>0 and not a.attisdropped and a.attidentity='' and a.attgenerated='' group by c.relname) writable;`)
 	if e != nil {
 		return e

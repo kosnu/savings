@@ -78,7 +78,7 @@ export async function authorizeAccount(env: AuthEnv, accessToken: string, userId
   return account !== null && account !== undefined
 }
 
-function accountClient(env: AuthEnv, token: string) {
+export function accountClient(env: AuthEnv, token: string) {
   return createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
     accessToken: async () => token,

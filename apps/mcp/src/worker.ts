@@ -26,16 +26,13 @@ import {
   registerConnection,
   type AuthorizedSessionProps,
 } from "./auth"
+import { registerHouseholdTools } from "./household-tools"
 
 export type Env = AuthEnv & {
   OAUTH_KV: KVNamespace
   OAUTH_PROVIDER?: OAuthHelpers
   MCP_PREVIEW_ORIGIN?: string
 }
-const handler = createMcpHandler(
-  () => new McpServer({ name: "burneto", version: "0.0.0" }, { capabilities: { tools: {} } }),
-  { legacy: "stateless" },
-)
 function configuredHostnames(env: Env): string[] {
   if (!env.MCP_PREVIEW_ORIGIN) return localhostAllowedHostnames()
   if (
@@ -110,6 +107,18 @@ function provider(origin: string) {
             },
           })
         }
+        const handler = createMcpHandler(
+          () => {
+            const server = new McpServer(
+              { name: "burneto", version: "0.0.0" },
+              { capabilities: { tools: {} } },
+            )
+            if (ctx.auth.scope.includes("household:read"))
+              registerHouseholdTools(server, env, session.accessToken)
+            return server
+          },
+          { legacy: "stateless" },
+        )
         return handler.fetch(request)
       },
     },
