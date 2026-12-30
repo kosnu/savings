@@ -25,6 +25,17 @@ export function SettingsOverview() {
             </Flex>
           </Link>
           <Separator />
+          <Link to="/settings/connected-apps" className={styles.itemLink}>
+            <Flex direction="column" gap="1">
+              <Text as="span" size="4" weight="medium" className={styles.itemTitle}>
+                {t("connectedApps.heading")}
+              </Text>
+              <Text as="span" size="3" color="gray">
+                {t("connectedApps.description")}
+              </Text>
+            </Flex>
+          </Link>
+          <Separator />
           <Link to="/settings/appearance" className={styles.itemLink}>
             <Flex direction="column" gap="1">
               <Text as="span" size="4" weight="medium" className={styles.itemTitle}>

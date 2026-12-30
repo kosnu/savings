@@ -14,7 +14,8 @@ export type AuthEnv = {
   SUPABASE_PUBLISHABLE_KEY: string
 }
 export type SessionProps = { userId: string; accessToken: string; expiresAt: number }
-export type GrantProps = SessionProps & { refreshToken: string }
+export type GrantProps = SessionProps & { refreshToken: string; clientName: string }
+export type AuthorizedSessionProps = SessionProps & { grantId: string }
 
 export function isSessionProps(value: unknown): value is SessionProps {
   return (
@@ -31,7 +32,13 @@ export function isSessionProps(value: unknown): value is SessionProps {
 }
 
 export function isGrantProps(value: unknown): value is GrantProps {
-  return isSessionProps(value) && "refreshToken" in value && typeof value.refreshToken === "string"
+  return (
+    isSessionProps(value) &&
+    "refreshToken" in value &&
+    typeof value.refreshToken === "string" &&
+    "clientName" in value &&
+    typeof value.clientName === "string"
+  )
 }
 
 function client(env: AuthEnv) {
@@ -68,6 +75,56 @@ export async function authorizeAccount(env: AuthEnv, accessToken: string, userId
     })
   }
   return account !== null && account !== undefined
+}
+
+function accountClient(env: AuthEnv, token: string) {
+  return createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    accessToken: async () => token,
+  })
+}
+
+export async function registerConnection(
+  env: AuthEnv,
+  grant: GrantProps,
+  grantId: string,
+  clientId: string,
+  allowedScopes: string[],
+) {
+  const { error } = await accountClient(env, grant.accessToken).rpc("register_mcp_connection", {
+    p_grant_id: grantId,
+    p_client_id: clientId,
+    p_client_name: grant.clientName,
+    p_scopes: allowedScopes,
+  })
+  if (error) {
+    if (error.code === "23505" || error.code === "42501")
+      throw new OAuthError("invalid_grant", { description: "Authorization is no longer valid" })
+    throw new OAuthError("temporarily_unavailable", {
+      description: "Connection service unavailable",
+      statusCode: 503,
+    })
+  }
+}
+
+export async function isConnectionActive(
+  env: AuthEnv,
+  token: string,
+  grantId: string,
+  allowedScopes: string[],
+) {
+  const { data, error } = await accountClient(env, token).rpc("is_mcp_connection_active", {
+    p_grant_id: grantId,
+    p_scopes: allowedScopes,
+  })
+  if (error) {
+    if (error.code === "42501" || error.code === "PGRST301") return false
+    throw new OAuthError("temporarily_unavailable", {
+      description: "Connection service unavailable",
+      statusCode: 503,
+    })
+  }
+  return data === true
 }
 
 function isScope(value: string): value is Scope {
@@ -131,7 +188,7 @@ async function exchangeCode(
   env: AuthEnv,
   code: string,
   verifier: string,
-): Promise<GrantProps | null> {
+): Promise<Omit<GrantProps, "clientName"> | null> {
   const response = await fetch(new URL("/auth/v1/token?grant_type=pkce", env.SUPABASE_URL), {
     method: "POST",
     headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
@@ -175,6 +232,7 @@ export async function refreshGrant(env: AuthEnv, grant: GrantProps): Promise<Gra
     throw new OAuthError("invalid_grant", { description: "Authorization is no longer valid" })
   return {
     userId: grant.userId,
+    clientName: grant.clientName,
     accessToken: data.session.access_token,
     refreshToken: data.session.refresh_token,
     expiresAt: data.session.expires_at ?? Math.floor(Date.now() / 1000) + data.session.expires_in,
@@ -189,7 +247,8 @@ export async function authorizationPage(request: Request, env: AuthEnv, oauth: O
       const details = await oauth.describeConsent(parsed)
       const consent = await oauth.beginConsent(parsed)
       consent.headers.set("Content-Type", "text/html; charset=utf-8")
-      consent.headers.set("Referrer-Policy", "no-referrer")
+      // 同一オリジンのフォームPOSTでOriginを保ち、認可URLのクエリは送らない。
+      consent.headers.set("Referrer-Policy", "strict-origin")
       return new Response(consentPage(details, consent.handle), { headers: consent.headers })
     }
     if (url.pathname === "/authorize" && request.method === "POST") {
@@ -201,6 +260,7 @@ export async function authorizationPage(request: Request, env: AuthEnv, oauth: O
         .filter((value): value is string => typeof value === "string")
       if (form.get("decision") !== "approve" || !selected.length) {
         const denied = await oauth.denyConsent(request, handle)
+        denied.headers.set("Referrer-Policy", "no-referrer")
         return new Response(null, { status: 302, headers: denied.headers })
       }
       if (!selected.every(isScope)) return new Response("Invalid permissions", { status: 400 })
@@ -227,12 +287,18 @@ export async function authorizationPage(request: Request, env: AuthEnv, oauth: O
           authorizationErrorRedirect(upstream.request, "access_denied"),
         )
       }
+      const details = await oauth.describeConsent(upstream.request)
       const { redirectTo } = await oauth.completeAuthorization({
         request: upstream.request,
         userId: grant.userId,
         metadata: {},
         scope: upstream.request.scope,
-        props: grant,
+        props: {
+          ...grant,
+          clientName: details.clientName.slice(0, 256) || details.clientId.slice(0, 256),
+        },
+        // DBで新grantの発行が確定するまで既存の連携を解除しない。
+        revokeExistingGrants: false,
       })
       return redirectResponse(upstream.headers, redirectTo)
     }

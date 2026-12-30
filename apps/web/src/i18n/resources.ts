@@ -2,6 +2,18 @@ export const resources = {
   en: {
     translation: {
       "navigation.account": "Account",
+      "connectedApps.heading": "Connected apps",
+      "connectedApps.description": "View and manage apps you have allowed to access Burneto.",
+      "connectedApps.scope.read": "Read accessible books, categories, payments and budgets",
+      "connectedApps.scope.create": "Record individually approved payments",
+      "connectedApps.empty": "No connected apps.",
+      "connectedApps.loadError": "Could not load connected apps.",
+      "connectedApps.revoke": "Disconnect",
+      "connectedApps.revokeNamed": "Disconnect {{name}}",
+      "connectedApps.confirm": "Disconnect {{name}}?",
+      "connectedApps.confirmDescription":
+        "This app will lose access to Burneto. Your saved records and other connections will remain.",
+      "connectedApps.revokeError": "Could not confirm disconnection. Try again.",
       "settings.accountDescription":
         "Edit your display name, view your registered email address, or delete your account.",
       "deletion.heading": "Delete account",
@@ -365,6 +377,18 @@ export const resources = {
   ja: {
     translation: {
       "navigation.account": "アカウント",
+      "connectedApps.heading": "連携中のアプリ",
+      "connectedApps.description": "Burnetoへのアクセスを許可したアプリを確認・管理します。",
+      "connectedApps.scope.read": "利用できるブック、カテゴリ、支払い、予算の参照",
+      "connectedApps.scope.create": "個別に承認した支払いの登録",
+      "connectedApps.empty": "連携中のアプリはありません。",
+      "connectedApps.loadError": "連携中のアプリを取得できませんでした。",
+      "connectedApps.revoke": "連携解除",
+      "connectedApps.revokeNamed": "{{name}}の連携解除",
+      "connectedApps.confirm": "{{name}}との連携を解除しますか？",
+      "connectedApps.confirmDescription":
+        "このアプリはBurnetoにアクセスできなくなります。保存済みの記録と他の連携は残ります。",
+      "connectedApps.revokeError": "連携解除を確認できませんでした。もう一度お試しください。",
       "settings.accountDescription": "表示名の編集、登録メールアドレスの確認、アカウントの削除",
       "deletion.heading": "アカウントの削除",
       "deletion.introduction": "Burnetoのアカウント削除を予約します。",

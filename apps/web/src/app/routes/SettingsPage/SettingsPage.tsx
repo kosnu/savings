@@ -22,6 +22,9 @@ export function SettingsPage() {
             <Link to="/settings/account" className={styles.menuLink}>
               {t("navigation.account")}
             </Link>
+            <Link to="/settings/connected-apps" className={styles.menuLink}>
+              {t("connectedApps.heading")}
+            </Link>
             <Link to="/settings/appearance" className={styles.menuLink}>
               {t("navigation.appearance")}
             </Link>

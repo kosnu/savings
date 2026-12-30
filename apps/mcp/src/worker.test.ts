@@ -14,6 +14,8 @@ const redirectUri = "http://127.0.0.1:12345/callback"
 const verifier = "test-pkce-verifier-abcdefghijklmnopqrstuvwxyz-123456789"
 const challenge = createHash("sha256").update(verifier).digest("base64url")
 let accountActive = true
+const connections = new Map<string, string[]>()
+let lastGrantId = ""
 let accessLifetime = 3600
 let mf: Miniflare
 
@@ -95,6 +97,19 @@ beforeAll(async () => {
                   user_metadata: {},
                   created_at: "2026-12-30T00:00:00Z",
                 })
+              if (url.pathname === "/rest/v1/rpc/register_mcp_connection") {
+                const body = (await request.json()) as { p_grant_id: string; p_scopes: string[] }
+                lastGrantId = body.p_grant_id
+                connections.set(lastGrantId, body.p_scopes)
+                return WorkerResponse.json(null)
+              }
+              if (url.pathname === "/rest/v1/rpc/is_mcp_connection_active") {
+                const body = (await request.json()) as { p_grant_id: string; p_scopes: string[] }
+                const permitted = connections.get(body.p_grant_id)
+                return WorkerResponse.json(
+                  Boolean(permitted && body.p_scopes.every((scope) => permitted.includes(scope))),
+                )
+              }
               if (url.pathname === "/rest/v1/rpc/get_authenticated_user_id")
                 return accountActive
                   ? WorkerResponse.json(1)
@@ -137,7 +152,11 @@ function cookies(response: Awaited<ReturnType<typeof dispatch>>) {
 async function form(path: string | URL, values: Record<string, string>, cookie = "") {
   return dispatch(path, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Cookie: cookie },
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Cookie: cookie,
+      ...(path === "/authorize" ? { Origin: origin } : {}),
+    },
     body: new URLSearchParams(values).toString(),
   })
 }
@@ -168,6 +187,7 @@ async function startConsent() {
     resource: endpoint.href,
   }).toString()
   const response = await dispatch(authorizeUrl)
+  expect(response.headers.get("Referrer-Policy")).toBe("strict-origin")
   expect(response.status).toBe(200)
   const html = await response.text()
   expect(html).toContain("Test &#60;AI&#62;")
@@ -186,6 +206,7 @@ async function authorizationCode() {
     consent.cookie,
   )
   expect(approved.status).toBe(302)
+  expect(approved.headers.get("Referrer-Policy")).toBe("no-referrer")
   const upstream = new URL(approved.headers.get("location")!)
   expect(upstream.origin).toBe("https://auth.example.test")
   const callback = new URL(upstream.searchParams.get("redirect_to")!)
@@ -283,6 +304,7 @@ describe("MCP OAuth認可", () => {
       consent.cookie,
     )
     expect(denied.status).toBe(302)
+    expect(denied.headers.get("Referrer-Policy")).toBe("no-referrer")
     const destination = new URL(denied.headers.get("location")!)
     expect(destination.searchParams.get("error")).toBe("access_denied")
     expect(destination.searchParams.has("code")).toBe(false)
@@ -378,6 +400,32 @@ describe("MCP OAuth認可", () => {
     }
   })
 
+  it("DBで解除した連携はKVにtokenが残っていても新規接続と更新を拒否する", async () => {
+    const grant = await authorize()
+    const revoked = lastGrantId
+    const other = await authorize()
+    connections.delete(revoked)
+    expect(
+      (await dispatch(endpoint, { headers: { Authorization: `Bearer ${grant.access_token}` } }))
+        .status,
+    ).toBe(401)
+    const refreshed = await form("/oauth/token", {
+      grant_type: "refresh_token",
+      client_id: grant.clientId,
+      refresh_token: grant.refresh_token,
+      resource: endpoint.href,
+    })
+    expect(refreshed.status).toBe(400)
+    expect(await refreshed.json()).toMatchObject({ error: "invalid_grant" })
+    const { client, transport } = connectClient(other.access_token, "auto")
+    try {
+      await client.connect(transport)
+      expect(client.getServerVersion()?.name).toBe("burneto")
+    } finally {
+      await client.close()
+    }
+  })
+
   it("Hosted Preview は指定のPR originでOAuthを発見でき、他のPRを拒否する", async () => {
     const previewOrigin = "https://pr-2402-burneto-mcp-dev.coursek8814.workers.dev"
     const hosted = new Miniflare({
@@ -454,6 +502,8 @@ describe("MCP OAuth認可", () => {
     expect(
       (await dispatch(endpoint, { headers: { Origin: "https://untrusted.example" } })).status,
     ).toBe(403)
+    const rejected = await dispatch("/authorize", { method: "POST", headers: { Origin: "null" } })
+    expect(rejected.status).toBe(403)
     expect((await dispatch("http://untrusted.example/mcp")).status).toBe(403)
   })
 })

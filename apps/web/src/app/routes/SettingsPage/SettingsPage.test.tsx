@@ -10,13 +10,14 @@ import { afterEach, describe, expect, onTestFinished, test, vi } from "vite-plus
 import { BookSettings } from "../../../features/books"
 import { DataManagementSettings } from "../../../features/payments"
 import { AppearanceSettings } from "../../../features/preferences"
-import { AccountSettings } from "../../../features/profile"
+import { AccountSettings, ConnectedApps } from "../../../features/profile"
 import { i18next } from "../../../i18n"
 import { monthlyBudgets } from "../../../test/data/monthlyBudgets"
 import { mockSession } from "../../../test/data/supabaseSession"
 import { renderWithRouter } from "../../../test/helpers/renderWithRouter"
 import { createBookHandlers } from "../../../test/msw/handlers/books"
 import { createCategorySettingsHandlers } from "../../../test/msw/handlers/categorySettings"
+import { createMcpConnectionHandlers } from "../../../test/msw/handlers/mcpConnections"
 import { createMonthlyBudgetHandlers } from "../../../test/msw/handlers/monthlyBudgets"
 import { createProfileHandlers } from "../../../test/msw/handlers/profile"
 import { server } from "../../../test/msw/server"
@@ -75,6 +76,12 @@ function renderSettingsPage(
       component: AccountSettings,
     })
 
+    const settingsConnectedAppsRoute = createRoute({
+      getParentRoute: () => settingsRoute,
+      path: "connected-apps",
+      component: ConnectedApps,
+    })
+
     const settingsDataManagementRoute = createRoute({
       getParentRoute: () => settingsRoute,
       path: "data-management",
@@ -86,6 +93,7 @@ function renderSettingsPage(
         settingsRoute.addChildren([
           settingsIndexRoute,
           settingsAccountRoute,
+          settingsConnectedAppsRoute,
           settingsAppearanceRoute,
           settingsBookRoute,
           settingsDataManagementRoute,
@@ -186,6 +194,14 @@ describe("SettingsPage", () => {
     ).toBeInTheDocument()
     expect(screen.getByLabelText(/Start date/)).toBeInTheDocument()
     expect(screen.getByLabelText(/End date/)).toBeInTheDocument()
+  })
+
+  test("設定から連携中のアプリへ遷移する", async () => {
+    server.use(...createMcpConnectionHandlers())
+    const { user, router } = renderSettingsPage()
+    await user.click(await screen.findByRole("link", { name: /Connected apps.*View and manage/ }))
+    expect(router.state.location.pathname).toBe("/settings/connected-apps")
+    expect(await screen.findByText("Test assistant")).toBeInTheDocument()
   })
 
   test("旧プロフィールURLをアカウント設定に置換し、戻る履歴を増やさない", async () => {
