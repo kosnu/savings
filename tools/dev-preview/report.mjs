@@ -29,6 +29,10 @@ export function deploymentReport(deployment, env, completedAt = new Date().toISO
     throw new Error("対象ブランチの成功した Preview 配信結果が必要です。")
   }
   previewName(PREVIEW_BRANCH)
+  const mcp = env.PREVIEW_APP === "mcp"
+  if (env.PREVIEW_APP && !mcp && env.PREVIEW_APP !== "web") {
+    throw new Error("不正な Preview アプリです。")
+  }
   const urls = deployment.preview_urls.map((value) => {
     if (typeof value !== "string" || /[\s<>]/u.test(value)) {
       throw new Error("Preview URL が不正です。")
@@ -44,6 +48,11 @@ export function deploymentReport(deployment, env, completedAt = new Date().toISO
     ) {
       throw new Error("HTTPS の workers.dev Preview URL が必要です。")
     }
+    if (mcp) {
+      const expected = `${prPreviewName(PR_NUMBER)}-burneto-mcp-dev.coursek8814.workers.dev`
+      if (url.hostname !== expected) throw new Error("MCP Preview のoriginが不一致です。")
+      return new URL("/mcp", url).href
+    }
     return url.href
   })
   const escape = (value) =>
@@ -55,7 +64,7 @@ export function deploymentReport(deployment, env, completedAt = new Date().toISO
     completedAt,
     description: `${completedAt} | PR #${PR_NUMBER} | run ${run} | ${PREVIEW_BRANCH}`.slice(0, 140),
     summary: [
-      "## Dev Preview 配信成功",
+      mcp ? "## Dev MCP Preview 配信成功" : "## Dev Preview 配信成功",
       "",
       ...urls.map((url) => `[Preview を開く](<${url}>)`),
       "",

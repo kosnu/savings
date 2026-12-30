@@ -338,6 +338,50 @@ describe("MCP OAuth認可", () => {
     expect(await expand.json()).toMatchObject({ scope: "household:read" })
   })
 
+  it("同じKVでも別originへ認可コード・access・refresh tokenを移用できない", async () => {
+    const other = new URL("http://127.0.0.1:8787")
+    const otherEndpoint = new URL("/mcp", other)
+    const otherToken = new URL("/oauth/token", other)
+    const authorization = await authorizationCode()
+    const exchangeBody = {
+      grant_type: "authorization_code",
+      client_id: authorization.clientId,
+      code: authorization.code,
+      code_verifier: verifier,
+      redirect_uri: redirectUri,
+    }
+    expect((await form(otherToken, exchangeBody)).status).toBe(400)
+    expect((await form(otherToken, { ...exchangeBody, resource: otherEndpoint.href })).status).toBe(
+      400,
+    )
+    const tokens = await exchange(authorization)
+    expect(tokens.status).toBe(200)
+    const grant = (await tokens.json()) as { access_token: string; refresh_token: string }
+    expect(
+      (
+        await dispatch(otherEndpoint, {
+          headers: { Authorization: `Bearer ${grant.access_token}` },
+        })
+      ).status,
+    ).toBe(401)
+    const refreshBody = {
+      grant_type: "refresh_token",
+      client_id: authorization.clientId,
+      refresh_token: grant.refresh_token,
+    }
+    expect((await form(otherToken, refreshBody)).status).toBe(400)
+    expect((await form(otherToken, { ...refreshBody, resource: otherEndpoint.href })).status).toBe(
+      400,
+    )
+    const originalRefresh = await form("/oauth/token", {
+      grant_type: "refresh_token",
+      client_id: authorization.clientId,
+      refresh_token: grant.refresh_token,
+      resource: endpoint.href,
+    })
+    expect(originalRefresh.status).toBe(200)
+  })
+
   it("失効間近の本人セッションから新しいMCPトークンを発行しない", async () => {
     accessLifetime = 1
     try {
@@ -372,6 +416,78 @@ describe("MCP OAuth認可", () => {
       expect(client.getServerVersion()?.name).toBe("burneto")
     } finally {
       await client.close()
+    }
+  })
+
+  it("Hosted Preview は指定のPR originでOAuthを発見でき、他のPRを拒否する", async () => {
+    const previewOrigin = "https://pr-2402-burneto-mcp-dev.coursek8814.workers.dev"
+    const hosted = new Miniflare({
+      workers: [
+        {
+          config: {
+            name: "preview-origin-transport",
+            compatibilityDate: "2026-12-30",
+            manifest: {
+              mainModule: "proxy.js",
+              modules: {
+                "proxy.js": {
+                  type: "esm",
+                  // Miniflareの入口では物理Hostに書き換わるため、Worker間fetchで公開originを再現する。
+                  contents: `export default { fetch(request, env) {
+                    const target = new URL(new URL(request.url).searchParams.get("target"))
+                    return env.TARGET.fetch(new Request(target, { headers: { host: target.host } }))
+                  } }`,
+                },
+              },
+            },
+            env: { TARGET: { type: "worker", worker: "burneto-mcp-preview-test" } },
+          },
+        },
+        {
+          config: {
+            name: "burneto-mcp-preview-test",
+            compatibilityDate: "2026-12-30",
+            compatibilityFlags: ["nodejs_compat"],
+            manifest: {
+              mainModule: "index.js",
+              modules: {
+                "index.js": {
+                  type: "esm",
+                  contents: readFileSync(
+                    ".cloudflare/output/v1/workers/default/bundle/index.js",
+                    "utf8",
+                  ),
+                },
+              },
+            },
+            env: {
+              OAUTH_KV: { type: "kv" },
+              MCP_PREVIEW_ORIGIN: { type: "text", value: previewOrigin },
+              SUPABASE_URL: { type: "text", value: "https://auth.example.test" },
+              SUPABASE_PUBLISHABLE_KEY: { type: "text", value: "test-key" },
+            },
+          },
+        },
+      ],
+    })
+    try {
+      await hosted.ready
+      const hostedFetch = async (path: string) => {
+        const url = new URL(path, previewOrigin)
+        return hosted.dispatchFetch(`http://localhost/?target=${encodeURIComponent(url.href)}`)
+      }
+      const metadata = await hostedFetch("/.well-known/oauth-protected-resource/mcp")
+      expect(metadata.status, await metadata.clone().text()).toBe(200)
+      expect(await metadata.json()).toMatchObject({
+        resource: `${previewOrigin}/mcp`,
+        authorization_servers: [previewOrigin],
+      })
+      expect((await hostedFetch("/mcp")).status).toBe(401)
+      expect(
+        (await hostedFetch("https://pr-2403-burneto-mcp-dev.coursek8814.workers.dev/mcp")).status,
+      ).toBe(403)
+    } finally {
+      await hosted.dispose()
     }
   })
 

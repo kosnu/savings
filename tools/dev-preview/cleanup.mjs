@@ -4,6 +4,16 @@ import { pathToFileURL } from "node:url"
 import { githubGet, validatePR } from "./lifecycle.mjs"
 import { previewName, prPreviewName, workerName } from "./preview.mjs"
 
+function target(env) {
+  if (env.PREVIEW_APP === "mcp")
+    return { worker: "burneto-mcp-dev", names: [prPreviewName(env.PR_NUMBER)] }
+  if (env.PREVIEW_APP && env.PREVIEW_APP !== "web") throw new Error("不正な Preview アプリです。")
+  return {
+    worker: workerName,
+    names: [prPreviewName(env.PR_NUMBER), previewName(env.PREVIEW_BRANCH)],
+  }
+}
+
 export async function cleanupPreview(env, get, fetcher = fetch, report = () => {}) {
   const {
     PR_NUMBER,
@@ -12,7 +22,7 @@ export async function cleanupPreview(env, get, fetcher = fetch, report = () => {
     CLOUDFLARE_ACCOUNT_ID,
     CLOUDFLARE_API_TOKEN,
   } = env
-  const names = [prPreviewName(PR_NUMBER), previewName(PREVIEW_BRANCH)]
+  const { worker, names } = target(env)
   const pr = validatePR(
     await get(`/repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}`),
     GITHUB_REPOSITORY,
@@ -23,7 +33,7 @@ export async function cleanupPreview(env, get, fetcher = fetch, report = () => {
   }
   // 移行前の branch Preview を共有する他 PR だけを保護する。新 Preview は PR ごとに分離。
   let legacyShared = false
-  for (let page = 1; ; page++) {
+  for (let page = 1; names.length > 1; page++) {
     const others = await get(
       `/repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100&page=${page}`,
     )
@@ -40,7 +50,7 @@ export async function cleanupPreview(env, get, fetcher = fetch, report = () => {
     throw new Error("Dev Cloudflare account と token が必要です。")
   }
   const workersBase = `https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/workers`
-  const base = `${workersBase}/${workerName}/previews`
+  const base = `${workersBase}/${worker}/previews`
   const request = async (url, method = "GET") => {
     const response = await fetcher(url, {
       method,
@@ -70,7 +80,7 @@ export async function cleanupPreview(env, get, fetcher = fetch, report = () => {
     for (let page = 1; ; page++) {
       const body = await request(`${workersBase}?per_page=100&page=${page}`)
       if (!Array.isArray(body.result)) throw new Error("Worker 一覧が不正です。")
-      if (body.result.some((worker) => worker.name === workerName)) return true
+      if (body.result.some((candidate) => candidate.name === worker)) return true
       if (body.result.length < 100) return false
       if (page >= 100) throw new Error("Worker pagination の上限を超えました。")
     }
@@ -136,14 +146,14 @@ export async function runCleanup(
   fetcher = fetch,
   summary = (text) => appendFileSync(env.GITHUB_STEP_SUMMARY, text),
 ) {
-  const names = [prPreviewName(env.PR_NUMBER), previewName(env.PREVIEW_BRANCH)]
+  const { worker, names } = target(env)
   summary(
-    `## Dev Preview cleanup\n\n- PR: #${env.PR_NUMBER}\n- 親 Worker: ${workerName}\n- 対象: ${names.join(", ")}\n`,
+    `## Dev Preview cleanup\n\n- PR: #${env.PR_NUMBER}\n- 親 Worker: ${worker}\n- 対象: ${names.join(", ")}\n`,
   )
   try {
     await cleanupPreview(env, get, fetcher, (name, result) => {
       summary(`- ${name}: ${result}\n`)
-      console.log(`${workerName} / ${name}: ${result}`)
+      console.log(`${worker} / ${name}: ${result}`)
     })
   } catch (error) {
     summary("- Cleanup job: 失敗。未処理の対象は削除完了として扱わない。\n")
