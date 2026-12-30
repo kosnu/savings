@@ -247,7 +247,8 @@ export async function authorizationPage(request: Request, env: AuthEnv, oauth: O
       const details = await oauth.describeConsent(parsed)
       const consent = await oauth.beginConsent(parsed)
       consent.headers.set("Content-Type", "text/html; charset=utf-8")
-      consent.headers.set("Referrer-Policy", "no-referrer")
+      // 同一オリジンのフォームPOSTでOriginを保ち、認可URLのクエリは送らない。
+      consent.headers.set("Referrer-Policy", "strict-origin")
       return new Response(consentPage(details, consent.handle), { headers: consent.headers })
     }
     if (url.pathname === "/authorize" && request.method === "POST") {
@@ -259,6 +260,7 @@ export async function authorizationPage(request: Request, env: AuthEnv, oauth: O
         .filter((value): value is string => typeof value === "string")
       if (form.get("decision") !== "approve" || !selected.length) {
         const denied = await oauth.denyConsent(request, handle)
+        denied.headers.set("Referrer-Policy", "no-referrer")
         return new Response(null, { status: 302, headers: denied.headers })
       }
       if (!selected.every(isScope)) return new Response("Invalid permissions", { status: 400 })

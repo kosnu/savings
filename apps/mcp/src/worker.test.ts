@@ -152,7 +152,11 @@ function cookies(response: Awaited<ReturnType<typeof dispatch>>) {
 async function form(path: string | URL, values: Record<string, string>, cookie = "") {
   return dispatch(path, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Cookie: cookie },
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Cookie: cookie,
+      ...(path === "/authorize" ? { Origin: origin } : {}),
+    },
     body: new URLSearchParams(values).toString(),
   })
 }
@@ -183,6 +187,7 @@ async function startConsent() {
     resource: endpoint.href,
   }).toString()
   const response = await dispatch(authorizeUrl)
+  expect(response.headers.get("Referrer-Policy")).toBe("strict-origin")
   expect(response.status).toBe(200)
   const html = await response.text()
   expect(html).toContain("Test &#60;AI&#62;")
@@ -201,6 +206,7 @@ async function authorizationCode() {
     consent.cookie,
   )
   expect(approved.status).toBe(302)
+  expect(approved.headers.get("Referrer-Policy")).toBe("no-referrer")
   const upstream = new URL(approved.headers.get("location")!)
   expect(upstream.origin).toBe("https://auth.example.test")
   const callback = new URL(upstream.searchParams.get("redirect_to")!)
@@ -298,6 +304,7 @@ describe("MCP OAuth認可", () => {
       consent.cookie,
     )
     expect(denied.status).toBe(302)
+    expect(denied.headers.get("Referrer-Policy")).toBe("no-referrer")
     const destination = new URL(denied.headers.get("location")!)
     expect(destination.searchParams.get("error")).toBe("access_denied")
     expect(destination.searchParams.has("code")).toBe(false)
@@ -495,6 +502,8 @@ describe("MCP OAuth認可", () => {
     expect(
       (await dispatch(endpoint, { headers: { Origin: "https://untrusted.example" } })).status,
     ).toBe(403)
+    const rejected = await dispatch("/authorize", { method: "POST", headers: { Origin: "null" } })
+    expect(rejected.status).toBe(403)
     expect((await dispatch("http://untrusted.example/mcp")).status).toBe(403)
   })
 })
