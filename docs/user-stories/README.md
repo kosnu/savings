@@ -32,6 +32,10 @@ when_to_read:
 | 設定 → 外観 `/settings/appearance`                              | [個人設定](preferences.md#別の端末でも同じ言語で使いたい)                                                                                                                    |
 | 設定 → アカウント `/settings/account`（旧 `/settings/profile`） | [個人設定](preferences.md)、[削除予約と復帰](deletion.md)                                                                                                                    |
 
+## AIアシスタントから利用する（提供予定）
+
+[支払いの記録と家計簿の分析](mcp.md)では、MCP連携を通じて普段使うAIアシスタントから利用する場面を扱う。Webの現行操作とは区別する。
+
 ## 記録から振り返りまで
 
 ### 気になる費目にあといくら使えるか知りたい
