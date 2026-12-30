@@ -14,6 +14,8 @@ const redirectUri = "http://127.0.0.1:12345/callback"
 const verifier = "test-pkce-verifier-abcdefghijklmnopqrstuvwxyz-123456789"
 const challenge = createHash("sha256").update(verifier).digest("base64url")
 let accountActive = true
+const connections = new Map<string, string[]>()
+let lastGrantId = ""
 let accessLifetime = 3600
 let mf: Miniflare
 
@@ -95,6 +97,19 @@ beforeAll(async () => {
                   user_metadata: {},
                   created_at: "2026-12-30T00:00:00Z",
                 })
+              if (url.pathname === "/rest/v1/rpc/register_mcp_connection") {
+                const body = (await request.json()) as { p_grant_id: string; p_scopes: string[] }
+                lastGrantId = body.p_grant_id
+                connections.set(lastGrantId, body.p_scopes)
+                return WorkerResponse.json(null)
+              }
+              if (url.pathname === "/rest/v1/rpc/is_mcp_connection_active") {
+                const body = (await request.json()) as { p_grant_id: string; p_scopes: string[] }
+                const permitted = connections.get(body.p_grant_id)
+                return WorkerResponse.json(
+                  Boolean(permitted && body.p_scopes.every((scope) => permitted.includes(scope))),
+                )
+              }
               if (url.pathname === "/rest/v1/rpc/get_authenticated_user_id")
                 return accountActive
                   ? WorkerResponse.json(1)
@@ -331,6 +346,32 @@ describe("MCP OAuth認可", () => {
       expect(await response.json()).toMatchObject({ error: "invalid_grant" })
     } finally {
       accessLifetime = 3600
+    }
+  })
+
+  it("DBで解除した連携はKVにtokenが残っていても新規接続と更新を拒否する", async () => {
+    const grant = await authorize()
+    const revoked = lastGrantId
+    const other = await authorize()
+    connections.delete(revoked)
+    expect(
+      (await dispatch(endpoint, { headers: { Authorization: `Bearer ${grant.access_token}` } }))
+        .status,
+    ).toBe(401)
+    const refreshed = await form("/oauth/token", {
+      grant_type: "refresh_token",
+      client_id: grant.clientId,
+      refresh_token: grant.refresh_token,
+      resource: endpoint.href,
+    })
+    expect(refreshed.status).toBe(400)
+    expect(await refreshed.json()).toMatchObject({ error: "invalid_grant" })
+    const { client, transport } = connectClient(other.access_token, "auto")
+    try {
+      await client.connect(transport)
+      expect(client.getServerVersion()?.name).toBe("burneto")
+    } finally {
+      await client.close()
     }
   })
 

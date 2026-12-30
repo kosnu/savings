@@ -10,7 +10,7 @@ import { resolveTargetMonth } from "../domain/date"
 import { BookSettings } from "../features/books"
 import { DataManagementSettings, paymentsSearchSchema } from "../features/payments"
 import { AppearanceSettings } from "../features/preferences"
-import { AccountSettings } from "../features/profile"
+import { AccountSettings, ConnectedApps } from "../features/profile"
 import type { AuthStatus } from "../providers/supabase/SupabaseSessionProvider"
 import { AppLayout } from "./AppLayout"
 import { AuthPage } from "./routes/AuthPage"
@@ -145,6 +145,12 @@ const settingsAccountRoute = createRoute({
   component: AccountSettings,
 })
 
+const settingsConnectedAppsRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "connected-apps",
+  component: ConnectedApps,
+})
+
 const settingsAppearanceRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "appearance",
@@ -167,6 +173,7 @@ const routeTree = rootRoute.addChildren([
       settingsIndexRoute,
       settingsProfileRoute,
       settingsAccountRoute,
+      settingsConnectedAppsRoute,
       settingsAppearanceRoute,
       settingsBookRoute,
       settingsDataManagementRoute,

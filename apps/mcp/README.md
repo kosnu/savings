@@ -6,7 +6,7 @@
 
 MCPクライアントにはOAuth 2.1で専用トークンを発行する。本人はBurnetoの既存Supabase Authでログインし、連携先と許可する操作を確認する。`household:read` は利用可能な帳簿・カテゴリ・支払い・予算の参照、`payments:create` は個別承認した支払いの登録を表す。機能は後続Issueで追加する。
 
-Supabaseの通常トークンを外部クライアントに渡さず、Worker内の認可grantに暗号化して保持する。MCPトークンの検証に加え、既存の本人・利用停止判定を通す。家計簿機能は許可scopeを確認し、本人トークンを用いて既存のDB認可を適用する。編集・削除・一括登録はscopeに含めない。
+Supabaseの通常トークンを外部クライアントに渡さず、Worker内の認可grantに暗号化して保持する。MCPトークンの検証に加え、既存の本人・利用停止判定とSupabaseの連携許可の正本を確認する。設定の「連携中のアプリ」で解除すると、KVにトークンが残っていても以後のアクセスとトークン更新を拒否する。家計簿機能は許可scopeを確認し、本人トークンを用いて既存のDB認可を適用する。編集・削除・一括登録はscopeに含めない。
 
 ## ローカル開発
 
@@ -24,4 +24,4 @@ pnpm --filter mcp dev --port 8787
 
 ## Dev配信
 
-`Deploy Dev MCP` workflowをmainから手動実行する。対象は `burneto-mcp-dev` のみ。DevのSupabase URL・publishable key、専用OAuth KV、Supabase Authの厳密なcallback URL許可（`https://burneto-mcp-dev.coursek8814.workers.dev/callback` のstate queryを伴うredirect）が必要。実際のアカウントを使った接続確認は別途行う。本番配信・本番DB変更は対象外。
+`Deploy Dev MCP` workflowをmainから手動実行する。対象は `burneto-mcp-dev` のみ。Dev DBのmigrationを先に適用する。DevのSupabase URL・publishable key、専用OAuth KV、Supabase Authの厳密なcallback URL許可（`https://burneto-mcp-dev.coursek8814.workers.dev/callback` のstate queryを伴うredirect）が必要。実際のアカウントを使った接続確認は別途行う。本番配信・本番DB変更は対象外。

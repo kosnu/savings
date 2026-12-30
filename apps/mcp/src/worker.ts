@@ -22,7 +22,9 @@ import {
   type AuthEnv,
   isGrantProps,
   isSessionProps,
-  type SessionProps,
+  isConnectionActive,
+  registerConnection,
+  type AuthorizedSessionProps,
 } from "./auth"
 
 export type Env = AuthEnv & { OAUTH_KV: KVNamespace; OAUTH_PROVIDER?: OAuthHelpers }
@@ -34,9 +36,11 @@ const allowedHostnames = [...localhostAllowedHostnames(), "burneto-mcp-dev.cours
 
 function isAuthorizedContext(
   context: ExecutionContext,
-): context is OAuthResourceContext<SessionProps> {
+): context is OAuthResourceContext<AuthorizedSessionProps> {
   if (
     !isSessionProps(context.props) ||
+    !("grantId" in context.props) ||
+    typeof context.props.grantId !== "string" ||
     !("auth" in context) ||
     typeof context.auth !== "object" ||
     context.auth === null
@@ -79,7 +83,8 @@ function provider(origin: string) {
             session &&
             ctx.auth.userId === session.userId &&
             session.expiresAt > Date.now() / 1000 &&
-            (await authorizeAccount(env, session.accessToken, session.userId)),
+            (await authorizeAccount(env, session.accessToken, session.userId)) &&
+            (await isConnectionActive(env, session.accessToken, session.grantId, ctx.auth.scope)),
           )
         } catch {
           return new Response("Authorization temporarily unavailable", { status: 503 })
@@ -101,7 +106,16 @@ function provider(origin: string) {
         return authorizationPage(request, env, env.OAUTH_PROVIDER)
       },
     },
-    tokenExchangeCallback: async ({ grantType, props, userId, env }) => {
+    tokenExchangeCallback: async ({
+      grantType,
+      props,
+      userId,
+      env,
+      grantId,
+      clientId,
+      scope,
+      requestedScope,
+    }) => {
       const previous: unknown = props
       if (!isGrantProps(previous) || previous.userId !== userId)
         throw new OAuthError("invalid_grant", { description: "Authorization is no longer valid" })
@@ -110,7 +124,16 @@ function provider(origin: string) {
       const expiresIn = Math.floor(grant.expiresAt - Date.now() / 1000) - 5
       if (expiresIn < 60 || !(await authorizeAccount(env, grant.accessToken, grant.userId)))
         throw new OAuthError("invalid_grant", { description: "Authorization is no longer valid" })
-      const { refreshToken: _, ...session } = grant
+      if (grantType === GrantType.AUTHORIZATION_CODE)
+        await registerConnection(env, grant, grantId, clientId, scope)
+      else if (!(await isConnectionActive(env, grant.accessToken, grantId, requestedScope)))
+        throw new OAuthError("invalid_grant", { description: "Authorization is no longer valid" })
+      const session: AuthorizedSessionProps = {
+        userId: grant.userId,
+        accessToken: grant.accessToken,
+        expiresAt: grant.expiresAt,
+        grantId,
+      }
       return {
         newProps: grant,
         accessTokenProps: session,

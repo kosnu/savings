@@ -349,6 +349,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      register_mcp_connection: {
+        Args: { p_grant_id: string; p_client_id: string; p_client_name: string; p_scopes: string[] }
+        Returns: undefined
+      }
+      is_mcp_connection_active: {
+        Args: { p_grant_id: string; p_scopes: string[] }
+        Returns: boolean
+      }
+      list_mcp_connections: {
+        Args: never
+        Returns: {
+          grant_id: string
+          client_name: string
+          scopes: string[]
+          authorized_at: string
+        }[]
+      }
+      revoke_mcp_connection: { Args: { p_grant_id: string }; Returns: boolean }
       get_account_deletion_result: {
         Args: { request_id: string; result_secret: string }
         Returns: Json

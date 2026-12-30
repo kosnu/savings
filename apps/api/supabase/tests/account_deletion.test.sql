@@ -21,6 +21,8 @@ insert into auth.sessions (id, user_id, created_at, updated_at) values
 insert into public.users (auth_user_id, email, name) values
   ('20870000-0000-0000-0000-000000000001', 'deletion-one@example.com', 'one'),
   ('20870000-0000-0000-0000-000000000002', 'deletion-two@example.com', 'two');
+insert into private.mcp_connections (grant_id, auth_user_id, client_id, client_name, scopes, expires_at) values
+  ('deletion-owner-grant', '20870000-0000-0000-0000-000000000001', 'test-client', 'Test client', array['household:read'], now()+interval '1 day');
 create temp table deletion_fixture as
   select u.auth_user_id, u.id user_id, m.book_id from public.users u
     join public.book_members m on m.user_id = u.id where u.email like 'deletion-%@example.com';
@@ -146,6 +148,7 @@ select is(private.delete_due_accounts(),1,'管理者の単件確認で原因解�
 select is((select status from private.account_deletion_requests where request_id='20870000-0000-0000-0002-000000000002'),'completed','削除commitと完了記録が一致する');
 select is((select count(*) from auth.users where id='20870000-0000-0000-0000-000000000001'),0::bigint,'Authが物理削除される');
 select is((select count(*) from public.users where auth_user_id='20870000-0000-0000-0000-000000000001'),0::bigint,'プロフィールがcascade削除される');
+select is((select count(*) from private.mcp_connections where auth_user_id='20870000-0000-0000-0000-000000000001'),0::bigint,'MCP連携もcascade削除される');
 select is((select count(*) from public.payments where book_id in (select book_id from deletion_fixture)),2::bigint,'他memberが残るBookの支払いは保持する');
 select is(private.delete_due_accounts(),0,'completed要求を再削除しない');
 set local role authenticated;
