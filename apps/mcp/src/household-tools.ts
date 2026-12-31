@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import * as z from "zod"
 
+import { isSelectableMonth } from "../../web/src/domain/date"
 import { accountClient, type AuthEnv } from "./auth"
 
 const identifier = z.int().positive()
@@ -9,6 +10,20 @@ const category = z.object({ id: identifier, name: z.string(), emoji: z.string().
 const booksResult = z.object({ books: z.array(book) })
 const categoriesResult = z.object({ book, categories: z.array(category) })
 const bookWithCategories = book.extend({ categories: z.array(category) })
+const targetMonth = z
+  .string()
+  .regex(/^\d{4}-\d{2}$/)
+  .refine((value) => {
+    const [year, month] = value.split("-").map(Number)
+    return isSelectableMonth({ year, month })
+  })
+const monthlySummary = z.object({
+  book,
+  budgetStatus: z.enum(["unset", "none", "amount"]),
+  budgetAmount: z.int().nonnegative().nullable(),
+  totalExpenditures: z.int().nonnegative(),
+  remainingAmount: z.int().nullable(),
+})
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
 
 function success<T extends Record<string, unknown>>(data: T) {
@@ -65,6 +80,30 @@ export function registerHouseholdTools(server: McpServer, env: AuthEnv, accessTo
       if (!result.success) return failure("Unable to retrieve categories.")
       const { id, name, categories } = result.data
       return success({ book: { id, name }, categories })
+    },
+  )
+  server.registerTool(
+    "get_monthly_summary",
+    {
+      title: "Get monthly summary",
+      description:
+        "Get the applied budget, total spending and remaining amount in yen for a book and month. A negative remaining amount means over budget. Null means no budget, not zero. Specify the month as YYYY-MM in the user's intended local calendar.",
+      inputSchema: z.object({
+        bookId: identifier.describe("Book ID returned by list_books"),
+        month: targetMonth.describe("Target month (YYYY-MM)"),
+      }),
+      outputSchema: monthlySummary.extend({ month: targetMonth }),
+      annotations: readOnly,
+    },
+    async ({ bookId, month }) => {
+      const { data, error } = await supabase.rpc("get_mcp_monthly_summary", {
+        p_book_id: bookId,
+        p_month: `${month}-01`,
+      })
+      if (error) return failure("Unable to retrieve the monthly summary.")
+      const result = monthlySummary.safeParse(data)
+      if (!result.success) return failure("Unable to retrieve the monthly summary.")
+      return success({ ...result.data, month })
     },
   )
 }

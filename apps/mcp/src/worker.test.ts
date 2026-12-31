@@ -125,6 +125,29 @@ beforeAll(async () => {
                 }
                 return new WorkerResponse(null, { status: 400 })
               }
+              if (url.pathname === "/rest/v1/rpc/get_mcp_monthly_summary") {
+                householdRequests++
+                const args = (await request.json()) as { p_book_id: number; p_month: string }
+                if (householdFailure)
+                  return WorkerResponse.json({ message: "Data API failed" }, { status: 500 })
+                const selected = accessibleBooks.find(({ id }) => id === args.p_book_id)
+                if (!selected) return WorkerResponse.json({ code: "42501" }, { status: 403 })
+                const amounts =
+                  args.p_month === "2026-12-01"
+                    ? {
+                        budgetStatus: "amount",
+                        budgetAmount: 0,
+                        totalExpenditures: 850,
+                        remainingAmount: -850,
+                      }
+                    : {
+                        budgetStatus: "unset",
+                        budgetAmount: null,
+                        totalExpenditures: 0,
+                        remainingAmount: null,
+                      }
+                return WorkerResponse.json({ book: selected, ...amounts })
+              }
               if (
                 [
                   "/rest/v1/rpc/prepare_mcp_payment",
@@ -373,6 +396,7 @@ describe("MCP OAuth認可", () => {
         expect((await client.listTools()).tools.map(({ name }) => name)).toEqual([
           "list_books",
           "list_categories",
+          "get_monthly_summary",
         ])
       } finally {
         await client.close()
@@ -420,6 +444,47 @@ describe("MCP OAuth認可", () => {
     }
   })
 
+  it("月次集計は対象月と帳簿を指定し、予算ゼロ・未設定・権限外・失敗を区別する", async () => {
+    const { access_token: token } = await authorize()
+    const { client, transport } = connectClient(token, "auto")
+    const summary = async (bookId: number, month: string) =>
+      client.callTool({ name: "get_monthly_summary", arguments: { bookId, month } })
+    try {
+      await client.connect(transport)
+      expect(await summary(11, "2026-12")).toMatchObject({
+        structuredContent: {
+          book: accessibleBooks[0],
+          month: "2026-12",
+          budgetStatus: "amount",
+          budgetAmount: 0,
+          totalExpenditures: 850,
+          remainingAmount: -850,
+        },
+      })
+      expect(await summary(12, "2028-02")).toMatchObject({
+        structuredContent: {
+          book: accessibleBooks[1],
+          month: "2028-02",
+          budgetStatus: "unset",
+          budgetAmount: null,
+          totalExpenditures: 0,
+          remainingAmount: null,
+        },
+      })
+      expect(await summary(999, "2026-12")).toMatchObject({ isError: true })
+      const before = householdRequests
+      for (const invalid of ["2026-13", "2021-12", "2033-01", "2026-1"]) {
+        expect(await summary(11, invalid)).toMatchObject({ isError: true })
+      }
+      expect(householdRequests).toBe(before)
+      householdFailure = true
+      expect(await summary(11, "2026-12")).toMatchObject({ isError: true })
+    } finally {
+      householdFailure = false
+      await client.close()
+    }
+  })
+
   it("登録権限のみの認可では参照ツールを公開せず、直接呼び出してもDBにアクセスしない", async () => {
     const { access_token: token } = await authorize("payments:create")
     const { client, transport } = connectClient(token, "auto")
@@ -436,6 +501,12 @@ describe("MCP OAuth認可", () => {
       })
       await expect(
         client.callTool({ name: "list_categories", arguments: { bookId: 11 } }),
+      ).rejects.toMatchObject({ code: -32602 })
+      await expect(
+        client.callTool({
+          name: "get_monthly_summary",
+          arguments: { bookId: 11, month: "2026-12" },
+        }),
       ).rejects.toMatchObject({ code: -32602 })
       expect(householdRequests).toBe(before)
     } finally {
