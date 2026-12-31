@@ -31,3 +31,28 @@ func mcpHouseholdReadChecks(ctx context.Context, a api, owner, other actor) erro
 	}
 	return nil
 }
+
+// 実Data APIで本人JWTと対象帳簿を使い、Webの集計と同じ値を取得する。
+func mcpMonthlySummaryChecks(ctx context.Context, a api, owner, other actor) error {
+	args := row{"p_book_id": owner.book, "p_month": month()}
+	response, err := rpc(ctx, a, owner.token, "get_mcp_monthly_summary", args)
+	var summary struct {
+		Book struct {
+			ID float64 `json:"id"`
+		} `json:"book"`
+		BudgetStatus string  `json:"budgetStatus"`
+		BudgetAmount float64 `json:"budgetAmount"`
+		Total        float64 `json:"totalExpenditures"`
+		Remaining    float64 `json:"remainingAmount"`
+	}
+	if err != nil || response.decode(&summary) != nil || summary.Book.ID != owner.book ||
+		summary.BudgetStatus != "amount" || summary.BudgetAmount != 2000 || summary.Total != 10 || summary.Remaining != 1990 {
+		return fmt.Errorf("MCP月次集計が本人データと一致しません (HTTP %d)", response.status)
+	}
+	args["p_book_id"] = other.book
+	response, err = rpc(ctx, a, owner.token, "get_mcp_monthly_summary", args)
+	if err != nil || denied(response) != nil {
+		return fmt.Errorf("MCP権限外帳簿の月次集計が拒否されませんでした")
+	}
+	return nil
+}
