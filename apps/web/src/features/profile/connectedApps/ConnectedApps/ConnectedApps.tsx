@@ -17,6 +17,7 @@ const scopeKeys = {
   "household:read": "connectedApps.scope.read",
   "payments:create": "connectedApps.scope.create",
   "payments:update": "connectedApps.scope.update",
+  "payments:delete": "connectedApps.scope.delete",
 } as const
 
 export function ConnectedApps() {

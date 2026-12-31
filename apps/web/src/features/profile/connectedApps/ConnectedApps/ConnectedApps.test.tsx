@@ -136,6 +136,26 @@ describe("ConnectedApps", () => {
       await i18next.changeLanguage("en")
     }
   })
+  test("削除を許可した連携の権限を表示し、解除操作へ進める", async () => {
+    resetHandlersForStory(Default)
+    server.use(
+      http.post("*/rest/v1/rpc/list_mcp_connections", () =>
+        HttpResponse.json([
+          {
+            grant_id: "grant-a",
+            client_name: "Test assistant",
+            scopes: ["household:read", "payments:delete"],
+            authorized_at: "2026-12-30T00:00:00Z",
+          },
+        ]),
+      ),
+    )
+    const { user } = render(<Default />)
+    expect(await screen.findByText("Delete individually approved payments")).toBeInTheDocument()
+    expect(screen.queryByText("Record individually approved payments")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Disconnect Test assistant" }))
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
+  })
   test("空の一覧と取得失敗を区別する", async () => {
     resetHandlersForStory(Empty)
     const { unmount } = render(<Empty />)

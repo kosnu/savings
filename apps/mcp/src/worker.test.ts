@@ -24,6 +24,8 @@ const searchRequests: Record<string, unknown>[] = []
 const paymentOperation = "23930000-0000-4000-8000-000000000003"
 const paymentUpdateOperation = "24160000-0000-4000-8000-000000000001"
 const paymentUpdateRpcCalls: { name: string; args: Record<string, unknown> }[] = []
+const deletionOperation = "24170000-0000-4000-8000-000000000001"
+const deletionRpcCalls: { name: string; args: Record<string, unknown> }[] = []
 const paymentRpcCalls: { name: string; args: Record<string, unknown> }[] = []
 const accessibleBooks = [
   { id: 11, name: "家計簿" },
@@ -287,6 +289,40 @@ beforeAll(async () => {
                   )
                 return WorkerResponse.json(args.p_payment_id)
               }
+              if (
+                [
+                  "/rest/v1/rpc/prepare_mcp_payment_deletion",
+                  "/rest/v1/rpc/confirm_mcp_payment_deletion",
+                  "/rest/v1/rpc/cancel_mcp_payment_deletion",
+                ].includes(url.pathname)
+              ) {
+                const name = url.pathname.split("/").pop()!
+                const args = (await request.json()) as Record<string, unknown>
+                deletionRpcCalls.push({ name, args })
+                if (!connections.get(String(args.p_grant_id))?.includes("payments:delete"))
+                  return WorkerResponse.json({ code: "42501" }, { status: 403 })
+                if (name === "cancel_mcp_payment_deletion") return WorkerResponse.json(true)
+                if (args.p_book_id !== 11 || args.p_payment_id !== 42)
+                  return WorkerResponse.json({ code: "22023" }, { status: 400 })
+                if (name === "prepare_mcp_payment_deletion")
+                  return WorkerResponse.json({
+                    operationId: deletionOperation,
+                    expiresAt: "2027-01-01T00:10:00+00:00",
+                    bookId: 11,
+                    bookName: "家計簿",
+                    payment: {
+                      id: 42,
+                      date: "2026-12-31",
+                      amount: 850,
+                      categoryId: null,
+                      categoryName: null,
+                      note: "昼食",
+                    },
+                  })
+                if (args.p_operation_id !== deletionOperation)
+                  return WorkerResponse.json({ code: "22023" }, { status: 400 })
+                return WorkerResponse.json(42)
+              }
               if (url.pathname === "/rest/v1/rpc/register_mcp_connection") {
                 const body = (await request.json()) as { p_grant_id: string; p_scopes: string[] }
                 lastGrantId = body.p_grant_id
@@ -339,7 +375,7 @@ function cookies(response: Awaited<ReturnType<typeof dispatch>>) {
     .join("; ")
 }
 
-async function form(path: string | URL, values: Record<string, string>, cookie = "") {
+async function form(path: string | URL, values: Record<string, string | string[]>, cookie = "") {
   return dispatch(path, {
     method: "POST",
     headers: {
@@ -347,7 +383,11 @@ async function form(path: string | URL, values: Record<string, string>, cookie =
       Cookie: cookie,
       ...(path === "/authorize" ? { Origin: origin } : {}),
     },
-    body: new URLSearchParams(values).toString(),
+    body: new URLSearchParams(
+      Object.entries(values).flatMap(([key, value]) =>
+        (Array.isArray(value) ? value : [value]).map((item) => [key, item]),
+      ),
+    ).toString(),
   })
 }
 
@@ -382,9 +422,11 @@ async function startConsent(requestedScope = "household:read payments:create") {
   const html = await response.text()
   expect(html).toContain("Test &#60;AI&#62;")
   for (const scope of requestedScope.split(" ")) expect(html).toContain(`value="${scope}"`)
-  if (requestedScope.includes("payments:update")) {
-    expect(html).toContain('value="payments:update">')
-    expect(html).not.toContain('value="payments:update" checked')
+  for (const scope of ["payments:update", "payments:delete"]) {
+    if (requestedScope.includes(scope)) {
+      expect(html).toContain(`name="scope" value="${scope}">`)
+      expect(html).not.toContain(`value="${scope}" checked`)
+    } else expect(html).not.toContain(`name="scope" value="${scope}"`)
   }
   const handle = html.match(/name="handle" value="([^"]+)"/)?.[1]
   expect(handle).toBeTruthy()
@@ -395,7 +437,7 @@ async function authorizationCode(scope = "household:read") {
   const consent = await startConsent(scope)
   const approved = await form(
     "/authorize",
-    { handle: consent.handle, decision: "approve", scope },
+    { handle: consent.handle, decision: "approve", scope: scope.split(" ") },
     consent.cookie,
   )
   expect(approved.status).toBe(302)
@@ -734,6 +776,14 @@ describe("MCP OAuth認可", () => {
         "cancel_payment",
       ])
       const before = householdRequests
+      const beforeDeletion = deletionRpcCalls.length
+      await expect(
+        client.callTool({
+          name: "delete_payment",
+          arguments: { bookId: 11, paymentId: 42, operationId: deletionOperation },
+        }),
+      ).rejects.toMatchObject({ code: -32602 })
+      expect(deletionRpcCalls.length).toBe(beforeDeletion)
       await expect(client.callTool({ name: "list_books", arguments: {} })).rejects.toMatchObject({
         code: -32602,
       })
@@ -953,13 +1003,114 @@ describe("MCP OAuth認可", () => {
     }
   })
 
+  it("削除権限で特定の支払いだけを確認用に取得し、同じ操作IDで削除・取消を要求する", async () => {
+    const grant = await authorize("payments:delete")
+    const { client, transport } = connectClient(grant.access_token, "auto")
+    const target = { bookId: 11, paymentId: 42 }
+    const args = { p_grant_id: lastGrantId, p_book_id: 11, p_payment_id: 42 }
+    try {
+      await client.connect(transport)
+      const tools = (await client.listTools()).tools
+      expect(tools.map(({ name }) => name)).toEqual([
+        "prepare_payment_deletion",
+        "delete_payment",
+        "cancel_payment_deletion",
+      ])
+      expect(tools.find(({ name }) => name === "delete_payment")?.annotations).toMatchObject({
+        destructiveHint: true,
+        idempotentHint: true,
+        readOnlyHint: false,
+      })
+      const start = deletionRpcCalls.length
+      expect(
+        await client.callTool({ name: "prepare_payment_deletion", arguments: target }),
+      ).toMatchObject({
+        structuredContent: {
+          operationId: deletionOperation,
+          bookId: 11,
+          bookName: "家計簿",
+          payment: {
+            id: 42,
+            date: "2026-12-31",
+            amount: 850,
+            note: "昼食",
+            categoryId: null,
+            categoryName: null,
+          },
+        },
+      })
+      expect(deletionRpcCalls.slice(start)).toEqual([
+        { name: "prepare_mcp_payment_deletion", args },
+      ])
+      const confirmation = { ...target, operationId: deletionOperation }
+      for (const _ of [1, 2]) {
+        expect(
+          await client.callTool({ name: "delete_payment", arguments: confirmation }),
+        ).toMatchObject({
+          structuredContent: { paymentId: 42 },
+        })
+        expect(deletionRpcCalls.at(-1)).toEqual({
+          name: "confirm_mcp_payment_deletion",
+          args: { ...args, p_operation_id: deletionOperation },
+        })
+      }
+      expect(
+        await client.callTool({
+          name: "delete_payment",
+          arguments: { ...confirmation, paymentId: 43 },
+        }),
+      ).toMatchObject({ isError: true })
+      expect(
+        await client.callTool({
+          name: "cancel_payment_deletion",
+          arguments: { operationId: deletionOperation },
+        }),
+      ).toMatchObject({ structuredContent: { cancelled: true } })
+      const callsBefore = deletionRpcCalls.length
+      expect(
+        await client.callTool({
+          name: "prepare_payment_deletion",
+          arguments: { ...target, paymentId: 0 },
+        }),
+      ).toMatchObject({ isError: true })
+      expect(deletionRpcCalls.length).toBe(callsBefore)
+      connections.delete(lastGrantId)
+      expect(
+        (await dispatch(endpoint, { headers: { Authorization: `Bearer ${grant.access_token}` } }))
+          .status,
+      ).toBe(401)
+    } finally {
+      await client.close()
+    }
+  })
+
+  it("4つの権限を明示的に選んだ連携は全操作を公開する", async () => {
+    const { access_token: token } = await authorize(
+      "household:read payments:create payments:update payments:delete",
+    )
+    const { client, transport } = connectClient(token, "auto")
+    try {
+      await client.connect(transport)
+      expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(
+        expect.arrayContaining([
+          "search_payments",
+          "create_payment",
+          "update_payment",
+          "delete_payment",
+        ]),
+      )
+    } finally {
+      await client.close()
+    }
+  })
+
   it("更新トークンで許可範囲を拡大できない", async () => {
     const grant = await authorize()
     const expand = await form("/oauth/token", {
       grant_type: "refresh_token",
       client_id: grant.clientId,
       refresh_token: grant.refresh_token,
-      scope: "household:read payments:create payments:update",
+      scope: "household:read payments:create payments:update payments:delete",
       resource: endpoint.href,
     })
     expect(expand.status).toBe(200)
