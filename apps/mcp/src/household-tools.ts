@@ -3,6 +3,7 @@ import * as z from "zod"
 
 import { isSelectableMonth, MAX_DATE_ONLY, MIN_DATE_ONLY } from "../../web/src/domain/date"
 import { accountClient, type AuthEnv } from "./auth"
+import { reportFailure } from "./monitoring"
 
 const identifier = z.int().positive()
 const book = z.object({ id: identifier, name: z.string() })
@@ -91,7 +92,8 @@ function success<T extends Record<string, unknown>>(data: T) {
   }
 }
 
-function failure(message: string) {
+function failure(message: string, unexpected = true) {
+  if (unexpected) reportFailure("household")
   return { isError: true, content: [{ type: "text" as const, text: message }] }
 }
 
@@ -133,7 +135,7 @@ export function registerHouseholdTools(server: McpServer, env: AuthEnv, accessTo
         .order("id", { referencedTable: "categories" })
         .maybeSingle()
       if (error) return failure("Unable to retrieve categories.")
-      if (data === null) return failure("The book is not available.")
+      if (data === null) return failure("The book is not available.", false)
       const result = bookWithCategories.safeParse(data)
       if (!result.success) return failure("Unable to retrieve categories.")
       const { id, name, categories } = result.data
@@ -158,7 +160,7 @@ export function registerHouseholdTools(server: McpServer, env: AuthEnv, accessTo
         p_book_id: bookId,
         p_month: `${month}-01`,
       })
-      if (error) return failure("Unable to retrieve the monthly summary.")
+      if (error) return failure("Unable to retrieve the monthly summary.", error.code !== "42501")
       const result = monthlySummary.safeParse(data)
       if (!result.success) return failure("Unable to retrieve the monthly summary.")
       return success({ ...result.data, month })
@@ -182,7 +184,7 @@ export function registerHouseholdTools(server: McpServer, env: AuthEnv, accessTo
         p_book_id: bookId,
         p_month: `${month}-01`,
       })
-      if (error) return failure("Unable to retrieve the category summary.")
+      if (error) return failure("Unable to retrieve the category summary.", error.code !== "42501")
       const result = categorySummary.safeParse(data)
       if (!result.success) return failure("Unable to retrieve the category summary.")
       return success({ ...result.data, month })
@@ -210,8 +212,11 @@ export function registerHouseholdTools(server: McpServer, env: AuthEnv, accessTo
         p_before_id: cursor?.id ?? null,
       })
       if (error?.code === "22023")
-        return failure("Invalid payment search conditions. Check the dates, category and cursor.")
-      if (error?.code === "42501") return failure("The book is not available.")
+        return failure(
+          "Invalid payment search conditions. Check the dates, category and cursor.",
+          false,
+        )
+      if (error?.code === "42501") return failure("The book is not available.", false)
       const result = paymentSearchResult.safeParse(data)
       if (error || !result.success) return failure("Unable to retrieve payments.")
       return success(result.data)

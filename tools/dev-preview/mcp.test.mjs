@@ -82,6 +82,7 @@ test("rate limitを追加する構成はDevのnamespace・上限・ログ設定�
     env: { ...worker.env, MCP_EDGE_LIMIT: edge, MCP_USER_LIMIT: user },
     observability: {
       enabled: true,
+      redactQueryString: true,
       logs: { enabled: true, invocationLogs: false },
       traces: { enabled: false },
     },
@@ -93,6 +94,7 @@ test("rate limitを追加する構成はDevのnamespace・上限・ログ設定�
     { env: { ...secured.env, MCP_USER_LIMIT: { ...user, scope: "global" } } },
     { env: { ...worker.env, MCP_EDGE_LIMIT: edge } },
     { env: { ...secured.env, EXTRA: { type: "secret" } } },
+    { observability: { ...secured.observability, redactQueryString: false } },
     { observability: { ...secured.observability, traces: { enabled: true } } },
     { observability: { ...secured.observability, logs: { enabled: true, invocationLogs: true } } },
   ])

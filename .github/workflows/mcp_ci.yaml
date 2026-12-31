@@ -17,6 +17,9 @@ on:
       - "package.json"
       - ".github/workflows/mcp_ci.yaml"
       - ".github/workflows/deploy_dev_mcp.yaml"
+      - "tools/dev-preview/mcp.mjs"
+      - "tools/production-release/mcp.mjs"
+      - ".github/workflows/deploy_production.yaml"
 
 permissions:
   contents: read
@@ -37,3 +40,25 @@ jobs:
       - run: pnpm exec vp lint apps/mcp --deny-warnings
       - run: pnpm --filter mcp typecheck
       - run: pnpm --filter mcp test
+      - name: Validate Dev MCP Preview without deployment credentials
+        env:
+          CLOUDFLARE_PREVIEW_BUILD: "true"
+          CF_SEND_TELEMETRY: "false"
+          PR_NUMBER: "1"
+          MCP_PREVIEW_ORIGIN: https://pr-1-burneto-mcp-dev.coursek8814.workers.dev
+          MCP_OAUTH_KV_ID: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          MCP_SUPABASE_URL: https://ufekmuxkmodwydxmdbln.supabase.co
+          MCP_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_fixture
+        run: |
+          pnpm --filter mcp build
+          node tools/dev-preview/mcp.mjs check-build
+      - name: Validate production MCP without deployment credentials
+        env:
+          CF_SEND_TELEMETRY: "false"
+          MCP_OAUTH_KV_ID: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+          MCP_SUPABASE_URL: https://izuzqvgvgquqqimwuygw.supabase.co
+          MCP_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_fixture
+        run: |
+          pnpm --filter mcp exec vp build --mode production
+          node tools/production-release/mcp.mjs check-build
+          pnpm --filter mcp exec cf deploy --prebuilt --mode production --dry-run

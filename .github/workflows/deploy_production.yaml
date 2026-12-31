@@ -16,7 +16,7 @@ run-name: Production Release ${{ inputs.release_id }} @ ${{ inputs.expected_sha 
 
 permissions: {}
 
-# DB と Web を含む実行全体を直列化し、実行中の migration を取り消さない。
+# DB・Web・MCP を含む実行全体を直列化し、実行中の migration を取り消さない。
 concurrency:
   group: burneto-production-release
   cancel-in-progress: false
@@ -30,6 +30,7 @@ jobs:
     outputs:
       sha: ${{ steps.release.outputs.sha }}
       url: ${{ steps.release.outputs.url }}
+      mcp_enabled: ${{ steps.release.outputs.mcp_enabled }}
     steps:
       - name: Checkout deployment helpers
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,10 +45,11 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         with:
           script: |
-            const { resolveRelease } = await import(`${process.env.GITHUB_WORKSPACE}/tools/production-release/release.mjs`);
+            const { resolveRelease, releaseHasMcp } = await import(`${process.env.GITHUB_WORKSPACE}/tools/production-release/release.mjs`);
             const release = await resolveRelease({ github, context, releaseId: process.env.RELEASE_ID, expectedSha: process.env.EXPECTED_SHA });
             core.setOutput('sha', release.sha);
             core.setOutput('url', release.url);
+            core.setOutput('mcp_enabled', await releaseHasMcp({ github, context, sha: release.sha }));
 
   # --- Backend (Supabase) のデプロイ ---
   deploy-api:
@@ -81,6 +83,13 @@ jobs:
           script: |
             const { resolveRelease } = await import(`${process.env.GITHUB_WORKSPACE}/tools/production-release/release.mjs`);
             await resolveRelease({ github, context, releaseId: process.env.RELEASE_ID, expectedSha: process.env.EXPECTED_SHA });
+      - name: Validate required MCP production configuration
+        if: needs.release.outputs.mcp_enabled == 'true'
+        env:
+          MCP_OAUTH_KV_ID: ${{ vars.MCP_OAUTH_KV_ID }}
+          MCP_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          MCP_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: node tools/production-release/mcp.mjs check-env
       - name: Checkout release commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -170,9 +179,69 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+  # MCPは同じRelease SHAのDB・Web配信成功後に公開する。
+  deploy-mcp:
+    needs: [release, deploy-api, deploy-web]
+    if: needs.release.outputs.mcp_enabled == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://mcp.burneto.com/mcp
+    permissions:
+      contents: read
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - name: Checkout deployment helpers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recheck release after environment approval
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          RELEASE_ID: ${{ inputs.release_id }}
+          EXPECTED_SHA: ${{ needs.release.outputs.sha }}
+        with:
+          script: |
+            const { resolveRelease } = await import(`${process.env.GITHUB_WORKSPACE}/tools/production-release/release.mjs`);
+            await resolveRelease({ github, context, releaseId: process.env.RELEASE_ID, expectedSha: process.env.EXPECTED_SHA });
+      - name: Preserve trusted MCP build validation
+        run: cp tools/production-release/mcp.mjs "$RUNNER_TEMP/mcp-production.mjs"
+      - name: Checkout release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+          persist-credentials: false
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - name: Install dependencies
+        run: pnpm ci
+      - name: Build and validate production MCP
+        env:
+          MCP_OAUTH_KV_ID: ${{ vars.MCP_OAUTH_KV_ID }}
+          MCP_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          MCP_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          pnpm --filter mcp exec vp build --mode production
+          node "$RUNNER_TEMP/mcp-production.mjs" check-build
+          pnpm --filter mcp exec cf deploy --prebuilt --mode production --dry-run
+      - name: Deploy production MCP
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm --filter mcp exec cf deploy --prebuilt --mode production
+      - name: Verify MCP discovery and unauthorized rejection
+        run: pnpm --filter mcp check:connection https://mcp.burneto.com/mcp
+
   report:
     if: always() && needs.release.result == 'success'
-    needs: [release, deploy-api, deploy-web]
+    needs: [release, deploy-api, deploy-web, deploy-mcp]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -190,7 +259,8 @@ jobs:
           EXPECTED_SHA: ${{ needs.release.outputs.sha }}
           API_RESULT: ${{ needs.deploy-api.result }}
           WEB_RESULT: ${{ needs.deploy-web.result }}
+          MCP_RESULT: ${{ needs.deploy-mcp.result }}
         with:
           script: |
             const { reportRelease } = await import(`${process.env.GITHUB_WORKSPACE}/tools/production-release/release.mjs`);
-            await reportRelease({ github, context, core, releaseId: process.env.RELEASE_ID, expectedSha: process.env.EXPECTED_SHA, apiResult: process.env.API_RESULT, webResult: process.env.WEB_RESULT, runAttempt: process.env.GITHUB_RUN_ATTEMPT });
+            await reportRelease({ github, context, core, releaseId: process.env.RELEASE_ID, expectedSha: process.env.EXPECTED_SHA, apiResult: process.env.API_RESULT, webResult: process.env.WEB_RESULT, mcpResult: process.env.MCP_RESULT, runAttempt: process.env.GITHUB_RUN_ATTEMPT });

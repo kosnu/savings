@@ -5,6 +5,7 @@ import { amountFieldSchema } from "../../web/src/domain/amount"
 import { MAX_DATE_ONLY, MIN_DATE_ONLY } from "../../web/src/domain/date"
 import { noteFieldSchema } from "../../web/src/features/payments/paymentFormSchema"
 import { accountClient, type AuthEnv, type AuthorizedSessionProps } from "./auth"
+import { reportFailure } from "./monitoring"
 
 const identifier = z.int().positive()
 const operationIdentifier = z.uuid()
@@ -44,7 +45,8 @@ function success<T extends Record<string, unknown>>(data: T) {
     structuredContent: data,
   }
 }
-function failure(message: string) {
+function failure(message: string, unexpected = true) {
+  if (unexpected) reportFailure("payment")
   return { isError: true, content: [{ type: "text" as const, text: message }] }
 }
 function normalizePayment(input: z.infer<typeof paymentInput>) {
@@ -90,6 +92,7 @@ export function registerPaymentTools(
       if (error || !result.success)
         return failure(
           "Unable to prepare payment. Check the book, category and connection permissions.",
+          error?.code !== "22023" && error?.code !== "42501",
         )
       return success({
         operationId: result.data.operation_id,
@@ -126,9 +129,10 @@ export function registerPaymentTools(
       if (error?.code === "22023")
         return failure(
           "Payment confirmation is invalid, expired or changed. Prepare the details again before recording.",
+          false,
         )
       if (error?.code === "42501")
-        return failure("The book, category or connection is no longer available.")
+        return failure("The book, category or connection is no longer available.", false)
       if (error || !result.success)
         return failure(
           "Unable to confirm the payment result. Retry the same operation ID and details; do not create a new operation.",
@@ -157,7 +161,7 @@ export function registerPaymentTools(
         p_operation_id: operationId,
       })
       if (error || typeof data !== "boolean")
-        return failure("Unable to cancel the payment preparation.")
+        return failure("Unable to cancel the payment preparation.", error?.code !== "42501")
       return success({ cancelled: data })
     },
   )

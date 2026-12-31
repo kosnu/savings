@@ -25,7 +25,7 @@ when_to_read:
     詳細: [apps/web/README.md](../apps/web/README.md)
   - apps/api/ — Supabase (DB migrations, Auth config)
     詳細: [apps/api/README.md](../apps/api/README.md)
-  - apps/mcp/ — MCPサーバー（Devの接続基盤）
+  - apps/mcp/ — MCPサーバー（外部クライアントとの連携）
     詳細: [apps/mcp/README.md](../apps/mcp/README.md)
 - docker/ — Docker 用イメージと設定（現在未使用）
 - docs/ — リポジトリ全体のドキュメント（このファイルを含む）

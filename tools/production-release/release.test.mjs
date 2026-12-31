@@ -4,7 +4,7 @@ import test from "node:test"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
 
-import { reportRelease, resolveRelease } from "./release.mjs"
+import { reportRelease, resolveRelease, releaseHasMcp } from "./release.mjs"
 
 const sha = "a".repeat(40)
 const read = (name) =>
@@ -45,6 +45,10 @@ function fixture() {
         compareCommitsWithBasehead: async (args) => {
           calls.push(["compare", args])
           return { data: { merge_base_commit: { sha } } }
+        },
+        getContent: async (args) => {
+          calls.push(["getContent", args])
+          throw Object.assign(new Error("not found"), { status: 404 })
         },
         updateRelease: async (args) => {
           calls.push(["updateRelease", args])
@@ -117,6 +121,12 @@ test("Release 公開 script から main への dispatch と実際の検証 scrip
   )
   assert.equal(outputs.sha, sha)
   assert.equal(outputs.url, f.release.html_url)
+  assert.equal(outputs.mcp_enabled, false)
+  assert.deepEqual(f.calls.find(([name]) => name === "getContent")[1], {
+    ...f.context.repo,
+    path: "tools/production-release/mcp.mjs",
+    ref: sha,
+  })
   assert.deepEqual(f.calls.find(([name]) => name === "getCommit")[1], {
     ...f.context.repo,
     ref: "refs/tags/v0.1.0",
@@ -274,10 +284,11 @@ test("正式公開だけを受け付け、DB 成功後に同じ SHA の Web を�
   assert.match(deploy, /group: burneto-production-release\n  cancel-in-progress: false/)
   assert.match(deploy, /if: github.ref == 'refs\/heads\/main'/)
   const api = deploy.split("\n  deploy-api:\n")[1].split("\n  deploy-web:\n")[0]
-  const web = deploy.split("\n  deploy-web:\n")[1].split("\n  report:\n")[0]
+  const web = deploy.split("\n  deploy-web:\n")[1].split("\n  deploy-mcp:\n")[0]
+  const mcp = deploy.split("\n  deploy-mcp:\n")[1].split("\n  report:\n")[0]
   assert.match(api, /needs: release/)
   assert.match(web, /needs: \[release, deploy-api\]/)
-  for (const job of [api, web]) {
+  for (const job of [api, web, mcp]) {
     assert.match(job, /environment:\n      name: production/)
     assert.match(job, /ref: \$\{\{ needs.release.outputs.sha \}\}/)
     assert.match(job, /EXPECTED_SHA: \$\{\{ needs.release.outputs.sha \}\}/)
@@ -287,9 +298,16 @@ test("正式公開だけを受け付け、DB 成功後に同じ SHA の Web を�
     )
     assert.doesNotMatch(job, /(?:contents|actions): write|continue-on-error:|always\(\)/)
   }
+  assert.match(mcp, /needs: \[release, deploy-api, deploy-web\]/)
+  assert.match(mcp, /if: needs.release.outputs.mcp_enabled == 'true'/)
+  assert.match(mcp, /https:\/\/mcp.burneto.com\/mcp/)
+  assert.ok(
+    mcp.indexOf("Preserve trusted MCP build validation") < mcp.indexOf("Checkout release commit"),
+  )
   assert.match(web, /SENTRY_RELEASE: \$\{\{ needs.release.outputs.sha \}\}/)
   assert.match(deploy, /if: always\(\) && needs.release.result == 'success'/)
   const report = deploy.split("\n  report:\n")[1]
+  assert.match(report, /needs: \[release, deploy-api, deploy-web, deploy-mcp\]/)
   assert.match(report, /contents: write/)
   assert.doesNotMatch(report, /ref: \$\{\{ needs.release.outputs.sha \}\}|secrets\.|pnpm/)
 })
@@ -301,4 +319,19 @@ test("本番 DB push はリンク先と非対話実行を明示する", () => {
     api,
     /name: Push Database Migrations\n        run: supabase db push --linked --yes\n        working-directory: apps\/api/,
   )
+})
+
+test("MCP対応ReleaseはMCP配信失敗を本番成功へ丸めない", async () => {
+  const f = fixture()
+  f.github.rest.repos.getContent = async () => ({ data: { type: "file" } })
+  assert.equal(await releaseHasMcp({ ...f, sha }), true)
+  await reportRelease({ ...f, apiResult: "success", webResult: "success", mcpResult: "failure" })
+  assert.ok(f.release.body.includes("Production deployment: 未完了"))
+  assert.ok(f.release.body.includes("MCP: failure"))
+  await reportRelease({ ...f, apiResult: "success", webResult: "success", mcpResult: "success" })
+  assert.ok(f.release.body.includes("Production deployment: success"))
+  f.github.rest.repos.getContent = async () => {
+    throw Object.assign(new Error("forbidden"), { status: 403 })
+  }
+  await assert.rejects(releaseHasMcp({ ...f, sha }))
 })

@@ -27,14 +27,22 @@ import {
   type AuthorizedSessionProps,
 } from "./auth"
 import { registerHouseholdTools } from "./household-tools"
+import { reportFailure } from "./monitoring"
 import { registerPaymentTools } from "./payment-tools"
 
 export type Env = AuthEnv & {
   OAUTH_KV: KVNamespace
   OAUTH_PROVIDER?: OAuthHelpers
   MCP_PREVIEW_ORIGIN?: string
+  MCP_PUBLIC_ORIGIN?: string
+  MCP_EDGE_LIMIT: RateLimit
+  MCP_USER_LIMIT: RateLimit
 }
 function configuredHostnames(env: Env): string[] {
+  if (env.MCP_PUBLIC_ORIGIN !== undefined) {
+    if (env.MCP_PREVIEW_ORIGIN || env.MCP_PUBLIC_ORIGIN !== "https://mcp.burneto.com") return []
+    return ["mcp.burneto.com"]
+  }
   if (!env.MCP_PREVIEW_ORIGIN) return localhostAllowedHostnames()
   if (
     !/^https:\/\/pr-[1-9][0-9]*-burneto-mcp-dev\.coursek8814\.workers\.dev$/u.test(
@@ -43,6 +51,20 @@ function configuredHostnames(env: Env): string[] {
   )
     return []
   return [new URL(env.MCP_PREVIEW_ORIGIN).hostname]
+}
+
+async function enforceLimit(binding: RateLimit, key: string): Promise<Response | undefined> {
+  try {
+    if ((await binding.limit({ key })).success) return undefined
+    reportFailure("rate_limit")
+    return new Response("Too many requests", {
+      status: 429,
+      headers: { "Retry-After": "60", "Cache-Control": "no-store" },
+    })
+  } catch {
+    reportFailure("rate_limit")
+    return new Response("Service temporarily unavailable", { status: 503 })
+  }
 }
 
 function isAuthorizedContext(
@@ -79,6 +101,10 @@ function provider(origin: string) {
     tokenEndpoint: "/oauth/token",
     clientRegistrationEndpoint: "/oauth/register",
     scopesSupported: [...scopes],
+    clientIdMetadataDocumentEnabled: false,
+    // SDK既定のonErrorはdescriptionをログに出すため使わない。
+    onError: () => {},
+
     apiHandler: {
       async fetch(request, env, context) {
         if (!isAuthorizedContext(context)) return new Response("Unauthorized", { status: 401 })
@@ -88,6 +114,8 @@ function provider(origin: string) {
         const session = ctx.props
         if (!ctx.auth.scope.some((scope) => scopes.some((supported) => supported === scope)))
           return insufficientScope(ctx.auth, [...scopes])
+        const limited = await enforceLimit(env.MCP_USER_LIMIT, `${origin}:${ctx.auth.userId}`)
+        if (limited) return limited
         let authorized = false
         try {
           authorized = Boolean(
@@ -177,8 +205,23 @@ export default {
     if (rejected) return rejected
     const url = new URL(request.url)
     if (!allowedHostnames.includes(url.hostname)) return new Response("Forbidden", { status: 403 })
+    const hostedOrigin = env.MCP_PUBLIC_ORIGIN ?? env.MCP_PREVIEW_ORIGIN
+    if (hostedOrigin && url.origin !== hostedOrigin)
+      return new Response("Forbidden", { status: 403 })
     if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY)
       return new Response("Authorization unavailable", { status: 503 })
-    return provider(url.origin).fetch(request, env, ctx)
+    const limited = await enforceLimit(
+      env.MCP_EDGE_LIMIT,
+      `${url.origin}:${request.headers.get("CF-Connecting-IP") ?? "unknown"}`,
+    )
+    if (limited) return limited
+    try {
+      const response = await provider(url.origin).fetch(request, env, ctx)
+      if (response.status >= 500) reportFailure("request")
+      return response
+    } catch {
+      reportFailure("request")
+      return new Response("Service temporarily unavailable", { status: 503 })
+    }
   },
 }

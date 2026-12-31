@@ -4,7 +4,7 @@
 
 ## 認可
 
-MCPクライアントにはOAuth 2.1で専用トークンを発行する。本人はBurnetoの既存Supabase Authでログインし、連携先と許可する操作を確認する。`household:read` は利用可能な帳簿・カテゴリ・支払い・予算の参照、`payments:create` は個別承認した支払いの登録を表す。`list_books` と `list_categories` で本人が利用できる帳簿とカテゴリを取得できる。`prepare_payment` で内容を用意し、利用者がチャットで承認した内容のみ `create_payment` に渡す。同じ操作IDの再試行は重複しない。`get_monthly_summary` は指定帳簿・月の有効予算・支出合計・残額を取得する。`get_category_summary` は指定帳簿・月のカテゴリ別予算・支出（未分類を含む）を取得する。検索は後続Issueで追加する。
+MCPクライアントにはOAuth 2.1で専用トークンを発行する。本人はBurnetoの既存Supabase Authでログインし、連携先と許可する操作を確認する。`household:read` は利用可能な帳簿・カテゴリ・支払い・予算の参照、`payments:create` は個別承認した支払いの登録を表す。`list_books` と `list_categories` で本人が利用できる帳簿とカテゴリを取得できる。`prepare_payment` で内容を用意し、利用者がチャットで承認した内容のみ `create_payment` に渡す。同じ操作IDの再試行は重複しない。`get_monthly_summary` は指定帳簿・月の有効予算・支出合計・残額を取得する。`get_category_summary` は指定帳簿・月のカテゴリ別予算・支出（未分類を含む）を取得する。`search_payments` は指定帳簿・期間の支払いをカテゴリやメモで絞り込み、30件ずつ取得する。
 
 Supabaseの通常トークンを外部クライアントに渡さず、Worker内の認可grantに暗号化して保持する。MCPトークンの検証に加え、既存の本人・利用停止判定とSupabaseの連携許可の正本を確認する。設定の「連携中のアプリ」で解除すると、KVにトークンが残っていても以後のアクセスとトークン更新を拒否する。家計簿機能は許可scopeを確認し、本人トークンを用いて既存のDB認可を適用する。編集・削除・一括登録はscopeに含めない。
 
@@ -27,3 +27,21 @@ pnpm --filter mcp dev --port 8787
 Webと同様に `preview` ラベルまたは `Deploy Dev MCP Preview` の手動実行で、PRごとのnative Preview `pr-<番号>-burneto-mcp-dev.coursek8814.workers.dev/mcp` を配信する。PR終了後は対象Previewだけを削除する。固定Dev Workerへの通常配信は行わない。
 
 Dev DB変更がある場合はmigrationを先に適用する。Dev SupabaseとOAuth KVを共用する。GitHubのdevelopment EnvironmentのVariable `MCP_OAUTH_KV_ID` に既存Dev KVのIDを設定し、Dev AuthのRedirect URLsに `https://pr-*-burneto-mcp-dev.coursek8814.workers.dev/callback?state=*` を許可する。各Previewは自分のoriginだけを許可し、OAuthの対象URLも分離される。実アカウントでの認可・接続確認は別途行う。本番配信・本番DB変更は対象外。
+
+## 本番配信の準備と確認
+
+配信先は専用Worker `burneto-mcp` の `https://mcp.burneto.com/mcp`。Webと同じRelease SHAをDB → Web → MCPの順に配信する。MCP対応前のReleaseではMCPを配信しない。
+
+初回の正式公開前に管理者が次を設定する（利用者ごとの設定は不要）。
+
+- Cloudflareに **本番専用** OAuth KV namespaceを作成し、GitHub production EnvironmentのVariable `MCP_OAUTH_KV_ID` にIDを設定する。developmentのIDと一致しないことを確認する。既存のDev KVは変更しない。
+- Burneto本番Supabase AuthのRedirect URLsに `https://mcp.burneto.com/callback?state=*` を追加する。既存のWeb callbackを保持し、他のoriginを許可しない。
+- productionの既存Cloudflare配信権限で専用Workerとcustom domainを配信できることを確認する。本番Supabase URL・公開可能キーは既存Webと同じproduction Environmentのsecretを使用する。
+
+公開は[既存の本番リリース手順](../../docs/production-release/index.md)に従う。公開後、対応クライアントでGoogle認証・許可/拒否・1件の支払い登録とWebへの反映・月次/カテゴリ集計・明細検索・解除後の拒否を確認する。未確認のクライアントを対応済みと案内しない。
+
+### 過剰アクセスと監視
+
+Hosted WorkerはCloudflareのrate limit bindingで、接続元IPごと毎分300リクエスト、認可済み利用者ごと毎分120リクエストを制限する。各Cloudflare locationでの近似値であり厳密な全世界共通上限ではない。超過時はHTTP 429（`Retry-After: 60`）、制限基盤が利用できない場合は503として停止する。Devと本番のnamespaceは分離する。
+
+Workers Logsで固定の失敗分類 `mcp_failure` とstageを監視する。認証情報・URL・利用者ID・明細・SDKのエラー本文をアプリのログに渡さない。OAuthのquery stringをログから除去し、自動invocation logsとtracesを無効化する。障害時はWorkersのエラー率、固定分類、配信runを照合し、実アカウント情報をログに追加しない。
