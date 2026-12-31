@@ -19,6 +19,7 @@ let lastGrantId = ""
 let accessLifetime = 3600
 let householdFailure = false
 let householdRequests = 0
+const searchRequests: Record<string, unknown>[] = []
 const paymentOperation = "23930000-0000-4000-8000-000000000003"
 const paymentRpcCalls: { name: string; args: Record<string, unknown> }[] = []
 const accessibleBooks = [
@@ -124,6 +125,34 @@ beforeAll(async () => {
                   )
                 }
                 return new WorkerResponse(null, { status: 400 })
+              }
+              if (url.pathname === "/rest/v1/rpc/search_mcp_payments") {
+                householdRequests++
+                const args = (await request.json()) as Record<string, unknown>
+                searchRequests.push(args)
+                if (householdFailure)
+                  return WorkerResponse.json({ message: "Data API failed" }, { status: 500 })
+                const selected = accessibleBooks.find(({ id }) => id === args.p_book_id)
+                if (!selected) return WorkerResponse.json({ code: "42501" }, { status: 403 })
+                if (args.p_category_id === 999)
+                  return WorkerResponse.json({ code: "22023" }, { status: 400 })
+                return WorkerResponse.json({
+                  book: selected,
+                  payments:
+                    args.p_note_query === "missing"
+                      ? []
+                      : [
+                          {
+                            id: 42,
+                            date: "2026-12-31",
+                            amount: 850,
+                            categoryId: null,
+                            categoryName: null,
+                            note: "昼食",
+                          },
+                        ],
+                  nextCursor: null,
+                })
               }
               if (url.pathname === "/rest/v1/rpc/get_mcp_category_summary") {
                 householdRequests++
@@ -436,6 +465,7 @@ describe("MCP OAuth認可", () => {
           "list_categories",
           "get_monthly_summary",
           "get_category_summary",
+          "search_payments",
         ])
       } finally {
         await client.close()
@@ -575,6 +605,74 @@ describe("MCP OAuth認可", () => {
     }
   })
 
+  it("支払い検索は条件・カーソルを本人JWTで渡し、空・不正・権限外・取得失敗を区別する", async () => {
+    const { access_token: token } = await authorize()
+    const { client, transport } = connectClient(token, "auto")
+    const conditions = { bookId: 11, startDate: "2026-12-01", endDate: "2026-12-31" }
+    const search = async (args: Record<string, unknown>) =>
+      client.callTool({ name: "search_payments", arguments: { ...conditions, ...args } })
+    try {
+      await client.connect(transport)
+      expect(
+        await search({
+          categoryId: null,
+          noteQuery: " 昼食 ",
+          cursor: { date: "2026-12-31", id: 43 },
+        }),
+      ).toMatchObject({
+        structuredContent: {
+          book: accessibleBooks[0],
+          payments: [
+            {
+              id: 42,
+              date: "2026-12-31",
+              amount: 850,
+              categoryId: null,
+              categoryName: null,
+              note: "昼食",
+            },
+          ],
+          nextCursor: null,
+        },
+      })
+      expect(searchRequests.at(-1)).toEqual({
+        p_book_id: 11,
+        p_start_date: "2026-12-01",
+        p_end_date: "2026-12-31",
+        p_category_id: null,
+        p_uncategorized: true,
+        p_note_query: "昼食",
+        p_before_date: "2026-12-31",
+        p_before_id: 43,
+      })
+      expect(await search({ noteQuery: "missing" })).toMatchObject({
+        structuredContent: { payments: [], nextCursor: null },
+      })
+      expect(searchRequests.at(-1)).toMatchObject({ p_category_id: null, p_uncategorized: false })
+      expect(await search({ categoryId: 101 })).toMatchObject({
+        structuredContent: { payments: expect.any(Array) },
+      })
+      expect(searchRequests.at(-1)).toMatchObject({ p_category_id: 101, p_uncategorized: false })
+      expect(await search({ categoryId: 999 })).toMatchObject({ isError: true })
+      expect(await search({ bookId: 999 })).toMatchObject({ isError: true })
+      const before = householdRequests
+      for (const invalid of [
+        { startDate: "2026-12-32" },
+        { startDate: "2021-12-01" },
+        { endDate: "2026-11-30" },
+        { noteQuery: " " },
+        { cursor: { date: "2026-11-30", id: 43 } },
+      ])
+        expect(await search(invalid)).toMatchObject({ isError: true })
+      expect(householdRequests).toBe(before)
+      householdFailure = true
+      expect(await search({})).toMatchObject({ isError: true })
+    } finally {
+      householdFailure = false
+      await client.close()
+    }
+  })
+
   it("登録権限のみの認可では参照ツールを公開せず、直接呼び出してもDBにアクセスしない", async () => {
     const { access_token: token } = await authorize("payments:create")
     const { client, transport } = connectClient(token, "auto")
@@ -602,6 +700,12 @@ describe("MCP OAuth認可", () => {
         client.callTool({
           name: "get_category_summary",
           arguments: { bookId: 11, month: "2026-12" },
+        }),
+      ).rejects.toMatchObject({ code: -32602 })
+      await expect(
+        client.callTool({
+          name: "search_payments",
+          arguments: { bookId: 11, startDate: "2026-12-01", endDate: "2026-12-31" },
         }),
       ).rejects.toMatchObject({ code: -32602 })
       expect(householdRequests).toBe(before)
