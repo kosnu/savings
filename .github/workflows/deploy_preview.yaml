@@ -72,7 +72,7 @@ jobs:
       - name: Preserve trusted Preview helpers
         run: |
           mkdir -p "$RUNNER_TEMP/preview-control"
-          cp tools/dev-preview/{preview,report,deploy,authorize}.mjs "$RUNNER_TEMP/preview-control/"
+          cp tools/dev-preview/{preview,report,deploy,authorize,mcp}.mjs "$RUNNER_TEMP/preview-control/"
 
       - name: Checkout validated commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,6 +117,8 @@ jobs:
           : "${SENTRY_PROJECT:?SENTRY_PROJECT が必要です}"
           preview_name=$(node "$RUNNER_TEMP/preview-control/preview.mjs" name "$PREVIEW_BRANCH" "$PR_NUMBER")
           echo "name=$preview_name" >> "$GITHUB_OUTPUT"
+          export VITE_MCP_URL
+          VITE_MCP_URL="$(node "$RUNNER_TEMP/preview-control/mcp.mjs" origin "$PR_NUMBER")/mcp"
           pnpm run web:build --mode development
 
       - name: Validate Workers Static Assets

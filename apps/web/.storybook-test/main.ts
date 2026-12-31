@@ -16,6 +16,7 @@ const config: StorybookConfig = {
         "../src/features/payments/listPayment/PaymentList/PaymentList.stories.tsx",
         "../src/features/summaryByMonth/monthlySpending/MonthlySpendingChart/MonthlySpendingChart.stories.tsx",
         "../src/features/profile/profileSettings/AccountSettings/AccountSettings.stories.tsx",
+        "../src/features/profile/connectedApps/ConnectedApps/ConnectedApps.stories.tsx",
         "../src/features/payments/paymentDetails/AmountField/AmountField.stories.tsx",
         "../src/features/payments/paymentDetails/NoteField/NoteField.stories.tsx",
         "../src/features/payments/paymentDetails/PaymentDetailsOverlay/PaymentDetailsOverlay.stories.tsx",

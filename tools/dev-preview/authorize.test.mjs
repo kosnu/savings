@@ -233,6 +233,15 @@ test("workflow text separates FE/DB secret references and connects checkout SHA 
       assert.ok(yaml.includes(`\${${key}:?${key} が必要です}`), `${key} must fail when empty`)
     }
   }
+  assert.ok(
+    previewBuild.includes(
+      'VITE_MCP_URL="$(node "$RUNNER_TEMP/preview-control/mcp.mjs" origin "$PR_NUMBER")/mcp"',
+    ),
+  )
+  assert.ok(
+    previewBuild.indexOf("export VITE_MCP_URL") < previewBuild.indexOf("pnpm run web:build"),
+  )
+  assert.match(productionWeb, /VITE_MCP_URL: https:\/\/mcp\.burneto\.com\/mcp/u)
   const ci = read("dev_preview_ci.yaml")
   assert.match(ci, /VITE_SENTRY_DSN: https:\/\/public@sentry\.invalid\/1/)
   assert.match(ci, /VITE_SENTRY_ENVIRONMENT: development/)

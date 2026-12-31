@@ -10,6 +10,7 @@ import { Separator, Skeleton } from "../../../../components/misc/Surface"
 import { Heading, Text } from "../../../../components/misc/Typography"
 import { DialogPanel } from "../../../../components/overlay/DialogPanel"
 import { useSupabaseSession } from "../../../../providers/supabase/useSupabaseSession"
+import { McpConnectionGuide } from "../McpConnectionGuide"
 import { fetchConnections, revokeConnection } from "../mcpConnections"
 
 const scopeKeys = {
@@ -43,6 +44,7 @@ export function ConnectedApps() {
       <Text as="p" color="gray" size="3">
         {t("connectedApps.description")}
       </Text>
+      <McpConnectionGuide />
       {!userId || query.isError ? (
         <Flex direction="column" gap="2" align="start">
           <Callout>{t("connectedApps.loadError")}</Callout>

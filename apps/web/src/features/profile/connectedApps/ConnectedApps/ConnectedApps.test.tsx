@@ -1,6 +1,7 @@
 import { composeStories } from "@storybook/react-vite"
+import i18next from "i18next"
 import { HttpResponse, http } from "msw"
-import { describe, expect, test } from "vite-plus/test"
+import { describe, expect, test, vi } from "vite-plus/test"
 
 import type { createMcpConnectionHandlers } from "../../../../test/msw/handlers/mcpConnections"
 import { server } from "../../../../test/msw/server"
@@ -16,6 +17,85 @@ function resetHandlersForStory(story: typeof Default) {
 }
 
 describe("ConnectedApps", () => {
+  test("未連携でも接続手順を開けて、依頼文と公開URLをコピーできる", async () => {
+    resetHandlersForStory(Empty)
+    const { user } = render(<Empty />)
+    await screen.findByText("No connected apps.")
+    await user.click(screen.getByRole("button", { name: "Connect an AI assistant" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Connect an AI assistant" }))
+    const url = dialog.getByRole("textbox", { name: "Burneto connection URL" })
+    expect(url).toHaveValue("https://pr-1234-burneto-mcp-dev.example.invalid/mcp")
+    expect(url).toHaveAttribute("readonly")
+    expect(dialog.getByText(/record payments and check your spending/)).toBeInTheDocument()
+    const prompt =
+      "Please connect to Burneto using this MCP server: https://pr-1234-burneto-mcp-dev.example.invalid/mcp"
+    expect(dialog.getByText(prompt)).toBeInTheDocument()
+    expect(dialog.getByRole("heading", { name: "Ask your AI assistant" })).toBeInTheDocument()
+    expect(
+      dialog.getByRole("heading", { name: "If you need to connect manually" }),
+    ).toBeInTheDocument()
+    expect(dialog.getByText(/connection settings \(MCP\)/)).toBeInTheDocument()
+    expect(dialog.getByText(/Copy the URL above and add it/)).toBeInTheDocument()
+    expect(dialog.getByText(/check what the app can access/)).toBeInTheDocument()
+    const writeText = vi.spyOn(navigator.clipboard, "writeText")
+    try {
+      await user.click(dialog.getByRole("button", { name: "Copy message" }))
+      expect(writeText).toHaveBeenCalledWith(prompt)
+      expect(await screen.findByText("Message copied.")).toBeInTheDocument()
+      writeText.mockRejectedValueOnce(new Error("Clipboard denied"))
+      await user.click(dialog.getByRole("button", { name: "Copy message" }))
+      expect(
+        await screen.findByText("Could not copy the message. Select and copy it manually."),
+      ).toBeInTheDocument()
+      await user.click(dialog.getByRole("button", { name: "Copy URL" }))
+      expect(writeText).toHaveBeenCalledWith("https://pr-1234-burneto-mcp-dev.example.invalid/mcp")
+      expect(await screen.findByText("URL copied.")).toBeInTheDocument()
+      writeText.mockRejectedValueOnce(new Error("Clipboard denied"))
+      await user.click(dialog.getByRole("button", { name: "Copy URL" }))
+      expect(
+        await screen.findByText("Could not copy the URL. Select and copy it manually."),
+      ).toBeInTheDocument()
+      await user.click(dialog.getByRole("button", { name: "Close Connect an AI assistant" }))
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("dialog", { name: "Connect an AI assistant" }),
+        ).not.toBeInTheDocument(),
+      )
+    } finally {
+      writeText.mockRestore()
+    }
+  })
+
+  test("連携済みでも日本語で接続方法を確認できる", async () => {
+    await i18next.changeLanguage("ja")
+    try {
+      resetHandlersForStory(Default)
+      const { user } = render(<Default />)
+      await screen.findByText("Test assistant")
+      await user.click(screen.getByRole("button", { name: "AIアシスタントと連携する" }))
+      const dialog = within(await screen.findByRole("dialog", { name: "AIアシスタントと連携する" }))
+      expect(dialog.getByRole("textbox", { name: "Burnetoの接続先URL" })).toHaveValue(
+        "https://pr-1234-burneto-mcp-dev.example.invalid/mcp",
+      )
+      expect(dialog.getByText(/チャットで支払いを登録/)).toBeInTheDocument()
+      const prompt =
+        "Burnetoと連携してください。MCPの接続先URLは https://pr-1234-burneto-mcp-dev.example.invalid/mcp です。"
+      expect(dialog.getByText(prompt)).toBeInTheDocument()
+      const writeText = vi.spyOn(navigator.clipboard, "writeText")
+      try {
+        await user.click(dialog.getByRole("button", { name: "依頼文をコピー" }))
+        expect(writeText).toHaveBeenCalledWith(prompt)
+        expect(await screen.findByText("依頼文をコピーしました。")).toBeInTheDocument()
+      } finally {
+        writeText.mockRestore()
+      }
+      expect(dialog.getByText(/連携設定（MCP）を開きます/)).toBeInTheDocument()
+      expect(dialog.getByText(/URLをコピーして、連携設定に追加/)).toBeInTheDocument()
+      expect(dialog.getByText(/アプリに許可する内容を確認して連携/)).toBeInTheDocument()
+    } finally {
+      await i18next.changeLanguage("en")
+    }
+  })
   test("連携先と許可範囲が表示され、解除のキャンセルで維持される", async () => {
     resetHandlersForStory(Default)
     const { user } = render(<Default />)

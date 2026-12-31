@@ -4,6 +4,27 @@ export const resources = {
       "navigation.account": "Account",
       "connectedApps.heading": "Connected apps",
       "connectedApps.description": "View and manage apps you have allowed to access Burneto.",
+      "connectedApps.guide.title": "Connect an AI assistant",
+      "connectedApps.guide.description":
+        "With an AI assistant that supports MCP connections, you can record payments and check your spending from a chat.",
+      "connectedApps.guide.chatTitle": "Ask your AI assistant",
+      "connectedApps.guide.chatDescription":
+        "If your AI assistant can set up connections for you, copy and send this message in your chat.",
+      "connectedApps.guide.prompt": "Please connect to Burneto using this MCP server: {{url}}",
+      "connectedApps.guide.copyPrompt": "Copy message",
+      "connectedApps.guide.promptCopied": "Message copied.",
+      "connectedApps.guide.promptCopyError":
+        "Could not copy the message. Select and copy it manually.",
+      "connectedApps.guide.manualTitle": "If you need to connect manually",
+      "connectedApps.guide.url": "Burneto connection URL",
+      "connectedApps.guide.copy": "Copy URL",
+      "connectedApps.guide.copied": "URL copied.",
+      "connectedApps.guide.copyError": "Could not copy the URL. Select and copy it manually.",
+      "connectedApps.guide.step1": "1. Open the connection settings (MCP) in your AI assistant.",
+      "connectedApps.guide.step2": "2. Copy the URL above and add it in those settings.",
+      "connectedApps.guide.step3":
+        "Either way, sign in to Burneto, check what the app can access, and allow the connection. The app will then appear in this list.",
+      "connectedApps.guide.disconnect": "You can disconnect the app at any time from this screen.",
       "connectedApps.scope.read": "Read accessible books, categories, payments and budgets",
       "connectedApps.scope.create": "Record individually approved payments",
       "connectedApps.empty": "No connected apps.",
@@ -379,6 +400,28 @@ export const resources = {
       "navigation.account": "アカウント",
       "connectedApps.heading": "連携中のアプリ",
       "connectedApps.description": "Burnetoへのアクセスを許可したアプリを確認・管理します。",
+      "connectedApps.guide.title": "AIアシスタントと連携する",
+      "connectedApps.guide.description":
+        "MCP連携に対応したAIアシスタントなら、チャットで支払いを登録したり、家計の状況を確認したりできます。",
+      "connectedApps.guide.chatTitle": "チャットから連携する",
+      "connectedApps.guide.chatDescription":
+        "チャットから連携を依頼できるAIアシスタントなら、次の文をコピーして送信してください。",
+      "connectedApps.guide.prompt": "Burnetoと連携してください。MCPの接続先URLは {{url}} です。",
+      "connectedApps.guide.copyPrompt": "依頼文をコピー",
+      "connectedApps.guide.promptCopied": "依頼文をコピーしました。",
+      "connectedApps.guide.promptCopyError":
+        "依頼文をコピーできませんでした。選択して手動でコピーしてください。",
+      "connectedApps.guide.manualTitle": "チャットから連携できない場合",
+      "connectedApps.guide.url": "Burnetoの接続先URL",
+      "connectedApps.guide.copy": "URLをコピー",
+      "connectedApps.guide.copied": "URLをコピーしました。",
+      "connectedApps.guide.copyError":
+        "URLをコピーできませんでした。選択して手動でコピーしてください。",
+      "connectedApps.guide.step1": "1. AIアシスタントの連携設定（MCP）を開きます。",
+      "connectedApps.guide.step2": "2. 上のURLをコピーして、連携設定に追加します。",
+      "connectedApps.guide.step3":
+        "どちらの方法でも、Burnetoにログインし、アプリに許可する内容を確認して連携します。連携したアプリはこの画面の一覧に表示されます。",
+      "connectedApps.guide.disconnect": "連携はいつでもこの画面から解除できます。",
       "connectedApps.scope.read": "利用できるブック、カテゴリ、支払い、予算の参照",
       "connectedApps.scope.create": "個別に承認した支払いの登録",
       "connectedApps.empty": "連携中のアプリはありません。",

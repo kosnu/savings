@@ -43,4 +43,5 @@ jobs:
           VITE_SENTRY_ENVIRONMENT: development
           VITE_SUPABASE_URL: https://ufekmuxkmodwydxmdbln.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_fixture
+          VITE_MCP_URL: https://pr-1-burneto-mcp-dev.coursek8814.workers.dev/mcp
         run: go -C tools/supabase-check run . preview-build --root "$GITHUB_WORKSPACE"

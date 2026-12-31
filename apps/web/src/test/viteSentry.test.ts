@@ -5,6 +5,7 @@ const { credentials, sentryPlugin } = vi.hoisted(() => ({
     SENTRY_AUTH_TOKEN: "synthetic-upload-token",
     SENTRY_ORG: "fixture-org",
     SENTRY_PROJECT: "fixture-project",
+    VITE_MCP_URL: "https://mcp.example.invalid/mcp",
   },
   sentryPlugin: vi.fn(() => [{ name: "sentry-fixture" }]),
 }))
@@ -23,6 +24,7 @@ afterEach(() => {
   credentials.SENTRY_AUTH_TOKEN = "synthetic-upload-token"
   credentials.SENTRY_ORG = "fixture-org"
   credentials.SENTRY_PROJECT = "fixture-project"
+  credentials.VITE_MCP_URL = "https://mcp.example.invalid/mcp"
   vi.clearAllMocks()
 })
 
@@ -75,3 +77,12 @@ for (const mode of ["production", "development"]) {
     },
   )
 }
+
+test.each(["", "not-a-url", "https://", "ftp://mcp.example.invalid/mcp"])(
+  "MCP接続先が未指定または不正ならビルドを拒否する: %s",
+  async (url) => {
+    credentials.VITE_MCP_URL = url
+    await expect(configure("production", "build")).rejects.toThrow("VITE_MCP_URL")
+    await expect(configure("development", "build")).rejects.toThrow("VITE_MCP_URL")
+  },
+)
