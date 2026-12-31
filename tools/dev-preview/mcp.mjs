@@ -32,13 +32,31 @@ export function validateMcpPreviewBuild(root, worker, env) {
     "env",
     "manifest",
   ]
+  const bindingCount = Object.keys(worker.env ?? {}).length
+  const rateLimit = (binding, namespace, limit) =>
+    binding?.type === "rate-limit" &&
+    binding.namespace === namespace &&
+    binding.simple?.limit === limit &&
+    binding.simple.period === 60 &&
+    Object.keys(binding).length === 3 &&
+    Object.keys(binding.simple).length === 2
+  // 既存PRの4 binding構成と、新しいDev専用rate limit構成を区別する。
+  const validBindings =
+    bindingCount === 4 ||
+    (bindingCount === 6 &&
+      rateLimit(worker.env?.MCP_EDGE_LIMIT, "23970101", 300) &&
+      rateLimit(worker.env?.MCP_USER_LIMIT, "23970102", 120) &&
+      worker.observability?.enabled === true &&
+      worker.observability?.logs?.enabled === true &&
+      worker.observability?.logs?.invocationLogs === false &&
+      worker.observability?.traces?.enabled === false)
   if (
     worker.name !== "burneto-mcp-dev" ||
     worker.workersDev !== true ||
     !Array.isArray(worker.domains) ||
     worker.domains.length !== 0 ||
     Object.keys(worker).some((key) => !allowed.includes(key)) ||
-    Object.keys(worker.env ?? {}).length !== 4 ||
+    !validBindings ||
     worker.env?.OAUTH_KV?.type !== "kv" ||
     worker.env.OAUTH_KV.id !== kvId ||
     worker.env?.MCP_PREVIEW_ORIGIN?.type !== "text" ||
