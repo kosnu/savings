@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next"
 import { Button } from "../../../../components/buttons/ActionButton"
 import { TextField } from "../../../../components/inputs/TextField"
 import { Flex } from "../../../../components/layout/Layout"
-import { Text } from "../../../../components/misc/Typography"
+import { Heading, Text } from "../../../../components/misc/Typography"
 import { DialogPanel } from "../../../../components/overlay/DialogPanel"
 import { useSnackbar } from "../../../../providers/snackbar/SnackbarProvider"
 
@@ -16,13 +16,16 @@ export function McpConnectionGuide() {
   const { t } = useTranslation()
   const { openSnackbar } = useSnackbar()
   const urlId = useId()
+  const chatHeadingId = useId()
+  const manualHeadingId = useId()
+  const prompt = t("connectedApps.guide.prompt", { url: serverUrl })
 
-  async function copyUrl() {
+  async function copyText(value: string, successMessage: string, errorMessage: string) {
     try {
-      await navigator.clipboard.writeText(serverUrl)
-      openSnackbar("success", t("connectedApps.guide.copied"))
+      await navigator.clipboard.writeText(value)
+      openSnackbar("success", successMessage)
     } catch {
-      openSnackbar("error", t("connectedApps.guide.copyError"))
+      openSnackbar("error", errorMessage)
     }
   }
 
@@ -35,28 +38,63 @@ export function McpConnectionGuide() {
           description={t("connectedApps.guide.description")}
         >
           <Flex direction="column" gap="4">
-            <Flex direction="column" gap="2">
+            <Flex as="section" aria-labelledby={chatHeadingId} direction="column" gap="2">
+              <Heading as="h3" size="3" id={chatHeadingId}>
+                {t("connectedApps.guide.chatTitle")}
+              </Heading>
+              <Text as="p" size="2" color="gray">
+                {t("connectedApps.guide.chatDescription")}
+              </Text>
+              <Text as="p" size="3">
+                {prompt}
+              </Text>
+              <Flex justify="end">
+                <Button
+                  variant="solid"
+                  onClick={() =>
+                    void copyText(
+                      prompt,
+                      t("connectedApps.guide.promptCopied"),
+                      t("connectedApps.guide.promptCopyError"),
+                    )
+                  }
+                >
+                  {t("connectedApps.guide.copyPrompt")}
+                </Button>
+              </Flex>
+            </Flex>
+            <Flex as="section" aria-labelledby={manualHeadingId} direction="column" gap="2">
+              <Heading as="h3" size="3" id={manualHeadingId}>
+                {t("connectedApps.guide.manualTitle")}
+              </Heading>
               <Text as="label" htmlFor={urlId} weight="bold" size="2">
                 {t("connectedApps.guide.url")}
               </Text>
               <TextField id={urlId} value={serverUrl} readOnly />
               <Flex justify="end">
-                <Button variant="solid" onClick={() => void copyUrl()}>
+                <Button
+                  variant="soft"
+                  onClick={() =>
+                    void copyText(
+                      serverUrl,
+                      t("connectedApps.guide.copied"),
+                      t("connectedApps.guide.copyError"),
+                    )
+                  }
+                >
                   {t("connectedApps.guide.copy")}
                 </Button>
               </Flex>
-            </Flex>
-            <Flex direction="column" gap="2">
               <Text as="p" size="3">
                 {t("connectedApps.guide.step1")}
               </Text>
               <Text as="p" size="3">
                 {t("connectedApps.guide.step2")}
               </Text>
-              <Text as="p" size="3">
-                {t("connectedApps.guide.step3")}
-              </Text>
             </Flex>
+            <Text as="p" size="3">
+              {t("connectedApps.guide.step3")}
+            </Text>
             <Text as="p" color="gray" size="2">
               {t("connectedApps.guide.disconnect")}
             </Text>
