@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import * as z from "zod"
 
-import { isSelectableMonth } from "../../web/src/domain/date"
+import { isSelectableMonth, MAX_DATE_ONLY, MIN_DATE_ONLY } from "../../web/src/domain/date"
 import { accountClient, type AuthEnv } from "./auth"
 
 const identifier = z.int().positive()
@@ -38,6 +38,49 @@ const categorySummary = z.object({
       budgetDifference: z.int().nullable(),
     }),
   ),
+})
+const searchDate = z.iso.date().refine((value) => value >= MIN_DATE_ONLY && value <= MAX_DATE_ONLY)
+const searchCursor = z.object({ date: searchDate, id: identifier })
+const paymentSearchInput = z
+  .object({
+    bookId: identifier.describe("Book ID returned by list_books"),
+    startDate: searchDate.describe("First payment date, inclusive (YYYY-MM-DD)"),
+    endDate: searchDate.describe("Last payment date, inclusive (YYYY-MM-DD)"),
+    categoryId: identifier
+      .nullable()
+      .optional()
+      .describe("Omit for all categories, null for unclassified, or a category ID"),
+    noteQuery: z
+      .string()
+      .trim()
+      .min(1)
+      .max(255)
+      .optional()
+      .describe("Literal case-insensitive substring of the payment note"),
+    cursor: searchCursor
+      .optional()
+      .describe("Use nextCursor from the previous result with exactly the same filters"),
+  })
+  .refine(
+    ({ startDate, endDate, cursor }) =>
+      startDate <= endDate && (!cursor || (cursor.date >= startDate && cursor.date <= endDate)),
+    "Invalid payment search period or cursor",
+  )
+const paymentSearchResult = z.object({
+  book,
+  payments: z
+    .array(
+      z.object({
+        id: identifier,
+        date: searchDate,
+        amount: z.int().nonnegative(),
+        categoryId: identifier.nullable(),
+        categoryName: z.string().nullable(),
+        note: z.string().nullable(),
+      }),
+    )
+    .max(30),
+  nextCursor: searchCursor.nullable(),
 })
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
 
@@ -143,6 +186,35 @@ export function registerHouseholdTools(server: McpServer, env: AuthEnv, accessTo
       const result = categorySummary.safeParse(data)
       if (!result.success) return failure("Unable to retrieve the category summary.")
       return success({ ...result.data, month })
+    },
+  )
+  server.registerTool(
+    "search_payments",
+    {
+      title: "Search payments",
+      description:
+        "Search payment details in a book, using inclusive local calendar dates. Filter by category and/or a literal note substring. Returns up to 30 payments in descending date and ID order. If nextCursor is non-null, call again with that cursor and unchanged filters to retrieve the next page; null means no more results. Do not treat a partial page sequence as all spending.",
+      inputSchema: paymentSearchInput,
+      outputSchema: paymentSearchResult,
+      annotations: readOnly,
+    },
+    async ({ bookId, startDate, endDate, categoryId, noteQuery, cursor }) => {
+      const { data, error } = await supabase.rpc("search_mcp_payments", {
+        p_book_id: bookId,
+        p_start_date: startDate,
+        p_end_date: endDate,
+        p_category_id: categoryId ?? null,
+        p_uncategorized: categoryId === null,
+        p_note_query: noteQuery ?? null,
+        p_before_date: cursor?.date ?? null,
+        p_before_id: cursor?.id ?? null,
+      })
+      if (error?.code === "22023")
+        return failure("Invalid payment search conditions. Check the dates, category and cursor.")
+      if (error?.code === "42501") return failure("The book is not available.")
+      const result = paymentSearchResult.safeParse(data)
+      if (error || !result.success) return failure("Unable to retrieve payments.")
+      return success(result.data)
     },
   )
 }

@@ -90,3 +90,80 @@ func mcpCategorySummaryChecks(ctx context.Context, a api, owner, other actor) er
 	}
 	return nil
 }
+
+// 支払い検索は期間の両端を含み、本人JWTで実Data APIを呼び出す。
+func paymentSearchArgs(book float64) row {
+	return row{"p_book_id": book, "p_start_date": month(), "p_end_date": month(),
+		"p_category_id": nil, "p_uncategorized": false, "p_note_query": nil,
+		"p_before_date": nil, "p_before_id": nil}
+}
+
+type paymentSearchCursor struct {
+	Date string  `json:"date"`
+	ID   float64 `json:"id"`
+}
+type paymentSearchPage struct {
+	Book struct {
+		ID float64 `json:"id"`
+	} `json:"book"`
+	Payments []struct {
+		ID         float64  `json:"id"`
+		Date       string   `json:"date"`
+		Amount     float64  `json:"amount"`
+		CategoryID *float64 `json:"categoryId"`
+	} `json:"payments"`
+	NextCursor *paymentSearchCursor `json:"nextCursor"`
+}
+
+func mcpPaymentSearchChecks(ctx context.Context, a api, owner, other actor) error {
+	args := paymentSearchArgs(owner.book)
+	args["p_category_id"] = owner.category
+	response, err := rpc(ctx, a, owner.token, "search_mcp_payments", args)
+	var page paymentSearchPage
+	if err != nil || response.decode(&page) != nil || page.Book.ID != owner.book || len(page.Payments) != 1 ||
+		page.Payments[0].Amount != 10 || page.Payments[0].CategoryID == nil || *page.Payments[0].CategoryID != owner.category || page.NextCursor != nil {
+		return fmt.Errorf("MCP支払い検索の本人明細が不一致 (HTTP %d)", response.status)
+	}
+	args = paymentSearchArgs(other.book)
+	response, err = rpc(ctx, a, owner.token, "search_mcp_payments", args)
+	if err != nil || denied(response) != nil {
+		return fmt.Errorf("MCP権限外帳簿の支払い検索が拒否されませんでした")
+	}
+	return nil
+}
+
+// 同日1001件を実RPC経由で最後まで取得し、ID順と重複・欠落を検証する。
+func mcpPaymentSearchPagination(ctx context.Context, a api, owner actor, expected int) error {
+	args := paymentSearchArgs(owner.book)
+	count := 0
+	var previousID float64
+	for {
+		response, err := rpc(ctx, a, owner.token, "search_mcp_payments", args)
+		var page paymentSearchPage
+		if err != nil || response.decode(&page) != nil || page.Book.ID != owner.book || len(page.Payments) > 30 {
+			return fmt.Errorf("MCP支払い検索ページ取得失敗 (HTTP %d)", response.status)
+		}
+		for _, p := range page.Payments {
+			if p.Date != month() || p.Amount != 1 || p.CategoryID != nil || (count > 0 && p.ID >= previousID) {
+				return fmt.Errorf("MCP支払い検索の明細または順序が不一致")
+			}
+			count++
+			previousID = p.ID
+		}
+		if count > expected {
+			return fmt.Errorf("MCP支払い検索件数超過")
+		}
+		if page.NextCursor == nil {
+			break
+		}
+		if len(page.Payments) != 30 || page.NextCursor.ID != previousID || page.NextCursor.Date != month() {
+			return fmt.Errorf("MCP支払い検索カーソルが不一致")
+		}
+		args["p_before_date"] = page.NextCursor.Date
+		args["p_before_id"] = page.NextCursor.ID
+	}
+	if count != expected {
+		return fmt.Errorf("MCP支払い検索の欠落: %d/%d", count, expected)
+	}
+	return nil
+}
