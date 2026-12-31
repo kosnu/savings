@@ -133,6 +133,9 @@ func apiChecks(ctx context.Context, a api, service string) error {
 	if e := mcpMonthlySummaryChecks(ctx, a, users[0], users[1]); e != nil {
 		return e
 	}
+	if e := mcpCategorySummaryChecks(ctx, a, users[0], users[1]); e != nil {
+		return e
+	}
 	columnData, e := sql(ctx, `select coalesce(json_object_agg(name,columns),'{}') from (select c.relname as name,json_agg(a.attname order by a.attnum) as columns from pg_class c join pg_namespace n on n.oid=c.relnamespace join pg_attribute a on a.attrelid=c.oid where n.nspname='public' and a.attnum>0 and not a.attisdropped and a.attidentity='' and a.attgenerated='' group by c.relname) writable;`)
 	if e != nil {
 		return e
@@ -407,11 +410,32 @@ func columnAndCRUD(ctx context.Context, a api, u, other actor) error {
 	if e != nil || r.decode(&mcpSummary) != nil || mcpSummary.Total != total {
 		return errors.New("上限超過時のMCP月次集計がWebと不一致")
 	}
+	var categorySummary struct {
+		Categories []struct {
+			Kind  string  `json:"kind"`
+			Total float64 `json:"totalAmount"`
+		} `json:"categories"`
+	}
+	r, e = rpc(ctx, a, u.token, "get_mcp_category_summary", row{"p_book_id": u.book, "p_month": month()})
+	if e != nil || r.decode(&categorySummary) != nil {
+		return errors.New("上限超過時のカテゴリ別集計取得失敗")
+	}
+	var classifiedTotal, unclassifiedTotal float64
+	for _, c := range categorySummary.Categories {
+		if c.Kind == "uncategorized" {
+			unclassifiedTotal += c.Total
+		} else {
+			classifiedTotal += c.Total
+		}
+	}
+	if unclassifiedTotal != total || classifiedTotal != 0 {
+		return errors.New("上限超過時のMCP未分類集計が不一致")
+	}
 	fmt.Println("PASS 取得上限を超えるAPI取得・DB集計（画面表示は別検証）")
 	return nil
 }
 
-var rpcNames = []string{"export_payments", "create_category_with_pin", "update_category_with_pin", "ensure_authenticated_user", "get_authenticated_user_id", "get_authenticated_default_book_id", "get_monthly_total_amount", "get_effective_monthly_budget", "get_effective_category_budgets", "create_monthly_budget", "update_current_monthly_budget", "remove_current_monthly_budget", "create_category_with_pin_and_budget", "update_category_with_pin_and_budget", "delete_category_with_budget", "prepare_account_deletion", "request_account_deletion", "get_my_account_deletion_state", "reactivate_my_account", "get_account_deletion_result", "register_mcp_connection", "list_mcp_connections", "is_mcp_connection_active", "revoke_mcp_connection", "prepare_mcp_payment", "confirm_mcp_payment", "cancel_mcp_payment", "get_mcp_monthly_summary"}
+var rpcNames = []string{"export_payments", "create_category_with_pin", "update_category_with_pin", "ensure_authenticated_user", "get_authenticated_user_id", "get_authenticated_default_book_id", "get_monthly_total_amount", "get_effective_monthly_budget", "get_effective_category_budgets", "create_monthly_budget", "update_current_monthly_budget", "remove_current_monthly_budget", "create_category_with_pin_and_budget", "update_category_with_pin_and_budget", "delete_category_with_budget", "prepare_account_deletion", "request_account_deletion", "get_my_account_deletion_state", "reactivate_my_account", "get_account_deletion_result", "register_mcp_connection", "list_mcp_connections", "is_mcp_connection_active", "revoke_mcp_connection", "prepare_mcp_payment", "confirm_mcp_payment", "cancel_mcp_payment", "get_mcp_monthly_summary", "get_mcp_category_summary"}
 
 func catalogCoverage(ctx context.Context) error {
 	data, e := sql(ctx, `select json_build_object('tables',(select json_agg(relname order by relname) from pg_class join pg_namespace n on n.oid=relnamespace where n.nspname='public' and relkind in ('r','v','m','p')),'rpcs',(select json_agg(proname order by proname) from pg_proc join pg_namespace n on n.oid=pronamespace where n.nspname='public' and prorettype not in ('trigger'::regtype,'event_trigger'::regtype) and (has_function_privilege('authenticated',pg_proc.oid,'EXECUTE') or has_function_privilege('anon',pg_proc.oid,'EXECUTE'))));`)
@@ -531,6 +555,7 @@ func rpcChecks(ctx context.Context, a api, u, other actor) error {
 	anonymous["revoke_mcp_connection"] = row{"p_grant_id": "anon"}
 	anonymous["prepare_mcp_payment"] = row{"p_grant_id": "anon", "p_book_id": u.book, "p_date": month(), "p_amount": 850, "p_category_id": nil, "p_note": nil}
 	anonymous["confirm_mcp_payment"] = row{"p_grant_id": "anon", "p_operation_id": "23930000-0000-4000-8000-000000000001", "p_book_id": u.book, "p_date": month(), "p_amount": 850, "p_category_id": nil, "p_note": nil}
+	anonymous["get_mcp_category_summary"] = row{"p_book_id": u.book, "p_month": month()}
 	anonymous["get_mcp_monthly_summary"] = row{"p_book_id": u.book, "p_month": month()}
 	anonymous["cancel_mcp_payment"] = row{"p_grant_id": "anon", "p_operation_id": "23930000-0000-4000-8000-000000000001"}
 	for _, name := range rpcNames {

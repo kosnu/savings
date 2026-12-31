@@ -56,3 +56,37 @@ func mcpMonthlySummaryChecks(ctx context.Context, a api, owner, other actor) err
 	}
 	return nil
 }
+
+// 本人JWTでカテゴリ予算・支出と未分類の実RPC応答を確認する。
+func mcpCategorySummaryChecks(ctx context.Context, a api, owner, other actor) error {
+	args := row{"p_book_id": owner.book, "p_month": month()}
+	response, err := rpc(ctx, a, owner.token, "get_mcp_category_summary", args)
+	var summary struct {
+		Book struct {
+			ID float64 `json:"id"`
+		} `json:"book"`
+		Categories []struct {
+			ID         *float64 `json:"categoryId"`
+			Kind       string   `json:"kind"`
+			Status     string   `json:"budgetStatus"`
+			Budget     *float64 `json:"budgetAmount"`
+			Total      float64  `json:"totalAmount"`
+			Difference *float64 `json:"budgetDifference"`
+		} `json:"categories"`
+	}
+	if err != nil || response.decode(&summary) != nil || summary.Book.ID != owner.book || len(summary.Categories) != 2 {
+		return fmt.Errorf("MCPカテゴリ集計取得失敗 (HTTP %d)", response.status)
+	}
+	c, uncategorized := summary.Categories[0], summary.Categories[1]
+	if c.ID == nil || *c.ID != owner.category || c.Status != "amount" || c.Budget == nil || *c.Budget != 1000 ||
+		c.Total != 10 || c.Difference == nil || *c.Difference != 990 || uncategorized.ID != nil ||
+		uncategorized.Kind != "uncategorized" || uncategorized.Status != "unset" || uncategorized.Total != 0 || uncategorized.Budget != nil || uncategorized.Difference != nil {
+		return fmt.Errorf("MCPカテゴリ別予算・支出が本人データと一致しません")
+	}
+	args["p_book_id"] = other.book
+	response, err = rpc(ctx, a, owner.token, "get_mcp_category_summary", args)
+	if err != nil || denied(response) != nil {
+		return fmt.Errorf("MCP権限外帳簿のカテゴリ集計が拒否されませんでした")
+	}
+	return nil
+}

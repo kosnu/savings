@@ -4,7 +4,7 @@
 
 ## 認可
 
-MCPクライアントにはOAuth 2.1で専用トークンを発行する。本人はBurnetoの既存Supabase Authでログインし、連携先と許可する操作を確認する。`household:read` は利用可能な帳簿・カテゴリ・支払い・予算の参照、`payments:create` は個別承認した支払いの登録を表す。`list_books` と `list_categories` で本人が利用できる帳簿とカテゴリを取得できる。`prepare_payment` で内容を用意し、利用者がチャットで承認した内容のみ `create_payment` に渡す。同じ操作IDの再試行は重複しない。`get_monthly_summary` は指定帳簿・月の有効予算・支出合計・残額を取得する。カテゴリ別集計・検索は後続Issueで追加する。
+MCPクライアントにはOAuth 2.1で専用トークンを発行する。本人はBurnetoの既存Supabase Authでログインし、連携先と許可する操作を確認する。`household:read` は利用可能な帳簿・カテゴリ・支払い・予算の参照、`payments:create` は個別承認した支払いの登録を表す。`list_books` と `list_categories` で本人が利用できる帳簿とカテゴリを取得できる。`prepare_payment` で内容を用意し、利用者がチャットで承認した内容のみ `create_payment` に渡す。同じ操作IDの再試行は重複しない。`get_monthly_summary` は指定帳簿・月の有効予算・支出合計・残額を取得する。`get_category_summary` は指定帳簿・月のカテゴリ別予算・支出（未分類を含む）を取得する。検索は後続Issueで追加する。
 
 Supabaseの通常トークンを外部クライアントに渡さず、Worker内の認可grantに暗号化して保持する。MCPトークンの検証に加え、既存の本人・利用停止判定とSupabaseの連携許可の正本を確認する。設定の「連携中のアプリ」で解除すると、KVにトークンが残っていても以後のアクセスとトークン更新を拒否する。家計簿機能は許可scopeを確認し、本人トークンを用いて既存のDB認可を適用する。編集・削除・一括登録はscopeに含めない。
 
