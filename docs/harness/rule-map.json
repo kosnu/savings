@@ -933,6 +933,8 @@
         "paths": [
           "apps/web/src/**/*.tsx",
           "apps/web/src/**/*.css",
+          "apps/web/src/i18n/resources.ts",
+          "apps/mcp/src/consent-page.ts",
           "DESIGN.md",
           "apps/web/docs/policies/design-rules.md"
         ],
