@@ -3,7 +3,7 @@ import i18next from "i18next"
 import { HttpResponse, http } from "msw"
 import { describe, expect, test, vi } from "vite-plus/test"
 
-import type { createMcpConnectionHandlers } from "../../../../test/msw/handlers/mcpConnections"
+import { createMcpConnectionHandlers } from "../../../../test/msw/handlers/mcpConnections"
 import { server } from "../../../../test/msw/server"
 import { render, screen, waitFor, within } from "../../../../test/test-utils"
 import * as stories from "./ConnectedApps.stories"
@@ -112,6 +112,29 @@ describe("ConnectedApps", () => {
     )
     await waitFor(() => expect(screen.queryByText("Test assistant")).not.toBeInTheDocument())
     expect(screen.getByText("Other app")).toBeInTheDocument()
+  })
+  test("変更を許可した連携は新しいscopeを表示し解除可能なまま", async () => {
+    server.resetHandlers(
+      ...createMcpConnectionHandlers({
+        records: [
+          {
+            grant_id: "update-only",
+            client_name: "Update assistant",
+            scopes: ["payments:update"],
+            authorized_at: "2026-12-31T00:00:00Z",
+          },
+        ],
+      }),
+    )
+    render(<Default />)
+    expect(await screen.findByText("Change individually approved payments")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Disconnect Update assistant" })).toBeEnabled()
+    await i18next.changeLanguage("ja")
+    try {
+      expect(await screen.findByText("個別に承認した支払いの変更")).toBeInTheDocument()
+    } finally {
+      await i18next.changeLanguage("en")
+    }
   })
   test("空の一覧と取得失敗を区別する", async () => {
     resetHandlersForStory(Empty)

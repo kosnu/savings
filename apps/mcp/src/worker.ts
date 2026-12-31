@@ -29,6 +29,7 @@ import {
 import { registerHouseholdTools } from "./household-tools"
 import { reportFailure } from "./monitoring"
 import { registerPaymentTools } from "./payment-tools"
+import { registerPaymentUpdateTools } from "./payment-update-tools"
 
 export type Env = AuthEnv & {
   OAUTH_KV: KVNamespace
@@ -146,6 +147,8 @@ function provider(origin: string) {
               registerHouseholdTools(server, env, session.accessToken)
             if (ctx.auth.scope.includes("payments:create"))
               registerPaymentTools(server, env, session)
+            if (ctx.auth.scope.includes("payments:update"))
+              registerPaymentUpdateTools(server, env, session)
             return server
           },
           { legacy: "stateless" },
