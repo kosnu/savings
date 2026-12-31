@@ -9,6 +9,12 @@ import { publicPageSeo } from "./seo"
 // https://vitejs.dev/config/
 export default defineConfig(({ command, isPreview, mode }) => {
   const buildEnv = loadEnv(mode, process.cwd(), "")
+  if (
+    command === "build" &&
+    (!/^https?:\/\//u.test(buildEnv.VITE_MCP_URL ?? "") || !URL.canParse(buildEnv.VITE_MCP_URL))
+  ) {
+    throw new Error("VITE_MCP_URL にビルド対象環境の MCP URL が必要です。")
+  }
   const sentryEnabled =
     command === "build" &&
     Boolean(buildEnv.SENTRY_AUTH_TOKEN && buildEnv.SENTRY_ORG && buildEnv.SENTRY_PROJECT)

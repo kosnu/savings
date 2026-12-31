@@ -18,6 +18,7 @@ function createEnv() {
     SENTRY_DSN: z.preprocess(emptyStringToUndefined, z.string().url().optional()),
     SENTRY_ENVIRONMENT: z.preprocess(emptyStringToUndefined, z.string().min(1).optional()),
 
+    MCP_URL: z.url({ protocol: /^https?$/u }),
     SUPABASE_URL: z.string().default("http://localhost:54321"),
     SUPABASE_PUBLISHABLE_KEY: z.string().min(1, "VITE_SUPABASE_PUBLISHABLE_KEY is required"),
   })
@@ -29,6 +30,11 @@ function createEnv() {
     }
     return acc
   }, {})
+
+  // ローカル開発だけは既定のMCP開発ポートを使用する。配信時は必ずビルド設定を渡す。
+  if (mode === "development" && !import.meta.env.PROD) {
+    envVars.MCP_URL ??= "http://127.0.0.1:8787/mcp"
+  }
 
   const parsedEnv = EnvSchema.safeParse({ ...envVars, MODE: mode, PROD: import.meta.env.PROD })
 

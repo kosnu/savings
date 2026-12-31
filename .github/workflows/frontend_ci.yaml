@@ -148,6 +148,7 @@ jobs:
         run: pnpm run web:build
         env:
           CF_SEND_TELEMETRY: "false"
+          VITE_MCP_URL: https://mcp.example.invalid/mcp
 
       - name: Validate Workers Static Assets
         run: pnpm --filter web exec cf deploy --prebuilt --mode production --dry-run

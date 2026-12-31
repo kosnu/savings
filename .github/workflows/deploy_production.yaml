@@ -169,6 +169,7 @@ jobs:
           VITE_SENTRY_ENVIRONMENT: ${{ secrets.VITE_SENTRY_ENVIRONMENT }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_MCP_URL: https://mcp.burneto.com/mcp
 
       - name: Validate Workers Static Assets
         run: pnpm --filter web exec cf deploy --prebuilt --mode production --dry-run

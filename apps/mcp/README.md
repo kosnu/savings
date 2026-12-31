@@ -18,7 +18,7 @@ MCP_SUPABASE_PUBLISHABLE_KEY=<local-publishable-key> \
 pnpm --filter mcp dev --port 8787
 ```
 
-クライアントの接続先は `http://127.0.0.1:8787/mcp`。通常のWebログインは変更しない。KVのローカル実装もWorkerと同時に起動する。
+クライアントの接続先は `http://127.0.0.1:8787/mcp`。Webの接続案内は `VITE_MCP_URL` を参照する。ポートなどを変えた場合はWeb起動時にも同じURLを渡す。通常のWebログインは変更しない。KVのローカル実装もWorkerと同時に起動する。
 
 `pnpm --filter mcp test` は実際のWorkerランタイム・KV・MCPクライアントを使い、SupabaseとのHTTP境界のみ合成応答を使う。`pnpm --filter mcp check:connection <接続先>` はOAuth discoveryと未認証拒否を確認する。テスト用MCP access tokenを環境変数 `MCP_ACCESS_TOKEN` に渡すと、初期化・機能一覧取得・再接続も確認できる。
 

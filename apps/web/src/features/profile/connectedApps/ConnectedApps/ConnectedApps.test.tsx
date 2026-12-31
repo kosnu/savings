@@ -24,10 +24,11 @@ describe("ConnectedApps", () => {
     await user.click(screen.getByRole("button", { name: "Connect an AI assistant" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Connect an AI assistant" }))
     const url = dialog.getByRole("textbox", { name: "Burneto connection URL" })
-    expect(url).toHaveValue("https://mcp.burneto.com/mcp")
+    expect(url).toHaveValue("https://pr-1234-burneto-mcp-dev.example.invalid/mcp")
     expect(url).toHaveAttribute("readonly")
     expect(dialog.getByText(/record payments and check your spending/)).toBeInTheDocument()
-    const prompt = "Please connect to Burneto using this MCP server: https://mcp.burneto.com/mcp"
+    const prompt =
+      "Please connect to Burneto using this MCP server: https://pr-1234-burneto-mcp-dev.example.invalid/mcp"
     expect(dialog.getByText(prompt)).toBeInTheDocument()
     expect(dialog.getByRole("heading", { name: "Ask your AI assistant" })).toBeInTheDocument()
     expect(
@@ -47,14 +48,14 @@ describe("ConnectedApps", () => {
         await screen.findByText("Could not copy the message. Select and copy it manually."),
       ).toBeInTheDocument()
       await user.click(dialog.getByRole("button", { name: "Copy URL" }))
-      expect(writeText).toHaveBeenCalledWith("https://mcp.burneto.com/mcp")
+      expect(writeText).toHaveBeenCalledWith("https://pr-1234-burneto-mcp-dev.example.invalid/mcp")
       expect(await screen.findByText("URL copied.")).toBeInTheDocument()
       writeText.mockRejectedValueOnce(new Error("Clipboard denied"))
       await user.click(dialog.getByRole("button", { name: "Copy URL" }))
       expect(
         await screen.findByText("Could not copy the URL. Select and copy it manually."),
       ).toBeInTheDocument()
-      await user.click(dialog.getByRole("button", { name: "Close" }))
+      await user.click(dialog.getByRole("button", { name: "Close Connect an AI assistant" }))
       await waitFor(() =>
         expect(
           screen.queryByRole("dialog", { name: "Connect an AI assistant" }),
@@ -74,11 +75,11 @@ describe("ConnectedApps", () => {
       await user.click(screen.getByRole("button", { name: "AIアシスタントと連携する" }))
       const dialog = within(await screen.findByRole("dialog", { name: "AIアシスタントと連携する" }))
       expect(dialog.getByRole("textbox", { name: "Burnetoの接続先URL" })).toHaveValue(
-        "https://mcp.burneto.com/mcp",
+        "https://pr-1234-burneto-mcp-dev.example.invalid/mcp",
       )
       expect(dialog.getByText(/チャットで支払いを登録/)).toBeInTheDocument()
       const prompt =
-        "Burnetoと連携してください。MCPの接続先URLは https://mcp.burneto.com/mcp です。"
+        "Burnetoと連携してください。MCPの接続先URLは https://pr-1234-burneto-mcp-dev.example.invalid/mcp です。"
       expect(dialog.getByText(prompt)).toBeInTheDocument()
       const writeText = vi.spyOn(navigator.clipboard, "writeText")
       try {

@@ -18,7 +18,6 @@ export const resources = {
       "connectedApps.guide.manualTitle": "If you need to connect manually",
       "connectedApps.guide.url": "Burneto connection URL",
       "connectedApps.guide.copy": "Copy URL",
-      "connectedApps.guide.close": "Close",
       "connectedApps.guide.copied": "URL copied.",
       "connectedApps.guide.copyError": "Could not copy the URL. Select and copy it manually.",
       "connectedApps.guide.step1": "1. Open the connection settings (MCP) in your AI assistant.",
@@ -415,7 +414,6 @@ export const resources = {
       "connectedApps.guide.manualTitle": "チャットから連携できない場合",
       "connectedApps.guide.url": "Burnetoの接続先URL",
       "connectedApps.guide.copy": "URLをコピー",
-      "connectedApps.guide.close": "閉じる",
       "connectedApps.guide.copied": "URLをコピーしました。",
       "connectedApps.guide.copyError":
         "URLをコピーできませんでした。選択して手動でコピーしてください。",

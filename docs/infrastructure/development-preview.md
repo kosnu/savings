@@ -87,6 +87,8 @@ fork、main以外へのPR、main以外からの手動実行は受け付けない
 open PRならmainから手動配信、終了済みPRなら手動削除で復旧する。古い要求でもPRが終了済みなら配信せず削除へ進む。
 
 FE配信ではmigration・seed・reset・Auth設定を変更しない。
+WebのMCP接続案内には同じPRのMCP Preview URLを `VITE_MCP_URL` としてビルド時に渡す。
+本番は本番MCPのURLを渡し、Previewから本番への案内は行わない。
 `Dev Preview CI` は実Dev URLとダミーキーでビルド・成果物を検査する。
 URLは公開の接続先識別子であり、このCIは実DB接続や認証の成功を検証しない。
 

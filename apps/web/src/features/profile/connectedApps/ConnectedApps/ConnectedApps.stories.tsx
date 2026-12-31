@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { userEvent, within } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 
+import { storyViewport } from "../../../../test/helpers/storyViewport"
 import { createMcpConnectionHandlers } from "../../../../test/msw/handlers/mcpConnections"
 import { ConnectedApps } from "./ConnectedApps"
 
@@ -72,6 +73,34 @@ export const ConnectionGuide: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Connect an AI assistant" }))
     await within(canvasElement.ownerDocument.body).findByRole("dialog", {
       name: "Connect an AI assistant",
+    })
+  },
+}
+
+const mobileViewport = storyViewport(320, 568)
+export const MobileConnectionGuide: Story = {
+  ...mobileViewport,
+  tags: ["!visual-test", "browser-test", "dimension-test"],
+  parameters: { ...mobileViewport.parameters, ...parameters({ records: [] }) },
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByText("No connected apps.")
+    const trigger = canvas.getByRole("button", { name: "Connect an AI assistant" })
+    await userEvent.click(trigger)
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+      name: "Connect an AI assistant",
+    })
+    const close = within(dialog).getByRole("button", { name: "Close Connect an AI assistant" })
+    const bounds = dialog.getBoundingClientRect()
+    expect(bounds.width).toBe(window.innerWidth)
+    expect(bounds.height).toBe(window.innerHeight)
+    expect(close.getBoundingClientRect().top).toBeLessThan(
+      within(dialog).getByRole("heading", { name: "Ask your AI assistant" }).getBoundingClientRect()
+        .top,
+    )
+    expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth)
+    await userEvent.click(close)
+    await waitFor(async () => {
+      await expect(trigger).toHaveFocus()
     })
   },
 }
