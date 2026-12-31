@@ -6,19 +6,17 @@ export const resources = {
       "connectedApps.description": "View and manage apps you have allowed to access Burneto.",
       "connectedApps.guide.title": "Connect an AI assistant",
       "connectedApps.guide.description":
-        "Use a client that supports remote MCP servers and OAuth to record payments and analyze your spending in Burneto.",
-      "connectedApps.guide.url": "Production MCP server URL",
+        "With an AI assistant that supports MCP connections, you can record payments and check your spending from a chat.",
+      "connectedApps.guide.url": "Burneto connection URL",
       "connectedApps.guide.copy": "Copy URL",
       "connectedApps.guide.close": "Close",
       "connectedApps.guide.copied": "URL copied.",
       "connectedApps.guide.copyError": "Could not copy the URL. Select and copy it manually.",
-      "connectedApps.guide.step1":
-        "1. Open the MCP server or connector settings in your AI assistant.",
-      "connectedApps.guide.step2": "2. Add the server URL above and select OAuth authentication.",
+      "connectedApps.guide.step1": "1. Open the connection settings (MCP) in your AI assistant.",
+      "connectedApps.guide.step2": "2. Copy the URL above and add it in those settings.",
       "connectedApps.guide.step3":
-        "3. Sign in to Burneto, review the requested access and allow the connection. The connected app will appear here.",
-      "connectedApps.guide.disconnect":
-        "You can revoke the connection at any time from this screen.",
+        "3. Sign in to Burneto, check what the app can access, and allow the connection. The app will then appear in this list.",
+      "connectedApps.guide.disconnect": "You can disconnect the app at any time from this screen.",
       "connectedApps.scope.read": "Read accessible books, categories, payments and budgets",
       "connectedApps.scope.create": "Record individually approved payments",
       "connectedApps.empty": "No connected apps.",
@@ -396,17 +394,17 @@ export const resources = {
       "connectedApps.description": "Burnetoへのアクセスを許可したアプリを確認・管理します。",
       "connectedApps.guide.title": "AIアシスタントと連携する",
       "connectedApps.guide.description":
-        "リモートMCPサーバーとOAuthに対応するクライアントから、Burnetoの支払い登録や家計簿分析ができます。",
-      "connectedApps.guide.url": "本番MCPサーバーURL",
+        "MCP連携に対応したAIアシスタントなら、チャットで支払いを登録したり、家計の状況を確認したりできます。",
+      "connectedApps.guide.url": "Burnetoの接続先URL",
       "connectedApps.guide.copy": "URLをコピー",
       "connectedApps.guide.close": "閉じる",
       "connectedApps.guide.copied": "URLをコピーしました。",
       "connectedApps.guide.copyError":
         "URLをコピーできませんでした。選択して手動でコピーしてください。",
-      "connectedApps.guide.step1": "1. AIアシスタントのMCPサーバーまたは連携設定を開きます。",
-      "connectedApps.guide.step2": "2. 上のURLを追加し、認証方式にOAuthを指定します。",
+      "connectedApps.guide.step1": "1. AIアシスタントの連携設定（MCP）を開きます。",
+      "connectedApps.guide.step2": "2. 上のURLをコピーして、連携設定に追加します。",
       "connectedApps.guide.step3":
-        "3. Burnetoへログインし、アクセス範囲を確認して許可します。連携したアプリはこの画面に表示されます。",
+        "3. Burnetoにログインし、アプリに許可する内容を確認して連携します。連携したアプリはこの画面の一覧に表示されます。",
       "connectedApps.guide.disconnect": "連携はいつでもこの画面から解除できます。",
       "connectedApps.scope.read": "利用できるブック、カテゴリ、支払い、予算の参照",
       "connectedApps.scope.create": "個別に承認した支払いの登録",

@@ -23,9 +23,13 @@ describe("ConnectedApps", () => {
     await screen.findByText("No connected apps.")
     await user.click(screen.getByRole("button", { name: "Connect an AI assistant" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Connect an AI assistant" }))
-    const url = dialog.getByRole("textbox", { name: "Production MCP server URL" })
+    const url = dialog.getByRole("textbox", { name: "Burneto connection URL" })
     expect(url).toHaveValue("https://mcp.burneto.com/mcp")
     expect(url).toHaveAttribute("readonly")
+    expect(dialog.getByText(/record payments and check your spending/)).toBeInTheDocument()
+    expect(dialog.getByText(/connection settings \(MCP\)/)).toBeInTheDocument()
+    expect(dialog.getByText(/Copy the URL above and add it/)).toBeInTheDocument()
+    expect(dialog.getByText(/check what the app can access/)).toBeInTheDocument()
     const writeText = vi.spyOn(navigator.clipboard, "writeText")
     try {
       await user.click(dialog.getByRole("button", { name: "Copy URL" }))
@@ -55,10 +59,13 @@ describe("ConnectedApps", () => {
       await screen.findByText("Test assistant")
       await user.click(screen.getByRole("button", { name: "AIアシスタントと連携する" }))
       const dialog = within(await screen.findByRole("dialog", { name: "AIアシスタントと連携する" }))
-      expect(dialog.getByRole("textbox", { name: "本番MCPサーバーURL" })).toHaveValue(
+      expect(dialog.getByRole("textbox", { name: "Burnetoの接続先URL" })).toHaveValue(
         "https://mcp.burneto.com/mcp",
       )
-      expect(dialog.getByText(/認証方式にOAuth/)).toBeInTheDocument()
+      expect(dialog.getByText(/チャットで支払いを登録/)).toBeInTheDocument()
+      expect(dialog.getByText(/連携設定（MCP）を開きます/)).toBeInTheDocument()
+      expect(dialog.getByText(/URLをコピーして、連携設定に追加/)).toBeInTheDocument()
+      expect(dialog.getByText(/アプリに許可する内容を確認して連携/)).toBeInTheDocument()
     } finally {
       await i18next.changeLanguage("en")
     }
