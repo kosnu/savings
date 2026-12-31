@@ -1,6 +1,7 @@
 import { composeStories } from "@storybook/react-vite"
+import i18next from "i18next"
 import { HttpResponse, http } from "msw"
-import { describe, expect, test } from "vite-plus/test"
+import { describe, expect, test, vi } from "vite-plus/test"
 
 import type { createMcpConnectionHandlers } from "../../../../test/msw/handlers/mcpConnections"
 import { server } from "../../../../test/msw/server"
@@ -16,6 +17,52 @@ function resetHandlersForStory(story: typeof Default) {
 }
 
 describe("ConnectedApps", () => {
+  test("未連携でも接続手順を開けて、公開URLをコピーできる", async () => {
+    resetHandlersForStory(Empty)
+    const { user } = render(<Empty />)
+    await screen.findByText("No connected apps.")
+    await user.click(screen.getByRole("button", { name: "Connect an AI assistant" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Connect an AI assistant" }))
+    const url = dialog.getByRole("textbox", { name: "Production MCP server URL" })
+    expect(url).toHaveValue("https://mcp.burneto.com/mcp")
+    expect(url).toHaveAttribute("readonly")
+    const writeText = vi.spyOn(navigator.clipboard, "writeText")
+    try {
+      await user.click(dialog.getByRole("button", { name: "Copy URL" }))
+      expect(writeText).toHaveBeenCalledWith("https://mcp.burneto.com/mcp")
+      expect(await screen.findByText("URL copied.")).toBeInTheDocument()
+      writeText.mockRejectedValueOnce(new Error("Clipboard denied"))
+      await user.click(dialog.getByRole("button", { name: "Copy URL" }))
+      expect(
+        await screen.findByText("Could not copy the URL. Select and copy it manually."),
+      ).toBeInTheDocument()
+      await user.click(dialog.getByRole("button", { name: "Close" }))
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("dialog", { name: "Connect an AI assistant" }),
+        ).not.toBeInTheDocument(),
+      )
+    } finally {
+      writeText.mockRestore()
+    }
+  })
+
+  test("連携済みでも日本語で接続方法を確認できる", async () => {
+    await i18next.changeLanguage("ja")
+    try {
+      resetHandlersForStory(Default)
+      const { user } = render(<Default />)
+      await screen.findByText("Test assistant")
+      await user.click(screen.getByRole("button", { name: "AIアシスタントと連携する" }))
+      const dialog = within(await screen.findByRole("dialog", { name: "AIアシスタントと連携する" }))
+      expect(dialog.getByRole("textbox", { name: "本番MCPサーバーURL" })).toHaveValue(
+        "https://mcp.burneto.com/mcp",
+      )
+      expect(dialog.getByText(/認証方式にOAuth/)).toBeInTheDocument()
+    } finally {
+      await i18next.changeLanguage("en")
+    }
+  })
   test("連携先と許可範囲が表示され、解除のキャンセルで維持される", async () => {
     resetHandlersForStory(Default)
     const { user } = render(<Default />)

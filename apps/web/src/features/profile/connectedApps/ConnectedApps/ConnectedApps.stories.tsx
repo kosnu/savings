@@ -64,3 +64,14 @@ export const Revoking: Story = {
     await userEvent.click(within(dialog).getByRole("button", { name: "Disconnect" }))
   },
 }
+
+export const ConnectionGuide: Story = {
+  parameters: parameters({ records: [] }),
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByText("No connected apps.")
+    await userEvent.click(canvas.getByRole("button", { name: "Connect an AI assistant" }))
+    await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+      name: "Connect an AI assistant",
+    })
+  },
+}
