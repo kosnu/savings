@@ -74,6 +74,31 @@ test("検証対象PRのorigin、既存Dev KV、Dev Supabaseを持つnative Previ
   )
 })
 
+test("rate limitを追加する構成はDevのnamespace・上限・ログ設定だけを許可する", () => {
+  const edge = { type: "rate-limit", namespace: "23970101", simple: { limit: 300, period: 60 } }
+  const user = { type: "rate-limit", namespace: "23970102", simple: { limit: 120, period: 60 } }
+  const secured = {
+    ...worker,
+    env: { ...worker.env, MCP_EDGE_LIMIT: edge, MCP_USER_LIMIT: user },
+    observability: {
+      enabled: true,
+      logs: { enabled: true, invocationLogs: false },
+      traces: { enabled: false },
+    },
+  }
+  validateMcpPreviewBuild(config, secured, env)
+  for (const patch of [
+    { env: { ...secured.env, MCP_EDGE_LIMIT: { ...edge, namespace: "23970201" } } },
+    { env: { ...secured.env, MCP_USER_LIMIT: { ...user, simple: { limit: 1000, period: 60 } } } },
+    { env: { ...secured.env, MCP_USER_LIMIT: { ...user, scope: "global" } } },
+    { env: { ...worker.env, MCP_EDGE_LIMIT: edge } },
+    { env: { ...secured.env, EXTRA: { type: "secret" } } },
+    { observability: { ...secured.observability, traces: { enabled: true } } },
+    { observability: { ...secured.observability, logs: { enabled: true, invocationLogs: true } } },
+  ])
+    assert.throws(() => validateMcpPreviewBuild(config, { ...secured, ...patch }, env))
+})
+
 test("MCP Preview終了時はPR固有のnative Previewだけ削除しKVやWebには触らない", async () => {
   const pr = {
     number: 2402,
