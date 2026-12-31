@@ -28,6 +28,7 @@ import {
 } from "./auth"
 import { registerHouseholdTools } from "./household-tools"
 import { reportFailure } from "./monitoring"
+import { registerPaymentDeletionTools } from "./payment-deletion-tools"
 import { registerPaymentTools } from "./payment-tools"
 import { registerPaymentUpdateTools } from "./payment-update-tools"
 
@@ -149,6 +150,8 @@ function provider(origin: string) {
               registerPaymentTools(server, env, session)
             if (ctx.auth.scope.includes("payments:update"))
               registerPaymentUpdateTools(server, env, session)
+            if (ctx.auth.scope.includes("payments:delete"))
+              registerPaymentDeletionTools(server, env, session)
             return server
           },
           { legacy: "stateless" },

@@ -8,7 +8,12 @@ import { createClient } from "@supabase/supabase-js"
 
 import { consentPage } from "./consent-page"
 
-export const scopes = ["household:read", "payments:create", "payments:update"] as const
+export const scopes = [
+  "household:read",
+  "payments:create",
+  "payments:update",
+  "payments:delete",
+] as const
 export type Scope = (typeof scopes)[number]
 export type AuthEnv = {
   SUPABASE_URL: string

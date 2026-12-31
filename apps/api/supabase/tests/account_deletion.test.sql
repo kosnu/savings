@@ -27,6 +27,8 @@ insert into private.mcp_payment_requests (grant_id,book_id,payload_hash,expires_
   values ('deletion-owner-grant',1,'\x01',now()+interval '10 minutes');
 insert into private.mcp_payment_update_requests (grant_id,book_id,payment_id,payload_hash,original_hash,expires_at)
   values ('deletion-owner-grant',1,1,'\x01','\x02',now()+interval '10 minutes');
+insert into private.mcp_payment_deletion_requests (grant_id,book_id,payment_id,snapshot_hash,expires_at)
+  values ('deletion-owner-grant',1,1,'\x01',now()+interval '10 minutes');
 create temp table deletion_fixture as
   select u.auth_user_id, u.id user_id, m.book_id from public.users u
     join public.book_members m on m.user_id = u.id where u.email like 'deletion-%@example.com';
@@ -155,6 +157,7 @@ select is((select count(*) from public.users where auth_user_id='20870000-0000-0
 select is((select count(*) from private.mcp_connections where auth_user_id='20870000-0000-0000-0000-000000000001'),0::bigint,'MCP連携もcascade削除される');
 select is((select count(*) from private.mcp_payment_requests where grant_id='deletion-owner-grant'),0::bigint,'MCP支払い操作もcascade削除される');
 select is((select count(*) from private.mcp_payment_update_requests where grant_id='deletion-owner-grant'),0::bigint,'MCP支払い変更操作もcascade削除される');
+select is((select count(*) from private.mcp_payment_deletion_requests where grant_id='deletion-owner-grant'),0::bigint,'MCP支払い削除操作もcascade削除される');
 select is((select count(*) from public.payments where book_id in (select book_id from deletion_fixture)),2::bigint,'他memberが残るBookの支払いは保持する');
 select is(private.delete_due_accounts(),0,'completed要求を再削除しない');
 set local role authenticated;

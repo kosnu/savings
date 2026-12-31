@@ -15,6 +15,7 @@ const scopeLabels: Record<Scope, string> = {
     "利用できる帳簿、カテゴリ、支払い、予算の参照 / Read accessible books, categories, payments and budgets",
   "payments:create": "個別に確認・承認した支払いの登録 / Record individually approved payments",
   "payments:update": "個別に確認・承認した支払いの変更 / Change individually approved payments",
+  "payments:delete": "個別に承認した支払いの削除 / Delete individually approved payments",
 }
 
 function escape(value: string) {
@@ -44,8 +45,8 @@ export function consentPage(
 ${details.redirectIsLoopback ? '<p class="notice">自分で起動したローカルアプリの場合のみ続行してください / Continue only for a local app you started.</p>' : ""}
 </section>
 <form method="post" action="/authorize"><input type="hidden" name="handle" value="${escape(handle)}">
-<fieldset><legend>許可する操作 / Permissions</legend>${options.map((scope) => `<label class="permission"><input type="checkbox" name="scope" value="${scope}"${scope === "payments:update" ? "" : " checked"}><span>${escape(scopeLabels[scope])}</span></label>`).join("")}</fieldset>
-<p class="notice">削除・一括操作は許可されません / Deletion and bulk operations are not permitted.</p>
+<fieldset><legend>許可する操作 / Permissions</legend>${options.map((scope) => `<label class="permission"><input type="checkbox" name="scope" value="${scope}"${scope === "payments:update" || scope === "payments:delete" ? "" : " checked"}><span>${escape(scopeLabels[scope])}</span></label>`).join("")}</fieldset>
+<p class="notice">選択した操作だけが許可されます。一括操作はできません。 / Only selected operations are allowed. Bulk operations are not permitted.</p>
 <div class="actions"><button class="${buttonClass}" data-accent-color="accent" data-size="3" data-variant="solid" name="decision" value="approve">許可してログイン / Allow and sign in</button>
 <button class="${buttonClass}" data-accent-color="gray" data-size="3" data-variant="outline" name="decision" value="deny">拒否 / Deny</button></div>
 </form></main></body></html>`

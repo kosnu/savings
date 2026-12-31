@@ -5,7 +5,9 @@ import { getSupabaseClient } from "../../../lib/supabase"
 const connectionSchema = z.object({
   grant_id: z.string(),
   client_name: z.string(),
-  scopes: z.array(z.enum(["household:read", "payments:create", "payments:update"])),
+  scopes: z.array(
+    z.enum(["household:read", "payments:create", "payments:update", "payments:delete"]),
+  ),
   authorized_at: z.string(),
 })
 export type McpConnection = z.infer<typeof connectionSchema>
