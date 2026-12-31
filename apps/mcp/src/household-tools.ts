@@ -24,6 +24,21 @@ const monthlySummary = z.object({
   totalExpenditures: z.int().nonnegative(),
   remainingAmount: z.int().nullable(),
 })
+const categorySummary = z.object({
+  book,
+  categories: z.array(
+    z.object({
+      categoryId: identifier.nullable(),
+      categoryName: z.string().nullable(),
+      categoryEmoji: z.string().nullable(),
+      kind: z.enum(["category", "uncategorized"]),
+      totalAmount: z.int().nonnegative(),
+      budgetStatus: z.enum(["unset", "none", "amount"]),
+      budgetAmount: z.int().nonnegative().nullable(),
+      budgetDifference: z.int().nullable(),
+    }),
+  ),
+})
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
 
 function success<T extends Record<string, unknown>>(data: T) {
@@ -103,6 +118,30 @@ export function registerHouseholdTools(server: McpServer, env: AuthEnv, accessTo
       if (error) return failure("Unable to retrieve the monthly summary.")
       const result = monthlySummary.safeParse(data)
       if (!result.success) return failure("Unable to retrieve the monthly summary.")
+      return success({ ...result.data, month })
+    },
+  )
+  server.registerTool(
+    "get_category_summary",
+    {
+      title: "Get category summary",
+      description:
+        "Get spending and applied budget in yen for every category of a book and month, including unclassified spending. A negative budget difference means over budget; null means no budget. Compare months by calling with different YYYY-MM values.",
+      inputSchema: z.object({
+        bookId: identifier.describe("Book ID returned by list_books"),
+        month: targetMonth.describe("Target month (YYYY-MM)"),
+      }),
+      outputSchema: categorySummary.extend({ month: targetMonth }),
+      annotations: readOnly,
+    },
+    async ({ bookId, month }) => {
+      const { data, error } = await supabase.rpc("get_mcp_category_summary", {
+        p_book_id: bookId,
+        p_month: `${month}-01`,
+      })
+      if (error) return failure("Unable to retrieve the category summary.")
+      const result = categorySummary.safeParse(data)
+      if (!result.success) return failure("Unable to retrieve the category summary.")
       return success({ ...result.data, month })
     },
   )
