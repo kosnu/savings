@@ -22,6 +22,8 @@ let householdRequests = 0
 let accountRequests = 0
 const searchRequests: Record<string, unknown>[] = []
 const paymentOperation = "23930000-0000-4000-8000-000000000003"
+const paymentUpdateOperation = "24160000-0000-4000-8000-000000000001"
+const paymentUpdateRpcCalls: { name: string; args: Record<string, unknown> }[] = []
 const paymentRpcCalls: { name: string; args: Record<string, unknown> }[] = []
 const accessibleBooks = [
   { id: 11, name: "家計簿" },
@@ -253,6 +255,38 @@ beforeAll(async () => {
                   )
                 return WorkerResponse.json(123)
               }
+              if (
+                [
+                  "/rest/v1/rpc/prepare_mcp_payment_update",
+                  "/rest/v1/rpc/confirm_mcp_payment_update",
+                  "/rest/v1/rpc/cancel_mcp_payment_update",
+                ].includes(url.pathname)
+              ) {
+                const name = url.pathname.split("/").pop()!
+                const args = (await request.json()) as Record<string, unknown>
+                paymentUpdateRpcCalls.push({ name, args })
+                if (name === "cancel_mcp_payment_update") return WorkerResponse.json(true)
+                const before = { date: "2027-01-01", amount: 850, categoryId: 101, note: "Lunch" }
+                if (name === "prepare_mcp_payment_update")
+                  return WorkerResponse.json({
+                    operation_id: paymentUpdateOperation,
+                    expires_at: "2027-01-01T00:10:00+00:00",
+                    book_name: "家計簿",
+                    before,
+                    after: { ...before, ...(args.p_changes as Record<string, unknown>) },
+                    before_category_name: "食費",
+                    after_category_name: "食費",
+                  })
+                if (
+                  args.p_operation_id !== paymentUpdateOperation ||
+                  (args.p_changes as { date: string }).date !== "2026-12-31"
+                )
+                  return WorkerResponse.json(
+                    { code: "22023", message: "Confirmation changed" },
+                    { status: 400 },
+                  )
+                return WorkerResponse.json(args.p_payment_id)
+              }
               if (url.pathname === "/rest/v1/rpc/register_mcp_connection") {
                 const body = (await request.json()) as { p_grant_id: string; p_scopes: string[] }
                 lastGrantId = body.p_grant_id
@@ -317,7 +351,7 @@ async function form(path: string | URL, values: Record<string, string>, cookie =
   })
 }
 
-async function startConsent() {
+async function startConsent(requestedScope = "household:read payments:create") {
   const registration = await dispatch("/oauth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -339,7 +373,7 @@ async function startConsent() {
     code_challenge: challenge,
     code_challenge_method: "S256",
     state: "client-state",
-    scope: "household:read payments:create",
+    scope: requestedScope,
     resource: endpoint.href,
   }).toString()
   const response = await dispatch(authorizeUrl)
@@ -347,15 +381,18 @@ async function startConsent() {
   expect(response.status).toBe(200)
   const html = await response.text()
   expect(html).toContain("Test &#60;AI&#62;")
-  expect(html).toContain("household:read")
-  expect(html).toContain("payments:create")
+  for (const scope of requestedScope.split(" ")) expect(html).toContain(`value="${scope}"`)
+  if (requestedScope.includes("payments:update")) {
+    expect(html).toContain('value="payments:update">')
+    expect(html).not.toContain('value="payments:update" checked')
+  }
   const handle = html.match(/name="handle" value="([^"]+)"/)?.[1]
   expect(handle).toBeTruthy()
   return { clientId, handle: handle!, cookie: cookies(response) }
 }
 
 async function authorizationCode(scope = "household:read") {
-  const consent = await startConsent()
+  const consent = await startConsent(scope)
   const approved = await form(
     "/authorize",
     { handle: consent.handle, decision: "approve", scope },
@@ -805,13 +842,124 @@ describe("MCP OAuth認可", () => {
     }
   })
 
+  it("変更scopeの認可でのみ1件の変更を準備し、同じ対象とpatchを確定RPCへ渡す", async () => {
+    const { access_token: token } = await authorize("payments:update")
+    const { client, transport } = connectClient(token, "auto")
+    const input = { bookId: 11, paymentId: 42, changes: { date: "2026-12-31" } }
+    const args = {
+      p_grant_id: lastGrantId,
+      p_book_id: 11,
+      p_payment_id: 42,
+      p_changes: input.changes,
+    }
+    try {
+      await client.connect(transport)
+      expect((await client.listTools()).tools.map(({ name }) => name)).toEqual([
+        "prepare_payment_update",
+        "update_payment",
+        "cancel_payment_update",
+      ])
+      expect(
+        await client.callTool({ name: "prepare_payment_update", arguments: input }),
+      ).toMatchObject({
+        structuredContent: {
+          operationId: paymentUpdateOperation,
+          ...input,
+          bookName: "家計簿",
+          before: {
+            date: "2027-01-01",
+            amount: 850,
+            categoryId: 101,
+            categoryName: "食費",
+            note: "Lunch",
+          },
+          after: {
+            date: "2026-12-31",
+            amount: 850,
+            categoryId: 101,
+            categoryName: "食費",
+            note: "Lunch",
+          },
+        },
+      })
+      expect(paymentUpdateRpcCalls.at(-1)).toEqual({ name: "prepare_mcp_payment_update", args })
+      const confirmation = { ...input, operationId: paymentUpdateOperation }
+      expect(
+        await client.callTool({ name: "update_payment", arguments: confirmation }),
+      ).toMatchObject({ structuredContent: { paymentId: 42 } })
+      expect(paymentUpdateRpcCalls.at(-1)).toEqual({
+        name: "confirm_mcp_payment_update",
+        args: { ...args, p_operation_id: paymentUpdateOperation },
+      })
+      expect(
+        await client.callTool({
+          name: "update_payment",
+          arguments: { ...confirmation, changes: { date: "2026-12-30" } },
+        }),
+      ).toMatchObject({ isError: true })
+      expect(
+        await client.callTool({
+          name: "cancel_payment_update",
+          arguments: { operationId: paymentUpdateOperation },
+        }),
+      ).toMatchObject({ structuredContent: { cancelled: true } })
+      const before = paymentUpdateRpcCalls.length
+      for (const changes of [
+        {},
+        { amount: -1 },
+        { amount: 0.5 },
+        { amount: 100_000_000 },
+        { categoryId: 0 },
+        { date: "2033-01-01" },
+        { date: "2026-02-30" },
+        { note: "a".repeat(31) },
+        { bookId: 12 },
+      ])
+        expect(
+          await client.callTool({
+            name: "prepare_payment_update",
+            arguments: { ...input, changes },
+          }),
+        ).toMatchObject({ isError: true })
+      expect(paymentUpdateRpcCalls.length).toBe(before)
+      expect(
+        await client.callTool({
+          name: "prepare_payment_update",
+          arguments: { ...input, changes: { note: "", categoryId: null, amount: 0 } },
+        }),
+      ).toMatchObject({
+        structuredContent: { changes: { note: null, categoryId: null, amount: 0 } },
+      })
+    } finally {
+      await client.close()
+    }
+  })
+
+  it("既存の登録grantから変更ツールを直接呼び出してもRPCに到達しない", async () => {
+    const { access_token: token } = await authorize("payments:create")
+    const { client, transport } = connectClient(token, "auto")
+    try {
+      await client.connect(transport)
+      const before = paymentUpdateRpcCalls.length
+      await expect(
+        client.callTool({
+          name: "prepare_payment_update",
+          arguments: { bookId: 11, paymentId: 42, changes: { amount: 1 } },
+        }),
+      ).rejects.toMatchObject({ code: -32602 })
+      expect(paymentUpdateRpcCalls.length).toBe(before)
+    } finally {
+      await client.close()
+    }
+  })
+
   it("更新トークンで許可範囲を拡大できない", async () => {
     const grant = await authorize()
     const expand = await form("/oauth/token", {
       grant_type: "refresh_token",
       client_id: grant.clientId,
       refresh_token: grant.refresh_token,
-      scope: "household:read payments:create",
+      scope: "household:read payments:create payments:update",
       resource: endpoint.href,
     })
     expect(expand.status).toBe(200)

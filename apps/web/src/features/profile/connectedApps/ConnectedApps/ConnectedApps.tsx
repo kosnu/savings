@@ -16,6 +16,7 @@ import { fetchConnections, revokeConnection } from "../mcpConnections"
 const scopeKeys = {
   "household:read": "connectedApps.scope.read",
   "payments:create": "connectedApps.scope.create",
+  "payments:update": "connectedApps.scope.update",
 } as const
 
 export function ConnectedApps() {

@@ -9,7 +9,7 @@ import { reportFailure } from "./monitoring"
 
 const identifier = z.int().positive()
 const operationIdentifier = z.uuid()
-const paymentInput = z.object({
+export const paymentInput = z.object({
   bookId: identifier.describe("Book ID"),
   date: z.iso.date().refine((value) => value >= MIN_DATE_ONLY && value <= MAX_DATE_ONLY),
   amount: z
@@ -39,13 +39,13 @@ const preparedOutput = z.object({
   payment: paymentOutput,
 })
 
-function success<T extends Record<string, unknown>>(data: T) {
+export function success<T extends Record<string, unknown>>(data: T) {
   return {
     content: [{ type: "text" as const, text: JSON.stringify(data) }],
     structuredContent: data,
   }
 }
-function failure(message: string, unexpected = true) {
+export function failure(message: string, unexpected = true) {
   if (unexpected) reportFailure("payment")
   return { isError: true, content: [{ type: "text" as const, text: message }] }
 }
