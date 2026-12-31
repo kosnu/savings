@@ -19,6 +19,7 @@ let lastGrantId = ""
 let accessLifetime = 3600
 let householdFailure = false
 let householdRequests = 0
+let accountRequests = 0
 const searchRequests: Record<string, unknown>[] = []
 const paymentOperation = "23930000-0000-4000-8000-000000000003"
 const paymentRpcCalls: { name: string; args: Record<string, unknown> }[] = []
@@ -51,6 +52,16 @@ beforeAll(async () => {
           },
           env: {
             OAUTH_KV: { type: "kv" },
+            MCP_EDGE_LIMIT: {
+              type: "rate-limit",
+              namespace: "23970101",
+              simple: { limit: 300, period: 60 },
+            },
+            MCP_USER_LIMIT: {
+              type: "rate-limit",
+              namespace: "23970102",
+              simple: { limit: 120, period: 60 },
+            },
             SUPABASE_URL: { type: "text", value: "https://auth.example.test" },
             SUPABASE_PUBLISHABLE_KEY: { type: "text", value: "test-key" },
           },
@@ -99,7 +110,8 @@ beforeAll(async () => {
               }
               if (request.headers.get("Authorization") !== `Bearer ${upstreamToken}`)
                 return new WorkerResponse(null, { status: 401 })
-              if (url.pathname === "/auth/v1/user")
+              if (url.pathname === "/auth/v1/user") {
+                accountRequests++
                 return WorkerResponse.json({
                   id: userId,
                   aud: "authenticated",
@@ -107,6 +119,7 @@ beforeAll(async () => {
                   user_metadata: {},
                   created_at: "2026-12-30T00:00:00Z",
                 })
+              }
               if (url.pathname === "/rest/v1/books") {
                 householdRequests++
                 if (request.method !== "GET") return new WorkerResponse(null, { status: 405 })
@@ -886,77 +899,116 @@ describe("MCP OAuth認可", () => {
     }
   })
 
-  it("Hosted Preview は指定のPR originでOAuthを発見でき、他のPRを拒否する", async () => {
-    const previewOrigin = "https://pr-2402-burneto-mcp-dev.coursek8814.workers.dev"
-    const hosted = new Miniflare({
-      workers: [
-        {
-          config: {
-            name: "preview-origin-transport",
-            compatibilityDate: "2026-12-30",
-            manifest: {
-              mainModule: "proxy.js",
-              modules: {
-                "proxy.js": {
-                  type: "esm",
-                  // Miniflareの入口では物理Hostに書き換わるため、Worker間fetchで公開originを再現する。
-                  contents: `export default { fetch(request, env) {
+  it.each([
+    ["MCP_PREVIEW_ORIGIN", "https://pr-2402-burneto-mcp-dev.coursek8814.workers.dev"],
+    ["MCP_PUBLIC_ORIGIN", "https://mcp.burneto.com"],
+  ])(
+    "%s は指定originでOAuthを発見でき、他originを拒否して過剰アクセスを制限する",
+    async (binding, previewOrigin) => {
+      const hosted = new Miniflare({
+        workers: [
+          {
+            config: {
+              name: "preview-origin-transport",
+              compatibilityDate: "2026-12-30",
+              manifest: {
+                mainModule: "proxy.js",
+                modules: {
+                  "proxy.js": {
+                    type: "esm",
+                    // Miniflareの入口では物理Hostに書き換わるため、Worker間fetchで公開originを再現する。
+                    contents: `export default { fetch(request, env) {
                     const target = new URL(new URL(request.url).searchParams.get("target"))
                     return env.TARGET.fetch(new Request(target, { headers: { host: target.host } }))
                   } }`,
+                  },
                 },
               },
+              env: { TARGET: { type: "worker", worker: "burneto-mcp-preview-test" } },
             },
-            env: { TARGET: { type: "worker", worker: "burneto-mcp-preview-test" } },
           },
-        },
-        {
-          config: {
-            name: "burneto-mcp-preview-test",
-            compatibilityDate: "2026-12-30",
-            compatibilityFlags: ["nodejs_compat"],
-            manifest: {
-              mainModule: "index.js",
-              modules: {
-                "index.js": {
-                  type: "esm",
-                  contents: readFileSync(
-                    ".cloudflare/output/v1/workers/default/bundle/index.js",
-                    "utf8",
-                  ),
+          {
+            config: {
+              name: "burneto-mcp-preview-test",
+              compatibilityDate: "2026-12-30",
+              compatibilityFlags: ["nodejs_compat"],
+              manifest: {
+                mainModule: "index.js",
+                modules: {
+                  "index.js": {
+                    type: "esm",
+                    contents: readFileSync(
+                      ".cloudflare/output/v1/workers/default/bundle/index.js",
+                      "utf8",
+                    ),
+                  },
                 },
               },
-            },
-            env: {
-              OAUTH_KV: { type: "kv" },
-              MCP_PREVIEW_ORIGIN: { type: "text", value: previewOrigin },
-              SUPABASE_URL: { type: "text", value: "https://auth.example.test" },
-              SUPABASE_PUBLISHABLE_KEY: { type: "text", value: "test-key" },
+              env: {
+                OAUTH_KV: { type: "kv" },
+                MCP_EDGE_LIMIT: {
+                  type: "rate-limit",
+                  namespace: "23970101",
+                  simple: { limit: 2, period: 60 },
+                },
+                MCP_USER_LIMIT: {
+                  type: "rate-limit",
+                  namespace: "23970102",
+                  simple: { limit: 120, period: 60 },
+                },
+                [binding]: { type: "text", value: previewOrigin },
+                SUPABASE_URL: { type: "text", value: "https://auth.example.test" },
+                SUPABASE_PUBLISHABLE_KEY: { type: "text", value: "test-key" },
+              },
             },
           },
-        },
-      ],
-    })
-    try {
-      await hosted.ready
-      const hostedFetch = async (path: string) => {
-        const url = new URL(path, previewOrigin)
-        return hosted.dispatchFetch(`http://localhost/?target=${encodeURIComponent(url.href)}`)
-      }
-      const metadata = await hostedFetch("/.well-known/oauth-protected-resource/mcp")
-      expect(metadata.status, await metadata.clone().text()).toBe(200)
-      expect(await metadata.json()).toMatchObject({
-        resource: `${previewOrigin}/mcp`,
-        authorization_servers: [previewOrigin],
+        ],
       })
-      expect((await hostedFetch("/mcp")).status).toBe(401)
-      expect(
-        (await hostedFetch("https://pr-2403-burneto-mcp-dev.coursek8814.workers.dev/mcp")).status,
-      ).toBe(403)
-    } finally {
-      await hosted.dispose()
+      try {
+        await hosted.ready
+        const hostedFetch = async (path: string) => {
+          const url = new URL(path, previewOrigin)
+          return hosted.dispatchFetch(`http://localhost/?target=${encodeURIComponent(url.href)}`)
+        }
+        const metadata = await hostedFetch("/.well-known/oauth-protected-resource/mcp")
+        expect(metadata.status, await metadata.clone().text()).toBe(200)
+        expect(await metadata.json()).toMatchObject({
+          resource: `${previewOrigin}/mcp`,
+          authorization_servers: [previewOrigin],
+        })
+        expect((await hostedFetch("/mcp")).status).toBe(401)
+        expect(
+          (await hostedFetch("https://pr-2403-burneto-mcp-dev.coursek8814.workers.dev/mcp")).status,
+        ).toBe(403)
+        expect((await hostedFetch(previewOrigin.replace("https:", "http:") + "/mcp")).status).toBe(
+          403,
+        )
+        const limited = await hostedFetch("/mcp")
+        expect(limited.status).toBe(429)
+        expect(limited.headers.get("Retry-After")).toBe("60")
+      } finally {
+        await hosted.dispose()
+      }
+    },
+  )
+
+  it("認証済み利用者の過剰アクセスを本人認可とDB照会より前に制限する", async () => {
+    const { access_token: token } = await authorize()
+    let blocked = false
+    for (let i = 0; i < 121; i++) {
+      const before = accountRequests
+      const response = await dispatch(endpoint, { headers: { Authorization: `Bearer ${token}` } })
+      if (response.status === 429) {
+        expect(response.headers.get("Retry-After")).toBe("60")
+        expect(accountRequests).toBe(before)
+        blocked = true
+        break
+      }
+      expect(accountRequests).toBe(before + 1)
+      await response.body?.cancel()
     }
-  })
+    expect(blocked).toBe(true)
+  }, 30000)
 
   it("不正なOrigin・Hostを拒否する", async () => {
     expect(

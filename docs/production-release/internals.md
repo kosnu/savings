@@ -23,7 +23,7 @@ when_to_read:
 
 ## バージョンを上げる基準
 
-DB/Web 共通の `vMAJOR.MINOR.PATCH` を使う。
+DB/Web/MCP 共通の `vMAJOR.MINOR.PATCH` を使う。
 [SemVer](https://semver.org/lang/ja/) を利用者の操作・保存データ・認証・API の互換性に適用する。
 前回正式版以降の変更全体で最も大きい影響を一度だけ採用し、PR 数や変更行数では決めない。
 
@@ -91,7 +91,7 @@ Releases で未使用タグと完全な対象 SHA を指定して、手動 Draft
 `production-release-draft:start` / `end` コメントの外に記載する。
 
 DB 変更時は[配備互換性の方針](../harness/policies/transaction-boundaries.md#api契約変更と配備互換性)に従う。
-DB/Web は一括で元に戻らないため、新 DB と旧 Web の互換性、または必要な停止範囲をノートに記載する。
+DB/Web/MCP は一括で元に戻らないため、新 DB と旧 Web の互換性、または必要な停止範囲をノートに記載する。
 
 ## 起動と配信対象
 
@@ -105,7 +105,7 @@ Draft 保存・タグ push・PR merge・プレリリース公開は配信しな�
 | 実行するもの                 | 使用する commit      |
 | ---------------------------- | -------------------- |
 | workflow・配信用の補助コード | 実行時の main        |
-| DB/Web・Sentry               | 検証済み Release SHA |
+| DB/Web/MCP・Sentry           | 検証済み Release SHA |
 
 公開・再実行は直列化する。実行中の migration は後続公開で取り消されないが、待機 run は置き換えられ得る。
 すべての公開の配信や、受付順の実行（FIFO）は保証しない。

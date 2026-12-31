@@ -30,8 +30,8 @@ when_to_read:
   - Web アプリケーション（React SPA）のホスティングに利用。
   - HTTPS 対応、CDN による高速配信。
   - リポジトリの移管後設定。本番切替は[移管手順](workers-migration.md)の承認・確認後に実施。
-- **Cloudflare Workers（MCP・Devのみ）**
-  - Web静的配信とは別のWorkerで、MCPの接続基盤を提供する。配信・検証手順は[アプリのREADME](../../apps/mcp/README.md)を参照。
+- **Cloudflare Workers（MCP）**
+  - Web静的配信とは別のWorkerで、MCPの接続基盤を提供する。本番提供時は専用Worker・domain・OAuth KVを用いる。配信・検証手順は[アプリのREADME](../../apps/mcp/README.md)を参照。
 - **Cloudflare Domain**
   - 独自ドメインの管理に利用。
   - DNS 設定や SSL 証明書の管理も Cloudflare で実施。
@@ -91,7 +91,7 @@ when_to_read:
   認証基盤のURLとして維持する。
 - Google providerは有効のまま維持し、Google Auth PlatformのSupabase用OAuth clientを使用する。
 - Site URLは `https://burneto.com/`、redirect allow listは
-  `https://burneto.com/auth` とする。
+  `https://burneto.com/auth` とする。MCP初回提供時は[専用callback](../../apps/mcp/README.md#本番配信の準備と確認)のみを追加する。
 
 ### Authentication redirect
 

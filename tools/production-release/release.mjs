@@ -38,6 +38,22 @@ export async function resolveRelease({ github, context, releaseId, expectedSha }
   return { id: release.id, tag: release.tag_name, sha: expectedSha, url: release.html_url }
 }
 
+// 本番MCPに対応していない旧Releaseの再配信ではMCPを新規配信しない。
+export async function releaseHasMcp({ github, context, sha }) {
+  try {
+    const { data } = await github.rest.repos.getContent({
+      ...context.repo,
+      path: "tools/production-release/mcp.mjs",
+      ref: sha,
+    })
+    if (data.type !== "file") throw new Error("本番MCPの配信契約が不正です。")
+    return true
+  } catch (error) {
+    if (error.status === 404) return false
+    throw error
+  }
+}
+
 export async function reportRelease({
   github,
   context,
@@ -45,18 +61,24 @@ export async function reportRelease({
   expectedSha,
   apiResult,
   webResult,
+  mcpResult,
   runAttempt,
   core,
 }) {
   const release = await resolveRelease({ github, context, releaseId, expectedSha })
   const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}/attempts/${runAttempt}`
-  const result = apiResult === "success" && webResult === "success" ? "success" : "未完了"
+  const mcpEnabled = await releaseHasMcp({ github, context, sha: release.sha })
+  const result =
+    apiResult === "success" && webResult === "success" && (!mcpEnabled || mcpResult === "success")
+      ? "success"
+      : "未完了"
   const summary = [
     `### Production deployment: ${result}`,
     `- Commit: [${release.sha}](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${release.sha})`,
     `- Run: [配信実行](${runUrl})`,
     `- Database: ${apiResult}`,
     `- Web: ${webResult}`,
+    `- MCP: ${mcpEnabled ? (mcpResult ?? "未確認") : "対象外（旧Release）"}`,
     "- この結果は workflow の実行結果です。反映後の実機確認はリリース手順に従ってください。",
   ].join("\n")
   await core.summary.addRaw(summary).write()

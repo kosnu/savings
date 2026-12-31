@@ -47,6 +47,7 @@ export function validateMcpPreviewBuild(root, worker, env) {
       rateLimit(worker.env?.MCP_EDGE_LIMIT, "23970101", 300) &&
       rateLimit(worker.env?.MCP_USER_LIMIT, "23970102", 120) &&
       worker.observability?.enabled === true &&
+      worker.observability?.redactQueryString === true &&
       worker.observability?.logs?.enabled === true &&
       worker.observability?.logs?.invocationLogs === false &&
       worker.observability?.traces?.enabled === false)
