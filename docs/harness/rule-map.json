@@ -935,6 +935,7 @@
           "apps/web/src/**/*.css",
           "apps/web/src/i18n/resources.ts",
           "apps/mcp/src/consent-page.ts",
+          "docs/user-stories/**/*.md",
           "DESIGN.md",
           "apps/web/docs/policies/design-rules.md"
         ],
